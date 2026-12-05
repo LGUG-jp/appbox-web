@@ -1,1 +1,5 @@
 blank_issues_enabled: true
+contact_links:
+  - name: 脆弱性を非公開で報告する
+    url: https://github.com/LGUG-jp/appbox-web/security
+    about: Report a vulnerability を選んでください。脆弱性の詳細は公開Issueに投稿しないでください。

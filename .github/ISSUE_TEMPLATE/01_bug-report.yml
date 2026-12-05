@@ -7,7 +7,8 @@ body:
       value: |
         短い説明だけでも大丈夫です。補足は空欄のままでも投稿できます。
 
-        ※投稿内容と添付画像は公開されます。
+        投稿内容と添付画像は公開されます。脆弱性の詳細・攻撃手順・実データ・認証情報は投稿しないでください。
+        脆弱性は [Security画面](https://github.com/LGUG-jp/appbox-web/security) から非公開で報告してください。
   - type: textarea
     id: problem
     attributes:
