@@ -727,6 +727,73 @@ body.pdf-editor-active .status-bar {
   cursor: not-allowed;
 }
 
+.floating-properties .appbox-color-trigger {
+  --appbox-color-trigger-width: 32px;
+  --appbox-color-trigger-radius: 50%;
+  cursor: pointer;
+}
+
+.floating-properties .appbox-color-trigger:disabled {
+  cursor: not-allowed;
+}
+
+.appbox-color-panel .appbox-color-cancel {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.appbox-color-panel .appbox-color-apply {
+  background: var(--surface);
+  font-weight: 400;
+}
+
+@media (forced-colors: active) {
+  .appbox-color-panel .appbox-color-cancel {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .appbox-color-panel .appbox-color-apply {
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
+/* 透明・塗りなしは、設定欄の内側の色見本に斜線を重ねて示す。 */
+.color-with-transparency:has(+ .transparency-check > input:checked) > input[type="color"] {
+  opacity: 0;
+}
+
+.color-with-transparency:has(+ .transparency-check > input:checked) > .appbox-color-trigger,
+.color-with-transparency:has(+ .transparency-check > input:checked):not(:has(> .appbox-color-trigger:not([hidden])))::after {
+  background-image: linear-gradient(135deg, #fff 44%, #d00000 44% 56%, #fff 56%);
+  forced-color-adjust: none;
+  opacity: 1;
+}
+
+/* ネイティブ色入力と斜線を同じグリッドセルに重ねる。 */
+.color-with-transparency:not(:has(> .appbox-color-trigger:not([hidden]))) {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+}
+
+.color-with-transparency:not(:has(> .appbox-color-trigger:not([hidden]))) > input[type="color"],
+.color-with-transparency:has(+ .transparency-check > input:checked):not(:has(> .appbox-color-trigger:not([hidden])))::after {
+  grid-area: 2 / 1;
+}
+
+.color-with-transparency:has(+ .transparency-check > input:checked):not(:has(> .appbox-color-trigger:not([hidden])))::after {
+  content: "";
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+
 .compact-field select {
   max-width: 150px;
   border: 0;
@@ -838,10 +905,38 @@ body.pdf-editor-active .status-bar {
   background: var(--viewer);
 }
 
+.page-host.image-drop-target::after {
+  content: "画像をドロップして挿入";
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  border: 3px dashed var(--accent);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 82%);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.viewer-area.space-pan-ready,
+.viewer-area.space-pan-ready .page-host,
+.viewer-area.space-pan-ready .page-host * {
+  cursor: grab !important;
+  user-select: none;
+}
+.viewer-area.space-panning,
+.viewer-area.space-panning .page-host,
+.viewer-area.space-panning .page-host * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
 .page-host {
   position: relative;
   flex: none;
-  overflow: hidden;
   transform-origin: top left;
   background: #ffffff;
   box-shadow:
@@ -885,7 +980,8 @@ body.pdf-editor-active .status-bar {
   user-select: none;
 }
 
-.ann.selected {
+.ann.selected:not(.ann-text),
+.text-box-selection {
   outline: 1px dashed var(--focus);
   outline-offset: 2px;
 }
@@ -900,14 +996,46 @@ body.pdf-editor-active .status-bar {
   cursor: move;
 }
 
-/* Keep the editable box at its original width, and the resize handle at the
-   displayed bottom-right corner for every page rotation. */
+.ann-text-measure {
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Empty boxes mark an edit position without covering the PDF underneath. */
+.ann-text.is-empty {
+  background-color: transparent !important;
+}
+
+.ann-text.is-empty:not(.selected) {
+  outline: 1px dashed var(--muted);
+  outline-offset: 1px;
+}
+
+.empty-text-label {
+  --empty-text-label-width: 144px;
+  position: absolute;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(100%, var(--empty-text-label-width));
+  padding-inline: 3px;
+  color: var(--text);
+  background-color: var(--surface);
+  font: 400 12px/18px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.ann-text.editing + .empty-text-label {
+  display: none;
+}
+
+/* Rotate the text layout independently of the selection frame. */
 .ann-text[data-rotation="90"] { transform: rotate(90deg); }
 .ann-text[data-rotation="180"] { transform: rotate(180deg); }
 .ann-text[data-rotation="270"] { transform: rotate(270deg); }
-.ann-text[data-rotation="90"] .resize-handle { top: -6px; bottom: auto; }
-.ann-text[data-rotation="180"] .resize-handle { top: -6px; left: -6px; right: auto; bottom: auto; }
-.ann-text[data-rotation="270"] .resize-handle { left: -6px; right: auto; }
 
 .ann-text.editing {
   overflow: auto;
@@ -919,6 +1047,13 @@ body.pdf-editor-active .status-bar {
 .ann-rect {
   cursor: move;
   background: transparent;
+}
+
+.ann-shape-graphic {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
 }
 
 .ann-redact {
@@ -961,6 +1096,35 @@ body.pdf-editor-active .status-bar {
   border-radius: 2px;
   background: #ffffff;
   cursor: nwse-resize;
+}
+
+.text-box-selection-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.page-host:has(.ann-text.editing) .text-box-selection-layer {
+  display: none;
+}
+
+.text-box-selection {
+  position: absolute;
+}
+
+.text-box-selection .resize-handle {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.text-box-selection .resize-handle[data-corner^="top"] { top: -6px; bottom: auto; }
+.text-box-selection .resize-handle[data-corner$="left"] { left: -6px; right: auto; }
+.text-box-selection .resize-handle:is([data-corner="top-right"], [data-corner="bottom-left"]) {
+  cursor: nesw-resize;
 }
 
 /*
@@ -1889,6 +2053,9 @@ body.pdf-editor-active .status-bar {
   left: 12px;
   bottom: var(--viewer-toolbar-space);
 }
+.floating-properties[data-figure-type="text"] {
+  max-width: min(780px, calc(100% - 24px));
+}
 .floating-head {
   border-bottom: 1px solid var(--line);
   background: #f7f9fc;
@@ -1950,6 +2117,22 @@ body.pdf-editor-active .status-bar {
 .property-controls select {
   max-width: 150px;
 }
+.arrow-size-field {
+  min-width: 0;
+  margin: 0;
+  padding: 5px 7px;
+  border: 1px solid #dcdfe3;
+  border-radius: 8px;
+  color: #626970;
+  background: #fff;
+}
+.arrow-size-field[hidden] { display: none; }
+.arrow-size-field legend { padding: 0 2px; font-size: 11px; font-weight: 750; }
+.arrow-size-options { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.arrow-size-options label { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; cursor: pointer; }
+.arrow-size-options input { margin: 0; accent-color: var(--focus); }
+.arrow-size-legacy-note { margin: 6px 0 0; font-size: 11px; line-height: 1.4; color: #626970; }
+.arrow-size-legacy-note[hidden] { display: none; }
 #redactionColorField { margin: 10px 12px; }
 #redactionColorField[hidden] { display: none; }
 .property-controls .compact-check {
@@ -1963,7 +2146,6 @@ body.pdf-editor-active .status-bar {
 
 @media (min-width: 560px) {
   .floating-properties[data-figure-type="text"] .property-controls {
-    flex-wrap: nowrap;
     gap: 5px;
   }
   .floating-properties[data-figure-type="text"] .property-controls .compact-field {
@@ -1973,12 +2155,53 @@ body.pdf-editor-active .status-bar {
     min-width: 96px;
     max-width: 112px;
   }
-  .floating-properties[data-figure-type="text"] #fontSizeInput {
-    max-width: 58px;
-  }
   .floating-properties[data-figure-type="text"] :is(#bgTransparentField, #outlineField) {
     white-space: nowrap;
   }
+}
+
+.format-number-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.format-number-controls input[type="range"] {
+  width: 88px;
+  min-height: 28px;
+  margin: 0;
+  accent-color: var(--focus);
+  touch-action: none;
+}
+.format-number-controls input[type="number"] {
+  box-sizing: border-box;
+  width: 5em;
+  min-height: 28px;
+  font: inherit;
+  font-size: 12px;
+}
+#fontSizeInput {
+  appearance: textfield;
+  text-align: center;
+}
+#fontSizeInput::-webkit-inner-spin-button,
+#fontSizeInput::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.font-size-step {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+}
+.font-size-step:hover:not(:disabled) {
+  background: var(--accent-soft);
 }
 .figure-context-menu {
   position: fixed;

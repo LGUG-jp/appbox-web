@@ -10,7 +10,7 @@
   <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
   <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=ea34c3ad">
-  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=b8863548">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=1033ae83">
   <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
   <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
   <link rel="stylesheet" href="../../assets/appbox-help.css?v=c3c10a33">
@@ -47,7 +47,7 @@
         </div>
         <p class="appbox-help-header-desc">早見表の見方と、生年月日からの年齢計算方法を説明します。</p>
       </div>
-      <span class="version-badge">Version 1.2.5</span>
+      <span class="version-badge">Version 1.3.0</span>
 
       <div class="help-callout help-callout-warning">
         <strong>計算結果は事務処理を補助する参考表示です。</strong>
@@ -97,11 +97,12 @@
           </ol>
           <p><kbd>Tab</kbd>で項目間を移動し、<kbd>Enter</kbd>で計算できます。表示する機能はタブにフォーカスした状態で左右矢印キーでも切り替えられます。ヘルプは新しいタブで開きます。</p>
           <h3 class="appbox-help-subheading" id="reference-guide">早見表の見方</h3>
-          <p>今年から過去100年分の生年（0〜100歳、全101年分）を、新しい年から順に表示します。1873年より前の年は表示しません。表示している年と「本日」は端末の日付に合わせて自動更新します。別のタブや休止状態から戻ったときにも日付を確認します。</p>
-          <p><strong>年齢は「今年の誕生日に迎える年齢」です。</strong>生まれた年だけでは、今日時点で誕生日を迎えたか判断できません。誕生日前は表の年齢から1歳引いてください。生年月日から調べる場合は「生年月日から年齢計算」タブを押してください。</p>
+          <p>最初は今年から過去100年分の生年（0〜100歳、全101年分）を、新しい年から順に表示します。見出し横の「基準年（西暦）」で1873〜2099年を指定すると、その年の早見表へ即時に切り替わります。1873年より前の生年は表示しないため、1972年以前の表は101件未満です。</p>
+          <p>手動で基準年を指定していない間は、年越しや画面復帰時に当年へ自動更新します。指定後はその年を保ち、「今年に戻す」で当年への自動追従を再開します。「本日」は選択した年と関係なく、端末の実日付を表示します。再読み込みすると今年に戻り、選択年は保存しません。</p>
+          <p><strong>年齢は「選択した基準年の誕生日に迎える年齢」です。</strong>生まれた年だけでは、その年の特定の日に誕生日を迎えたか判断できません。基準年の誕生日前は表の年齢から1歳引いてください。生年月日から調べる場合は「生年月日から年齢計算」タブを押してください。</p>
           <h3 class="appbox-help-subheading" id="age-calculation">生年月日から年齢を計算</h3>
           <p>①基準日と②生年月日を入力し、「年齢を計算する」を押すと、③確認結果に満年齢・年度末年齢・次回誕生日等を表示します。基準日は「いつの時点の年齢を調べるか」を指定する日付です。</p>
-          <p>基準日はカレンダー付きの日付欄から変更できます。利用者が変更していない間は、日付の変わり目や画面復帰時に今日の日付へ更新します。「和暦・年月日で入力」を開くと、元号と年・月・日で指定でき、全角数字や「元」も使えます。過去・未来の基準日を指定できますが、生年月日は今日以前、基準日は生年月日以降である必要があります。</p>
+          <p>年齢計算の基準日は早見表の基準年と独立しています。早見表の年を変更しても、この日付や計算結果は変わりません。基準日はカレンダー付きの日付欄から変更できます。利用者が変更していない間は、日付の変わり目や画面復帰時に今日の日付へ更新します。「和暦・年月日で入力」を開くと、元号と年・月・日で指定でき、全角数字や「元」も使えます。過去・未来の基準日を指定できますが、生年月日は今日以前、基準日は生年月日以降である必要があります。</p>
           <ul>
             <li>満年齢：誕生日当日に1歳加算します。</li>
             <li>年度末年齢：基準日が属する年度の3月31日時点の年齢です。別の年度末を調べる場合は基準日を変更してください。</li>
@@ -113,6 +114,7 @@
           <h2 class="appbox-help-h2" id="advanced-title">応用の使い方</h2>
           <h3 class="appbox-help-subheading" id="reference-print">早見表の表示・印刷</h3>
 <ul>
+            <li>印刷用ビューと印刷結果には、画面で選択した基準年・生年・年齢が反映されます。作成日は端末の実日付です。基準年が空欄・範囲外・不正な場合は案内を表示し、表示・印刷は直前の有効な年を保ちます。正しい年の入力または「今年に戻す」でエラーを解消できます。</li>
             <li>改元した年の表示：通常は新元号の「元年」を表示します（例：1989年は平成元年、2019年は令和元年）。「改元年の旧元号も表示」にチェックを入れると、「昭和64年 ／ 平成元年」のように旧元号を併記できます。</li>
             <li>横幅のある画面では、早見表を0〜34歳・35〜69歳・70〜100歳の3組で並べます。各組を上から下へ読み、次に右隣の組へ進みます。画面幅に応じて、2組または1組ずつの並びに切り替わります。</li>
             <li>全101年分を一覧表示します。表の中だけをスクロールする領域は設けず、ページ全体を上下に移動して続けて確認できます。</li>
@@ -132,7 +134,7 @@
           <h2 class="appbox-help-h2" id="faq-title">よくある質問</h2>
           <details class="appbox-help-faq-item"><summary>「存在しない日付」「元号の期間外」と表示されます。</summary><div class="appbox-help-faq-answer">2月30日や平年の2月29日ではないか、改元前後で元号を取り違えていないか確認してください。日付としての令和元年4月30日などは存在しません。</div></details>
           <details class="appbox-help-faq-item"><summary>元号を切り替えたら年の数字も変換されますか？</summary><div class="appbox-help-faq-answer">生年月日の「西暦／和暦」の切替では、正しい年月日が入力済みなら同じ日付へ変換します。未完成・不正な日付は、入力を完成させるかクリアしてから切り替えてください。和暦の元号プルダウンや基準日の直接入力の「暦」を変えた場合は、年の数字は変換しません。選んだ元号に合う年を入力してください。</div></details>
-          <details class="appbox-help-faq-item"><summary>基準日の今日の日付が変わりません。</summary><div class="appbox-help-faq-answer">早見表は日付の変わり目や画面復帰時に自動更新します。端末の時計も確認してください。年齢計算の基準日は、利用者がまだ変更していない場合だけ今日の日付へ更新し、古い結果を消します。一度変更した基準日は自動変更しません。</div></details>
+          <details class="appbox-help-faq-item"><summary>基準日の今日の日付が変わりません。</summary><div class="appbox-help-faq-answer">早見表の「本日」は日付の変わり目や画面復帰時に更新します。基準年を指定中は年を変更しません。「今年に戻す」で当年への自動追従を再開できます。端末の時計も確認してください。年齢計算の基準日は、利用者がまだ変更していない場合だけ今日の日付へ更新し、古い結果を消します。一度変更した基準日は自動変更しません。</div></details>
           <details class="appbox-help-faq-item"><summary>うまく動かない場合は？</summary><div class="appbox-help-faq-answer">画面を再読み込みし、入力した暦と日付を確認してください。解消しない場合は、Microsoft Edgeのバージョン、操作手順、エラー文を管理担当者へ伝えてください。実際の生年月日等は、問い合わせにそのまま記載しないでください。</div></details>
         </section>
         <section class="help-section" id="other" aria-labelledby="other-title">
@@ -155,7 +157,7 @@
       </div>
     </div>
 
-    <footer class="appbox-footer">共創アプリBOX / 西暦・和暦・年齢早見表 Version 1.2.5</footer>
+    <footer class="appbox-footer">共創アプリBOX / 西暦・和暦・年齢早見表 Version 1.3.0</footer>
   </main>
 
   <script src="../../assets/appbox-help.js?v=478c676f"></script>

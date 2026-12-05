@@ -14,14 +14,15 @@
   <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
   <!-- 共通アセット。image.css より前に読み込むこと。 -->
   <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=ea34c3ad">
-  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=b8863548">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=1033ae83">
   <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
   <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
 
   <link rel="stylesheet" href="../../assets/appbox-components.css?v=a8515e56">
   <link rel="stylesheet" href="../../assets/appbox-icons.css?v=450e4ca4">
+  <link rel="stylesheet" href="../../assets/appbox-color-picker.css?v=cc39e7d2">
 
-  <link rel="stylesheet" href="./image.css?v=029a83bd">
+  <link rel="stylesheet" href="./image.css?v=68bdaef1">
 </head>
 <body>
   <header class="appbox-header appbox-header--editor">
@@ -34,20 +35,26 @@
         <p class="appbox-header__title appbox-header__title--visually-hidden">共創アプリBOX</p>
       </a>
       <div id="imageHeaderActions" class="image-header-actions" role="group" aria-label="画像の編集操作" hidden inert>
-        <button id="changeSingle" class="button plain appbox-button appbox-button--secondary" type="button" aria-label="画像を変更" title="別の画像を開く">
-          <svg class="appbox-icon appbox-icon--action appbox-icon--open" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#open"></use></svg><span>画像を変更</span>
+        <button id="clearSingle" class="button plain clear-image-button appbox-button appbox-button--secondary" type="button" aria-label="画像をクリア" title="画像をクリアして初期画面に戻る">
+          <svg class="appbox-icon appbox-icon--action appbox-icon--inherit" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#delete"></use></svg><span>画像をクリア</span>
         </button>
         <button id="resetSingle" class="button plain appbox-button appbox-button--secondary" type="button" aria-label="すべて戻す" title="すべての加工を読込み時の状態へ戻す">すべて戻す</button>
         <button id="previewButton" class="button plain appbox-button appbox-button--secondary" type="button" aria-label="読込み時と現在を比較" title="読込み時と現在を比較">
           <svg class="editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M12 4v16M6 14l3-3 3 3M15 10h3M15 14h3"></path></svg><span>比較</span>
         </button>
         <button id="showSaveSettings" class="button primary appbox-button appbox-button--primary" type="button" aria-label="加工した画像を保存" title="加工した画像を保存（Ctrl／Command+S）">
-          <svg class="appbox-icon appbox-icon--action appbox-icon--save appbox-icon--inherit" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#save"></use></svg><span>保存</span>
+          <svg class="appbox-icon appbox-icon--action appbox-icon--save appbox-icon--inherit" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#save"></use></svg><span>保存</span>
         </button>
+      </div>
+      <div id="batchHeaderActions" class="image-header-actions batch-header-actions" role="group" aria-label="画像の一括処理操作" hidden inert>
+        <button id="batchProcess" class="button primary appbox-button appbox-button--primary" type="button" disabled>
+          <svg class="appbox-icon appbox-icon--action appbox-icon--save appbox-icon--inherit" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#save"></use></svg><span>一括処理してZIP保存</span>
+        </button>
+        <button id="batchCancel" class="button danger appbox-button appbox-button--danger" type="button" hidden disabled>処理を中止</button>
       </div>
       <nav class="appbox-header__actions" aria-label="ページ操作">
         <button id="changeProcessingMode" class="button plain mode-choice-button appbox-button appbox-button--secondary" type="button" aria-label="加工方法を変更" aria-controls="processingModeTabs" aria-expanded="false" hidden>
-          <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#back"></use></svg><span>加工方法を変更</span>
+          <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#back"></use></svg><span>加工方法を変更</span>
         </button>
         <a class="appbox-help-button" href="./help.html" target="_blank" rel="noopener" aria-label="ヘルプ（新しいタブで開きます）">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -142,26 +149,26 @@
         <div class="toolbar-group">
           <h2>操作</h2>
           <div class="toolbar-buttons">
-            <button class="tool" data-tool="select" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#select"></use></svg><span>選択</span></button>
+            <button class="tool" data-tool="select" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#select"></use></svg><span>選択</span></button>
             <button class="tool" data-tool="pan" type="button" title="画面移動（編集領域ではSpaceを押しながらドラッグでも移動）"><svg class="editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M8 12V5a1.5 1.5 0 0 1 3 0v6-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v6c0 4-2 7-6 7h-2c-2 0-3-1-4-3l-4-5a1.5 1.5 0 0 1 2-2z"></path></svg><span>画面移動</span></button>
           </div>
         </div>
         <div class="toolbar-group">
           <h2>マスキング</h2>
           <div class="toolbar-buttons">
-            <button class="tool" data-tool="blackoutRect" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#blackout"></use></svg><span>黒塗り<wbr>範囲</span></button>
-            <button class="tool" data-tool="mosaicRect" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#mosaic"></use></svg><span>モザイク<wbr>範囲</span></button>
-            <button class="tool" data-tool="blackoutBrush" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#blackout-brush"></use></svg><span>黒塗り<wbr>ブラシ</span></button>
-            <button class="tool" data-tool="mosaicBrush" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#mosaic-brush"></use></svg><span>モザイク<wbr>ブラシ</span></button>
+            <button class="tool" data-tool="blackoutRect" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#blackout"></use></svg><span>黒塗り<wbr>範囲</span></button>
+            <button class="tool" data-tool="mosaicRect" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#mosaic"></use></svg><span>モザイク<wbr>範囲</span></button>
+            <button class="tool" data-tool="blackoutBrush" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#blackout-brush"></use></svg><span>黒塗り<wbr>ブラシ</span></button>
+            <button class="tool" data-tool="mosaicBrush" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#mosaic-brush"></use></svg><span>モザイク<wbr>ブラシ</span></button>
           </div>
         </div>
         <div class="toolbar-group">
           <h2>文字・図形</h2>
           <div class="toolbar-buttons">
-            <button class="tool" data-tool="text" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#text"></use></svg><span>文字</span></button>
-            <button class="tool" data-tool="rect" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#rectangle"></use></svg><span>四角形</span></button>
-            <button class="tool" data-tool="ellipse" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#ellipse"></use></svg><span>円</span></button>
-            <button class="tool" data-tool="arrow" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#arrow"></use></svg><span>矢印</span></button>
+            <button class="tool" data-tool="text" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#text"></use></svg><span>文字</span></button>
+            <button class="tool" data-tool="rect" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#rectangle"></use></svg><span>四角形</span></button>
+            <button class="tool" data-tool="ellipse" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#ellipse"></use></svg><span>円</span></button>
+            <button class="tool" data-tool="arrow" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#arrow"></use></svg><span>矢印</span></button>
             <button class="tool" data-tool="line" type="button"><svg class="editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m4 20 16-16"></path></svg><span>直線</span></button>
             <button class="tool" data-tool="ink" type="button"><svg class="editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m4 18 11-11 3 3-11 11H4v-3ZM15 7l2-2 3 3-2 2"></path></svg><span>手書き</span></button>
             <button class="tool" data-tool="inkEraser" type="button"><svg class="editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m4 14 9-9 7 7-7 7H9l-5-5ZM10 8l7 7M13 19h8"></path></svg><span>消しゴム</span></button>
@@ -173,11 +180,11 @@
         <div class="toolbar-group">
           <h2>回転・リサイズ</h2>
           <div class="toolbar-buttons">
-            <button id="rotateLeft" class="tool" type="button"><svg class="appbox-icon appbox-icon--action appbox-icon--rotation" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#rotate-left"></use></svg><span>左90°</span></button>
-            <button id="rotateRight" class="tool" type="button"><svg class="appbox-icon appbox-icon--action appbox-icon--rotation" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#rotate-right"></use></svg><span>右90°</span></button>
-            <button id="flipH" class="tool" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#flip-horizontal"></use></svg><span>左右反転</span></button>
-            <button id="flipV" class="tool" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#flip-vertical"></use></svg><span>上下反転</span></button>
-            <button class="tool" data-tool="crop" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#crop"></use></svg><span>トリミング</span></button>
+            <button id="rotateLeft" class="tool" type="button"><svg class="appbox-icon appbox-icon--action appbox-icon--rotation" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#rotate-left"></use></svg><span>左90°</span></button>
+            <button id="rotateRight" class="tool" type="button"><svg class="appbox-icon appbox-icon--action appbox-icon--rotation" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#rotate-right"></use></svg><span>右90°</span></button>
+            <button id="flipH" class="tool" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#flip-horizontal"></use></svg><span>左右反転</span></button>
+            <button id="flipV" class="tool" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#flip-vertical"></use></svg><span>上下反転</span></button>
+            <button class="tool" data-tool="crop" type="button"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#crop"></use></svg><span>トリミング</span></button>
             <button id="toggleTransform" class="tool" type="button"><svg class="editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 7h5M7 7v5M17 17h-5M17 17v-5"></path></svg><span>リサイズ</span></button>
           </div>
         </div>
@@ -188,10 +195,10 @@
       <section id="editorOptions" class="editor-options panel appbox-panel appbox-panel--accent" aria-label="編集操作とツールの設定" inert>
         <div id="imageHistoryActions" class="image-history-actions" role="group" aria-label="履歴操作">
           <button id="undo" class="button plain history-icon-button appbox-button appbox-button--secondary" type="button" aria-label="元に戻す" title="元に戻す（Ctrl／Command+Z）" disabled>
-            <svg class="appbox-icon appbox-icon--action appbox-icon--history" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#undo"></use></svg>
+            <svg class="appbox-icon appbox-icon--action appbox-icon--history" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#undo"></use></svg>
           </button>
           <button id="redo" class="button plain history-icon-button appbox-button appbox-button--secondary" type="button" aria-label="やり直す" title="やり直す（Ctrl／Command+Y）" disabled>
-            <svg class="appbox-icon appbox-icon--action appbox-icon--history" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#redo"></use></svg>
+            <svg class="appbox-icon appbox-icon--action appbox-icon--history" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#redo"></use></svg>
           </button>
         </div>
         <section id="contextPanel" class="context-panel hidden" aria-labelledby="contextTitle" aria-hidden="true" inert>
@@ -320,17 +327,25 @@
           <details id="styleDetails" class="style-details" hidden>
             <summary id="styleDetailsSummary" class="button plain appbox-button appbox-button--secondary">文字の配置</summary>
             <div class="style-details-body" role="group" aria-label="文字の配置">
-              <div data-settings="text" class="context-setting context-setting--text-details hidden" role="group" aria-label="文字揃えと行間"><fieldset class="text-align-setting" aria-describedby="textAlignMixed">
+              <div data-settings="text" class="context-setting context-setting--text-details hidden" role="group" aria-label="書字方向・文字揃えと行間"><fieldset class="writing-mode-setting" aria-describedby="writingModeMixed">
+                  <legend>書字方向</legend>
+                  <input id="writingMode" type="hidden" value="horizontal">
+                  <div class="writing-mode-options">
+                    <label class="check setting-check"><input id="writingModeHorizontal" type="radio" name="writingModeChoice" value="horizontal" checked>横書き</label>
+                    <label class="check setting-check"><input id="writingModeVertical" type="radio" name="writingModeChoice" value="vertical">縦書き</label>
+                  </div>
+                  <span id="writingModeMixed" class="setting-range-mixed" role="status"></span>
+                </fieldset><fieldset class="text-align-setting" aria-describedby="textAlignMixed">
                   <legend>文字揃え</legend>
                   <input id="textAlign" type="hidden" value="left">
                   <div class="text-align-options">
-                    <label class="check setting-check"><input id="textAlignLeft" type="radio" name="textAlignChoice" value="left" checked>左</label>
-                    <label class="check setting-check"><input id="textAlignCenter" type="radio" name="textAlignChoice" value="center">中央</label>
-                    <label class="check setting-check"><input id="textAlignRight" type="radio" name="textAlignChoice" value="right">右</label>
+                    <label class="check setting-check"><input id="textAlignLeft" type="radio" name="textAlignChoice" value="left" checked><span id="textAlignLeftLabel">左</span></label>
+                    <label class="check setting-check"><input id="textAlignCenter" type="radio" name="textAlignChoice" value="center"><span id="textAlignCenterLabel">中央</span></label>
+                    <label class="check setting-check"><input id="textAlignRight" type="radio" name="textAlignChoice" value="right"><span id="textAlignRightLabel">右</span></label>
                   </div>
                   <span id="textAlignMixed" class="setting-range-mixed" role="status"></span>
                 </fieldset><div class="setting-field setting-field--range">
-                  <label for="lineSpacing">行間</label>
+                  <label id="lineSpacingLabel" for="lineSpacing">行間</label>
                   <div class="setting-range-controls">
                     <input id="lineSpacingRange" type="range" min="1" max="3" step="0.01" value="1.32" aria-label="文字の行間（スライダー）" aria-describedby="lineSpacingBounds">
                     <input id="lineSpacing" type="number" min="1" max="3" step="0.01" value="1.32" aria-label="文字の行間（倍）" aria-describedby="lineSpacingBounds">
@@ -363,6 +378,7 @@
               </div>
               <h2>画像をここにドロップ</h2>
               <p>またはクリックして画像を選択してください。JPEG / PNG / WebPと作業ファイル（.abimg）に対応しています。</p>
+              <p class="drop-note">画像は1ファイル25 MiBまで。各辺8,192 px・6,000万画素を超える場合は縮小を確認します。</p>
               <button id="singleChoose" class="button primary appbox-button appbox-button--primary" type="button" tabindex="-1">画像・作業ファイルを選択</button>
               <p class="drop-note">画像はブラウザ内で処理され、サーバーや外部サービスへ送信されません。</p>
             </div>
@@ -376,8 +392,7 @@
               </div>
             </div>
           </div>
-
-
+          <div id="imageDropReplace" class="image-drop-replace" hidden>ここにドロップして画像を差し替え</div>
         </div>
 
         <div id="zoomControls" class="zoom-controls editor-zoom-controls left-panel" inert role="group" aria-label="画像の表示倍率" title="表示倍率だけを変更し、保存する画像のサイズは変わりません。">
@@ -454,36 +469,49 @@
       multiple
       hidden>
 
-    <div
-      id="batchDrop"
-      class="drop-zone compact"
-      tabindex="0"
-      role="button"
-      aria-label="複数のJPEG、PNGまたはWebP画像を選択">
-      <div class="drop-icon small" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M12 16V4"></path>
-          <path d="m7.5 8.5 4.5-4.5 4.5 4.5"></path>
-          <path d="M5 15v4h14v-4"></path>
-        </svg>
+    <div class="batch-feedback">
+      <p id="batchStatus" class="status" role="status" aria-live="polite"></p>
+      <div id="batchOutcome" class="batch-outcome" role="group" aria-label="最後の処理結果" hidden>
+        <p id="batchResult">未処理</p>
+        <button id="batchRedownload" class="button plain appbox-button appbox-button--secondary" type="button" disabled>最後のZIPを再保存</button>
       </div>
-      <h2>複数画像をまとめて追加</h2>
-      <p>最大30枚、合計150MBまで処理できます。</p>
-      <button id="batchChoose" class="button primary appbox-button appbox-button--primary" type="button" tabindex="-1">
-        複数画像を選択
-      </button>
     </div>
 
-    <div class="batch-layout">
-      <aside id="batchSettingsPanel" class="panel appbox-panel appbox-panel--accent">
-        <div class="panel-head">
-          <h2>一括設定</h2>
-          <p>必要な設定だけを開いて変更できます。</p>
+    <div class="batch-scroll">
+      <section id="batchFilesPanel" class="panel appbox-panel batch-card" aria-labelledby="batchFilesTitle">
+        <div class="panel-head batch-files-head">
+          <div>
+            <h2 id="batchFilesTitle">対象画像</h2>
+            <p id="batchCount" hidden></p>
+          </div>
+          <button id="batchAdd" class="button plain appbox-button appbox-button--secondary" type="button" hidden><svg class="appbox-icon appbox-icon--action appbox-icon--open" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#open"></use></svg><span>画像を追加</span></button>
         </div>
 
-        <div class="panel-body menu-panel-body">
-          <details class="menu-group" open>
-            <summary>定型プリセット</summary>
+        <div class="batch-files-body">
+          <ul id="batchList" class="batch-list" aria-label="対象画像の一覧" hidden></ul>
+          <div id="batchDrop" class="batch-drop">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">
+              <path d="M12 16V4m-4.5 4.5L12 4l4.5 4.5M5 15v4h14v-4"></path>
+            </svg>
+            <p id="batchDropText">ここに画像をドロップ</p>
+            <button id="batchChoose" class="button primary appbox-button appbox-button--primary" type="button" aria-describedby="batchLimits">画像を選択</button>
+          </div>
+          <div class="batch-files-foot">
+            <p id="batchLimits">JPEG・PNG・WebP ／ 1枚25 MiB、最大30枚・合計150 MiBまで</p>
+            <button id="batchClear" class="button plain appbox-button appbox-button--secondary" type="button" hidden>一覧を消去</button>
+          </div>
+        </div>
+      </section>
+
+      <aside id="batchSettingsPanel" class="panel appbox-panel batch-card" aria-labelledby="batchSettingsTitle">
+        <div class="panel-head">
+          <h2 id="batchSettingsTitle">一括設定</h2>
+          <p>対象画像すべてに適用されます。</p>
+        </div>
+
+        <div class="batch-settings-body">
+          <details class="menu-group" data-batch-setting="preset">
+            <summary><span>定型プリセット</span><span id="batchPresetSummary" class="batch-setting-value">未適用</span></summary>
             <div class="menu-group-body">
               <label for="batchPreset">用途</label>
               <select id="batchPreset">
@@ -500,8 +528,8 @@
             </div>
           </details>
 
-          <details class="menu-group" open>
-            <summary>リサイズ・回転</summary>
+          <details class="menu-group" data-batch-setting="resize" open>
+            <summary><span>リサイズ・回転</span><span id="batchResizeSummary" class="batch-setting-value">長辺 1,200 px以下</span></summary>
             <div class="menu-group-body">
               <label for="batchResizeMode">リサイズ</label>
               <select id="batchResizeMode">
@@ -512,14 +540,25 @@
                 <option value="none">変更しない</option>
               </select>
 
-              <div id="batchSizeFields" class="two">
-                <div id="batchWField">
-                  <label id="batchWLabel" for="batchW">長辺</label>
-                  <input id="batchW" type="number" min="1" max="8192" step="1" value="1200">
+              <div class="batch-resize-row">
+                <div id="batchSizeFields" class="two">
+                  <div id="batchWField">
+                    <label id="batchWLabel" for="batchW">長辺</label>
+                    <input id="batchW" type="number" min="1" max="8192" step="1" value="1200">
+                  </div>
+                  <div id="batchHField">
+                    <label for="batchH">高さ</label>
+                    <input id="batchH" type="number" min="1" max="8192" step="1" value="1200">
+                  </div>
                 </div>
-                <div id="batchHField">
-                  <label for="batchH">高さ</label>
-                  <input id="batchH" type="number" min="1" max="8192" step="1" value="1200">
+                <div>
+                  <label for="batchRotation">一括回転</label>
+                  <select id="batchRotation">
+                    <option value="0">回転しない</option>
+                    <option value="-90">左90°</option>
+                    <option value="90">右90°</option>
+                    <option value="180">180°</option>
+                  </select>
                 </div>
               </div>
 
@@ -527,19 +566,11 @@
                 <input id="batchNoUpscale" type="checkbox" checked>
                 元画像より大きくしない
               </label>
-
-              <label for="batchRotation">一括回転</label>
-              <select id="batchRotation">
-                <option value="0">回転しない</option>
-                <option value="-90">左90°</option>
-                <option value="90">右90°</option>
-                <option value="180">180°</option>
-              </select>
             </div>
           </details>
 
-          <details class="menu-group">
-            <summary>一括透かし</summary>
+          <details class="menu-group" data-batch-setting="watermark">
+            <summary><span>一括透かし</span><span id="batchWatermarkSummary" class="batch-setting-value">透かしなし</span></summary>
             <div class="menu-group-body">
               <label class="check" for="watermarkEnabled">
                 <input id="watermarkEnabled" type="checkbox">
@@ -580,8 +611,8 @@
             </div>
           </details>
 
-          <details class="menu-group">
-            <summary>出力形式・容量</summary>
+          <details class="menu-group" data-batch-setting="format">
+            <summary><span>出力形式・容量</span><span id="batchFormatSummary" class="batch-setting-value">元の形式・目標 500 KB</span></summary>
             <div class="menu-group-body">
               <label for="batchFormat">形式</label>
               <select id="batchFormat">
@@ -609,8 +640,8 @@
             </div>
           </details>
 
-          <details class="menu-group">
-            <summary>ファイル名</summary>
+          <details class="menu-group" data-batch-setting="filename">
+            <summary><span>ファイル名</span><span id="batchFileNameSummary" class="batch-setting-value">接尾辞あり</span></summary>
             <div class="menu-group-body">
               <label for="replaceFrom">置換前</label>
               <input id="replaceFrom" type="text" maxlength="100">
@@ -652,62 +683,10 @@
           </details>
         </div>
       </aside>
-
-      <section class="panel appbox-panel appbox-panel--accent">
-        <div class="panel-head row">
-          <div>
-            <h2>対象画像</h2>
-            <p id="batchCount">0枚</p>
-          </div>
-          <div class="button-row">
-            <button id="batchAdd" class="button plain appbox-button appbox-button--secondary" type="button"><svg class="appbox-icon appbox-icon--action appbox-icon--open" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#open"></use></svg><span>画像を追加</span></button>
-            <button id="batchClear" class="button danger appbox-button appbox-button--danger" type="button"><svg class="appbox-icon appbox-icon--action appbox-icon--delete appbox-icon--inherit" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#delete"></use></svg><span>一覧を消去</span></button>
-          </div>
-        </div>
-
-        <div id="batchList" class="batch-list">
-          <div class="empty-message">画像が追加されていません。</div>
-        </div>
-      </section>
-
-      <aside class="panel appbox-panel appbox-panel--accent">
-        <div class="panel-head">
-          <h2>一括保存</h2>
-          <p>成功した画像と処理結果CSVをZIPへ保存します。</p>
-        </div>
-
-        <div class="panel-body">
-          <label for="zipName">ZIP名</label>
-          <input id="zipName" type="text" maxlength="100" value="images-batch">
-
-          <button id="batchProcess" class="button primary full large appbox-button appbox-button--primary" type="button"><svg class="appbox-icon appbox-icon--action appbox-icon--save appbox-icon--inherit" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#save"></use></svg><span>一括処理してZIP保存</span></button>
-          <button id="batchCancel" class="button danger full hidden appbox-button appbox-button--danger" type="button">
-            処理を中止
-          </button>
-          <button id="batchRedownload" class="button plain full appbox-button appbox-button--secondary" type="button" disabled><svg class="appbox-icon appbox-icon--action appbox-icon--save" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#save"></use></svg><span>最後のZIPを再保存</span></button>
-
-          <div id="batchStatus" class="status" role="status" aria-live="polite">
-            画像を追加してください。
-          </div>
-
-          <section class="section">
-            <h3>処理結果</h3>
-            <div id="batchResult" class="summary-box">未処理</div>
-          </section>
-
-          <div class="safe-box">
-            <strong>一括処理について</strong>
-            <p>
-              1枚でエラーが発生しても残りの画像を処理します。
-              中止時は現在処理中の画像が終了した後に停止します。
-            </p>
-          </div>
-        </div>
-      </aside>
     </div>
   </section>
 
-  <footer id="imageFooter" class="appbox-footer">共創アプリBOX / 画像かんたん加工 Version 1.24.4</footer>
+  <footer id="imageFooter" class="appbox-footer">共創アプリBOX / 画像かんたん加工 Version 1.27.0</footer>
     </div>
 </main>
 
@@ -829,7 +808,7 @@
           <strong>保存前の確認</strong>
           <p>非表示のレイヤーは保存されません。個人情報等が確実に隠れていることを、比較プレビューでも確認してください。</p>
         </div>
-        <button id="singleSave" class="button primary full large appbox-button appbox-button--primary" type="button"><svg class="appbox-icon appbox-icon--action appbox-icon--save appbox-icon--inherit" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#save"></use></svg><span>加工済み画像を保存</span></button>
+        <button id="singleSave" class="button primary full large appbox-button appbox-button--primary" type="button"><svg class="appbox-icon appbox-icon--action appbox-icon--save appbox-icon--inherit" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#save"></use></svg><span>加工済み画像を保存</span></button>
         <section class="section" aria-label="編集を再開するための保存">
           <h3>作業ファイル</h3>
           <p class="hint">文字・図形を後から修正できます。黒塗り・モザイクで隠した元画像や非表示レイヤーも含むため、配布用に使わないでください。</p>
@@ -851,7 +830,7 @@
   <div class="dialog-card save-dialog-card" tabindex="-1">
     <div class="dialog-head">
       <h2 id="switchTitle">保存していない変更があります</h2>
-      <p id="switchDescription">別の画像・作業ファイルを開くと、現在の編集内容を失います。編集を続きから再開する場合は、元画像や編集情報を含む作業ファイル（.abimg）のダウンロードを開始してから切り替えてください。実際に保存されたかはブラウザーのダウンロード先で確認してください。</p>
+      <p id="switchDescription"><span id="switchAction">別の画像・作業ファイルを開く</span>と、現在の編集内容を失います。編集を続きから再開する場合は、元画像や編集情報を含む作業ファイル（.abimg）をダウンロードしてください。実際に保存されたかはブラウザーのダウンロード先で確認してから進んでください。</p>
     </div>
     <section class="panel right-panel appbox-panel appbox-panel--accent">
       <div class="panel-body">
@@ -896,18 +875,31 @@
   </div>
 </div>
 
+<dialog id="imageImportDialog" class="dialog-card save-dialog-card" aria-labelledby="imageImportTitle" aria-describedby="imageImportDetails">
+  <div class="dialog-head">
+    <h2 id="imageImportTitle"></h2>
+  </div>
+  <form method="dialog" class="panel-body">
+    <p id="imageImportDetails"></p>
+    <button id="imageImportReduce" class="button primary full appbox-button appbox-button--primary" value="reduce"></button>
+    <button id="imageImportExclude" class="button plain full appbox-button appbox-button--secondary hidden" value="exclude" hidden>上限超過画像を除いて追加</button>
+    <button class="button plain full appbox-button appbox-button--secondary" value="cancel" autofocus>キャンセル</button>
+  </form>
+</dialog>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="./drawing-core.js?v=53f5b31a"></script>
-<script src="./annotation-style.js?v=1fdd1c12"></script>
+<script src="./annotation-style.js?v=5b2ac390"></script>
 <script src="./stamp.js?v=e3de13f9"></script>
 <script src="./editor-actions.js?v=cc3f27ad"></script>
 <script src="../../assets/appbox-safe-image.js?v=7a110447"></script>
-<script src="./project-file.js?v=b111d43c"></script>
+<script src="./image-input.js?v=a941a7d8"></script>
+<script src="./project-file.js?v=b027536c"></script>
 <script src="./font-picker.js?v=fed48026"></script>
-<script src="./color-picker.js?v=8aad2cff"></script>
+<script src="../../assets/appbox-color-picker.js?v=f65d6c07"></script>
 <script src="./navigator.js?v=5dac69c5"></script>
-<script src="./image-drop.js?v=c14dddaf"></script>
-<script src="./image.js?v=006a88f0"></script>
+<script src="./image-drop.js?v=912cf696"></script>
+<script src="./image.js?v=33b975c0"></script>
 <script src="./tool-tooltips.js?v=d6d3cbdd"></script>
 </body>
 </html>

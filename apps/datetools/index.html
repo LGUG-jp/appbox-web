@@ -11,15 +11,15 @@
   <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
   <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=ea34c3ad">
-  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=b8863548">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=1033ae83">
   <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
   <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
   <link rel="stylesheet" href="../../assets/appbox-components.css?v=a8515e56">
-  <link rel="stylesheet" href="./datetools.css?v=b38c844f">
+  <link rel="stylesheet" href="./datetools.css?v=e4d162b7">
   <link rel="stylesheet" href="./datetools-print.css?v=16fd65a3">
   <script src="../../assets/appbox-utilities.js?v=b9fb1c2d" defer></script>
   <script src="./date-core.js?v=5399349c" defer></script>
-  <script src="./datetools.js?v=e49ee375" defer></script>
+  <script src="./datetools.js?v=48ecc592" defer></script>
 </head>
 <body>
   <header class="appbox-header">
@@ -85,7 +85,11 @@
       <div class="reference-layout">
         <div class="appbox-panel appbox-panel--accent reference-panel">
           <div class="reference-heading">
-            <div><h2 id="reference-title">今年の早見表</h2><p class="reference-today">本日：<time id="reference-today">確認中</time></p></div>
+            <div><h2 id="reference-title" aria-live="polite">今年の早見表</h2><p class="reference-today">本日：<time id="reference-today">確認中</time></p></div>
+            <div class="reference-year-controls appbox-no-print">
+              <label for="reference-base-year">基準年（西暦）<input id="reference-base-year" class="appbox-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="reference-year-help reference-year-mode error-reference"></label>
+              <button id="reference-current-year" class="appbox-button appbox-button--secondary" type="button">今年に戻す</button>
+            </div>
           </div>
           <p class="reference-note" id="reference-note">年齢は<strong>今年の誕生日に迎える年齢</strong>です。誕生日前は1歳引いてください。</p>
           <p class="error reference-error" id="error-reference" role="alert"></p>
@@ -98,6 +102,8 @@
         <aside class="reference-side-panel">
           <div class="appbox-panel appbox-panel--accent reference-side-card">
             <h3 class="side-card-title">早見表の操作・設定</h3>
+            <p class="side-help-text" id="reference-year-mode" role="status">今年に自動追従中</p>
+            <p class="side-help-text" id="reference-year-help">基準年は1873〜2099年。「今年に戻す」で自動更新を再開します。</p>
             <div class="side-card-section">
               <button type="button" id="print-reference" class="appbox-button appbox-button--primary appbox-no-print side-print-btn" aria-label="早見表の印刷用ビューを開く">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -118,7 +124,7 @@
             <h3 class="side-card-title">早見表について</h3>
             <div class="side-info-content">
               <p class="reference-range" id="reference-range">改元した年は新元号の「元年」を表示します。「改元年の旧元号も表示」で併記できます。生年月日から年齢を調べる場合は「生年月日から年齢計算」をご利用ください。</p>
-              <p>年齢は「当年−生年」で計算しています。誕生日前の方は1歳引いてご覧ください。</p>
+              <p>年齢は「基準年−生年」で計算しています。基準年の誕生日前の方は1歳引いてご覧ください。</p>
             </div>
           </div>
         </aside>
@@ -164,7 +170,7 @@
       <p>計算結果は事務処理を補助する参考表示です。法令等に特別な定めがある場合は、その規定を優先してください。</p>
     </div>
     <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
-    <footer class="appbox-footer">共創アプリBOX / 西暦・和暦・年齢早見表 v1.2.5</footer>
+    <footer class="appbox-footer">共創アプリBOX / 西暦・和暦・年齢早見表 v1.3.0</footer>
     </div>
   </main>
   <dialog id="print-dialog" class="print-dialog" aria-labelledby="print-dialog-title" aria-describedby="print-dialog-description">

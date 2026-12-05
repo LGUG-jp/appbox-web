@@ -7,6 +7,23 @@ not a replacement for copyright and permission notices. The package list below
 is copied from that inventory (including versions that may be build-only).
 Radix code is present in the generated distributed entry bundle (assets/index-*.js).
 
+Dependency rebuild review (GHSA-hrxw-jjj6-2g2j)
+------------------------------------------------
+DOMPurify 3.5.0 supersedes 3.4.18. The generated inventory and license
+texts record the installed release. NOTICE.txt lists the matching source.
+
+Dependency rebuild review (2026-11-24, Issue #433)
+------------------------------------------------
+The lockfile updates DOMPurify to 3.4.18 and build-only Vite to 6.4.6.
+The generated inventory retains both packages' original license sections.
+DOMPurify's additional MPL 2.0 text is shipped in DOMPurify_LICENSE-MPL.txt,
+and the rebuilt runtime chunk retains the upstream copyright banner.
+NOTICE.txt records the matching public sources and npm tarballs.
+The Linux x64 inventory and the reviewed set of missing local notices below
+are unchanged apart from the two updated package versions. Native build
+dependencies and the unresolved license-text follow-up in Issue #350 retain
+their documented distribution scope.
+
 Dependency rebuild and native build-package review (2026-10-30, Issue #341)
 -------------------------------------------------------------------------
 The generated inventory contains 251 installed packages on Linux x64.

@@ -1,24 +1,27 @@
-import { isLine, bounds, translate, rotateAnnotation, reorderAnnotations, movePages, stepPages, rangeIds, nearestCorner, drawingBox, constrainedLinePoint, angleLockedLinePoint, resizeBox, selectionRects, samePageRaster, samePageLayout, thumbnailRasterSize, thumbnailColumns } from "./editor-core.mjs?v=de85a3cb";
+import { isLine, bounds, translate, rotateAnnotation, reorderAnnotations, movePages, stepPages, rangeIds, nearestCorner, drawingBox, constrainedLinePoint, angleLockedLinePoint, resizeBox, resizeTextBox, textBoxGripLimits, textBoxRightLimit, annotationMoveLimits, selectionRects, samePageRaster, samePageLayout, thumbnailRasterSize, thumbnailColumns, safeArrowHeadSize, arrowSegments,
+  hasStrokeWidth, FONT_SIZE_LIMITS, isFontSize, isStrokeWidth, stepFontSize } from "./editor-core.mjs?v=ccb2bff0";
 import { MAX_STROKE_POINTS, MAX_DOCUMENT_INK_POINTS, appendInkPoint, stabilizeInkPoint, inkPath, inkIntersectsSegment, documentInkPointCount, acceptsInkPointer } from "./ink.mjs?v=dcc7885c";
 import { embedTextPng } from "./text-image.mjs?v=f9bb024f";
-import { MAX_IMAGE_BYTES, MAX_TOTAL_IMAGE_BYTES, checkImageSize, imageMetadata, initialImageBox, imagePlacement, referencedImageIds, clipboardFiles } from "./image-insertion.mjs?v=4533c4d0";
-import { PAGE_NUMBER_MARGIN_MM, createPageNumberPlan, pageNumberAnnotation, replacePageNumbers, removePageNumbers, resolvePageNumberPosition } from "./page-numbering.mjs?v=1843c8b1";
+import { DEFAULT_LINE_SPACING, DEFAULT_TEXT_ALIGN, TEXT_ALIGNMENTS, TEXT_PADDING_X, TEXT_PADDING_Y, isLineSpacing, safeLineSpacing, safeTextAlign, textBoxStyle, plainAnnotationText, measureTextBox, measureTextBoxHeight } from "./text-layout.mjs?v=9ee6d015";
+import { MAX_IMAGE_BYTES, MAX_TOTAL_IMAGE_BYTES, checkImageSize, imageMetadata, initialImageBox, imagePlacement, referencedImageIds, clipboardFiles, classifyPaperDropFiles } from "./image-insertion.mjs?v=9bf54656";
+import { PAGE_NUMBER_MARGIN_MM, PAGE_NUMBER_PADDING, createPageNumberPlan, pageNumberAnnotation, replacePageNumbers, removePageNumbers, resolvePageNumberPosition } from "./page-numbering.mjs?v=f265b177";
 import { WATERMARK_PRESETS, createWatermarkPlan, watermarkAnnotation, replaceWatermarks, removeWatermarks } from "./watermark.mjs?v=ec817086";
-import { MAX_PROJECT_JSON_BYTES, storedZipParts, readStoredZip, serializeProject, readProjectManifest, normalizeProjectPages, projectFileName, detachExcludedPages, relinkKeptPages, removeUnreachableObjects } from "./project-file.mjs?v=2a8c3537";
-import { hasRedactions, redactionColor, redactionRasterSize, createRedactedPdf } from "./redaction.mjs?v=7deff76b";
+import { MAX_PROJECT_JSON_BYTES, storedZipParts, readStoredZip, serializeProject, readProjectManifest, normalizeProjectPages, projectFileName, detachExcludedPages, relinkKeptPages, removeUnreachableObjects } from "./project-file.mjs?v=e854a614";
+import { hasRedactions, redactionColor, redactionRasterSize, viewportRasterTransform, createRedactedPdf } from "./redaction.mjs?v=0cc89641";
 import { MAX_BOOKMARKS, MAX_BOOKMARK_TITLE_LENGTH, bookmarksFromProject, canonicalBookmarks, cleanBookmarkTitle, countBookmarks, findBookmark, insertBookmarksByPage, moveBookmark, pruneBookmarks, readPdfOutline, removeBookmark, writePdfOutline } from "./bookmarks.mjs?v=67cf6357";
 import { MM_TO_PT, STAMP_PRESETS, MAX_STAMP_TEMPLATE_FILE_BYTES, normalizeStampSettings, formatStampDate, expandStampLines, layoutStamp, serializeStampTemplates, parseStampTemplates, mergeStampTemplates } from "./stamp.mjs?v=f69fff9a";
 import {
   PDFDocument,
   rgb,
-  degrees, pushGraphicsState, popGraphicsState, setLineJoin
+  degrees, pushGraphicsState, popGraphicsState, setLineJoin,
+  concatTransformationMatrix, rectangle, clip, endPath
 } from "./vendor/pdf-lib.esm.js?v=c1879c6d";
 
 import * as pdfjsLib
-  from "./vendor/pdf.min.mjs?v=d52477eb";
+  from "./vendor/pdf.min.mjs?v=522ad2c8";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc =
-  "./vendor/pdf.worker.min.mjs?v=b53a18c9";
+  "./vendor/pdf.worker.min.mjs?v=b4c8353d";
 
 const PDFJS_CMAP_BUNDLE_URL =
   "./vendor/cmaps.bundle.json.gz";
@@ -170,8 +173,32 @@ async function loadPdfJsCMapBundle() {
 }
 
 
-class BundledTextCMapReaderFactory {
-  async fetch({ name }) {
+class BundledPdfBinaryDataFactory {
+  constructor({ wasmUrl }) {
+    this.wasmUrl = wasmUrl;
+  }
+
+  async fetch({ kind, filename }) {
+    if (kind === "cMapUrl") {
+      return this.#fetchCMap(filename);
+    }
+
+    if (
+      kind !== "wasmUrl" ||
+      (filename !== "openjpeg.wasm" && filename !== "jbig2.wasm")
+    ) {
+      throw new Error("PDF.jsの補助ファイルがサポートされていません。");
+    }
+
+    const response = await fetch(new URL(filename, this.wasmUrl));
+    if (!response.ok) {
+      throw new Error(`PDF.jsの補助ファイル「${filename}」を読み込めませんでした。`);
+    }
+
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
+  async #fetchCMap(name) {
     if (
       typeof name !== "string" ||
       !name ||
@@ -226,24 +253,21 @@ class BundledTextCMapReaderFactory {
       );
     }
 
-    return {
-      cMapData,
-      isCompressed: false
-    };
+    return cMapData;
   }
 }
 
 
 function getPdfJsAuxiliaryOptions() {
   return {
-    // cMapUrl is required by PDF.js even when a custom reader factory is used.
+    // PDF.js requires cMapUrl even when BinaryDataFactory serves the CMaps.
     cMapUrl: "./vendor/",
     cMapPacked: false,
-    CMapReaderFactory:
-      BundledTextCMapReaderFactory,
+    BinaryDataFactory:
+      BundledPdfBinaryDataFactory,
     wasmUrl:
       new URL(
-        "./vendor/wasm-066b2e4d/",
+        "./vendor/wasm-26f2e87e/",
         document.baseURI
       ).href,
     useWasm: true,
@@ -438,7 +462,11 @@ const state = {
   pageSelection: new Set(),
   selectionAnchor: null,
   figureSelection: new Set(),
+  cancelFigureDrag: null,
+  colorPicker: null,
+  formatColorPreview: null,
   clipboard: [],
+  clipboardPageSize: null,
   markerColor: "#ffe04a",
   markerOpacity: 0.35,
   redactionColor: "#000000",
@@ -462,9 +490,12 @@ const state = {
     color: "#d63a4a",
     textColor: "#d63a4a",
     stroke: 2,
+    arrowHeadSize: "medium",
     fontSize: 14,
     fontFamily:
       DEFAULT_FONT_FAMILY,
+    textAlign: DEFAULT_TEXT_ALIGN,
+    lineSpacing: DEFAULT_LINE_SPACING,
     bold: false,
     bgColor: "#ffffff",
     bgTransparent: true,
@@ -518,6 +549,7 @@ const els = {
 
   canvas: $("pdfCanvas"),
   layer: $("annotationLayer"),
+  textBoxSelection: $("textBoxSelectionLayer"),
   pageHost: $("pageHost"),
   viewerArea: $("viewerArea"),
   loading: $("loadingOverlay"),
@@ -543,6 +575,10 @@ const els = {
 
   color: $("colorInput"),
   stroke: $("strokeInput"),
+  strokeRange: $("strokeWidthRange"),
+  arrowSizeField: $("arrowSizeField"),
+  legacyArrowSizeNote: $("legacyArrowSizeNote"),
+  arrowSizes: ["small", "medium", "large"].map(s => $("arrowSize" + s[0].toUpperCase() + s.slice(1))),
   fontFamilyButton:
     $("fontFamilyButton"),
   fontFamilyMenu:
@@ -550,6 +586,11 @@ const els = {
   fontFamilyPicker:
     $("fontFamilyPicker"),
   font: $("fontSizeInput"),
+  fontSmaller: $("decreaseFontSizeBtn"),
+  fontLarger: $("increaseFontSizeBtn"),
+  textAlign: $("textAlignInput"),
+  lineSpacing: $("textLineSpacingInput"),
+  lineSpacingRange: $("textLineSpacingRange"),
   bold: $("boldInput"),
   bgColor:
     $("textBgColorInput"),
@@ -562,6 +603,8 @@ const els = {
     $("fontFamilyField"),
   fontField:
     $("fontField"),
+  textAlignField: $("textAlignField"),
+  lineSpacingField: $("textLineSpacingField"),
   boldField:
     $("boldInput"),
   bgColorField:
@@ -858,7 +901,7 @@ async function performUnusedSourceRelease() {
     try {
       await source
         .pdfjsDoc
-        ?.destroy?.();
+        ?.loadingTask.destroy();
     } catch {
       // 他のsourceの解放を継続します。
     }
@@ -972,10 +1015,7 @@ function previewRenderQuality(
  * 履歴
  */
 
-function pushHistory(
-  snap = snapshot(),
-  { deferTrim = false } = {}
-) {
+function pushHistory(snap = snapshot()) {
   ensureRevisionState();
   if (!Number.isInteger(snap.revision)) {
     snap.revision = state.revision;
@@ -983,15 +1023,11 @@ function pushHistory(
   state.history.push(snap);
   advanceDocumentRevision();
 
-  if (!deferTrim) trimHistory();
+  while (state.history.length > 40) state.history.shift();
 
   state.future.length = 0;
   syncUndoRedo();
   void releaseUnusedSources();
-}
-
-function trimHistory() {
-  while (state.history.length > 40) state.history.shift();
 }
 
 async function restoreSnapshot(
@@ -1271,6 +1307,7 @@ async function undo() {
     return;
   }
 
+  state.cancelFigureDrag?.();
   finishTextEditing();
 
   if (!state.history.length) {
@@ -1348,6 +1385,7 @@ async function redo() {
     return;
   }
 
+  state.cancelFigureDrag?.();
   finishTextEditing();
 
   if (!state.future.length) {
@@ -1900,27 +1938,14 @@ async function readPdfFiles(
         addedBookmarks.push(...outline.bookmarks);
       } catch (error) {
         /*
-         * source登録前にPDF.jsドキュメントを作成済みなら、
-         * ここで解放します。
+         * source登録前の読込みタスクはここで解放します。
          *
          * source登録後は外側catchの一括ロールバックに任せ、
          * 二重destroyを避けます。
          */
-        if (
-          pdfjsDoc &&
-          !sourceRegistered
-        ) {
+        if (loadingTask && !sourceRegistered) {
           try {
-            await pdfjsDoc.destroy();
-          } catch {
-            // 元のエラーを優先します。
-          }
-        } else if (
-          loadingTask &&
-          !pdfjsDoc
-        ) {
-          try {
-            await loadingTask.destroy?.();
+            await loadingTask.destroy();
           } catch {
             // 元のエラーを優先します。
           }
@@ -2006,7 +2031,7 @@ async function readPdfFiles(
       try {
         await source
           ?.pdfjsDoc
-          ?.destroy?.();
+          ?.loadingTask.destroy();
       } catch {
         // 他のsourceの解放を継続します。
       }
@@ -2066,6 +2091,7 @@ function clearViewer() {
   currentRenderTask = null;
 
   els.layer.replaceChildren();
+  els.textBoxSelection.replaceChildren();
 
   const context =
     els.canvas.getContext(
@@ -2120,6 +2146,7 @@ async function cancelPdfRenderTask(task, warningLabel) {
 
 async function renderCurrentPage({ throwOnError = false } = {}) {
   if (state.mode !== "edit") return;
+  finishTextEditing();
   $("pdfTextLayer").replaceChildren();
   state.textReady = false;
   const pageRef =
@@ -2150,6 +2177,7 @@ async function renderCurrentPage({ throwOnError = false } = {}) {
   let pdfPage = null;
   els.pageHost.inert = true;
   els.layer.replaceChildren();
+  els.textBoxSelection.replaceChildren();
 
   try {
     const previousRenderTask =
@@ -2364,6 +2392,7 @@ async function renderCurrentPage({ throwOnError = false } = {}) {
         canvasContext:
           context,
         viewport,
+        transform: viewportRasterTransform(viewport, els.canvas),
         intent: "display"
       });
 
@@ -2933,7 +2962,7 @@ function updateThumbnailAnnotationMarker(
 ) {
   /*
    * 図形の確定（作図・手書き・文字入力の終了・貼り付け・画像追加）の後に必ず通るため、
-   * 覆い系の図形の案内もここで判定する。取消・小さすぎる図形・空の文字は除いた後に呼ばれる。
+   * 覆い系の図形の案内もここで判定する。空のテキストボックスは案内の対象外。
    */
   syncCoveringNotice();
 
@@ -3003,6 +3032,7 @@ function updateThumbnailAnnotationMarker(
 
 function selectPage(pageId, render = true) {
   if(state.busy || !state.pages.some(p=>p.id===pageId))return;
+  state.cancelFigureDrag?.();
   finishTextEditing();state.currentPageId=pageId;state.selectedAnnotationId=null;state.figureSelection.clear();
   state.pageSelection=new Set([pageId]);state.selectionAnchor=pageId;
   syncUI();syncThumbnailSelection();
@@ -3091,6 +3121,7 @@ function setTool(tool) {
     return;
   }
 
+  state.cancelFigureDrag?.();
   cancelInkGesture();
   finishTextEditing();
 
@@ -3165,29 +3196,60 @@ function syncToolProperties() {
     );
 
   if (els.color) {
-    els.color.value = color;
+    els.color.value = state.formatColorPreview?.kind === "color"
+      ? state.formatColorPreview.color
+      : color;
     els.color.disabled =
       state.busy ||
       !state.pages.length;
   }
 
   if (els.stroke) {
-    els.stroke.value =
-      String(stroke);
+    els.stroke.value = String(stroke);
+    els.stroke.disabled = state.busy || !state.pages.length || !hasStrokeWidth(type);
+    if (els.strokeRange) {
+      syncFormatRange(els.strokeRange, stroke, " pt");
+      els.strokeRange.disabled = els.stroke.disabled;
+    }
+  }
 
-    els.stroke.disabled =
-      state.busy ||
-      !state.pages.length;
+  // Unsized arrows retain their original 1x head (now medium). Migrated v6
+  // 0.5x arrows have no matching size choice: leave all radios unchecked so
+  // "small" (0.75x) can be chosen directly rather than requiring a detour.
+  if (els.arrowSizeField) {
+    els.arrowSizeField.hidden = type !== "arrow";
+    const size = annotation?.type === "arrow"
+      ? safeArrowHeadSize(annotation.arrowHeadSize)
+      : safeArrowHeadSize(state.defaults.arrowHeadSize);
+    for (const radio of els.arrowSizes) {
+      radio.checked = radio.value === size;
+      radio.disabled = state.busy || !state.pages.length;
+    }
+    els.legacyArrowSizeNote.hidden = size !== "legacy-small";
   }
 
   if (els.font) {
-    els.font.value =
-      String(fontSize);
-
-    els.font.disabled =
-      state.busy ||
-      !state.pages.length;
+    els.font.value = String(fontSize);
+    els.font.disabled = state.busy || !state.pages.length || type !== "text";
+    syncFontSizeButtons(fontSize);
   }
+
+  const text = annotation?.type === "text" ? annotation : state.defaults;
+  if (els.textAlign) {
+    els.textAlign.value = safeTextAlign(text.textAlign);
+    els.textAlign.disabled = state.busy || !state.pages.length;
+  }
+  if (els.lineSpacing) {
+    const lineSpacing = safeLineSpacing(text.lineSpacing);
+    els.lineSpacing.value = String(lineSpacing);
+    els.lineSpacing.disabled = state.busy || !state.pages.length;
+    if (els.lineSpacingRange) {
+      syncFormatRange(els.lineSpacingRange, lineSpacing, "倍");
+      els.lineSpacingRange.disabled = els.lineSpacing.disabled || type !== "text";
+    }
+  }
+  els.textAlignField?.classList.toggle("hidden", type !== "text");
+  els.lineSpacingField?.classList.toggle("hidden", type !== "text");
 
   if (els.fontFamilyButton) {
     const safeFontFamily =
@@ -3235,8 +3297,9 @@ function syncToolProperties() {
   }
 
   if (els.bgColor) {
-    els.bgColor.value =
-      backgroundColor;
+    els.bgColor.value = state.formatColorPreview?.kind === "bgColor"
+      ? state.formatColorPreview.color
+      : backgroundColor;
 
     els.bgColor.disabled =
       state.busy ||
@@ -3256,7 +3319,7 @@ function syncToolProperties() {
   els.strokeField
     ?.classList.toggle(
       "hidden",
-      type === "text" || type === "highlight" || type === "ink-eraser"
+      !hasStrokeWidth(type)
     );
 
   els.fontFamilyField
@@ -3289,6 +3352,22 @@ function syncToolProperties() {
       type !== "text"
     );
 
+  state.colorPicker?.sync();
+}
+
+function syncFontSizeButtons(value) {
+  if (els.fontSmaller) els.fontSmaller.disabled = els.font.disabled || value <= FONT_SIZE_LIMITS.min;
+  if (els.fontLarger) els.fontLarger.disabled = els.font.disabled || value >= FONT_SIZE_LIMITS.max;
+}
+
+function updateFormatRangeLabel(range, unit) {
+  range.setAttribute("aria-valuetext", `${range.value}${unit}`);
+}
+
+function syncFormatRange(range, value, unit) {
+  if (!range) return;
+  range.value = String(value);
+  updateFormatRangeLabel(range, unit);
 }
 
 function renderAnnotations() { cancelInkGesture(); renderFigures(); }
@@ -3362,6 +3441,7 @@ function addTextAt(point) {
 
   const width =
     Math.min(
+      size.width,
       250,
       Math.max(
         120,
@@ -3373,6 +3453,7 @@ function addTextAt(point) {
 
   const height =
     Math.min(
+      size.height,
       72,
       Math.max(
         30,
@@ -3381,21 +3462,13 @@ function addTextAt(point) {
       )
     );
 
-  // 空テキスト取消時に、上限40件から最古の履歴を落とさない。
-  pushHistory(snapshot(), { deferTrim: true });
-
+  const fontSize = state.defaults.fontSize;
+  const maxX = textBoxRightLimit({ w: width, fontSize }, size);
   const annotation = {
     id: uid(),
     type: "text",
 
-    x: clamp(
-      point.x,
-      0,
-      Math.max(
-        0,
-        size.width - width
-      )
-    ),
+    x: clamp(point.x, 0, maxX),
 
     y: clamp(
       point.y,
@@ -3411,12 +3484,14 @@ function addTextAt(point) {
     h: height,
     text: "",
 
-    fontSize:
-      state.defaults.fontSize,
+    fontSize,
 
     fontFamily:
       state.defaults
         .fontFamily,
+
+    textAlign: state.defaults.textAlign,
+    lineSpacing: state.defaults.lineSpacing,
 
     color:
       state.defaults.textColor,
@@ -3433,6 +3508,8 @@ function addTextAt(point) {
         .bgTransparent
   };
 
+  pushHistory();
+  const placementRevision = state.revision;
   page.annotations.push(
     annotation
   );
@@ -3447,14 +3524,13 @@ function addTextAt(point) {
     "annotation-layer";
 
   renderAnnotations();
+  updateThumbnailAnnotationMarker(page.id);
 
-  requestAnimationFrame(
-    () =>
-      startTextEditing(
-        annotation.id,
-        true
-      )
-  );
+  requestAnimationFrame(() => {
+    if (currentPage() === page && state.selectedAnnotationId === annotation.id) {
+      startTextEditing(annotation.id, placementRevision);
+    }
+  });
 }
 
 let activeInkGesture = null;
@@ -3595,7 +3671,9 @@ function beginDrawing(
 ) {
   if (
     state.busy ||
-    event.button !== 0
+    state.cancelFigureDrag ||
+    event.button !== 0 ||
+    event.isPrimary === false
   ) {
     return;
   }
@@ -3614,14 +3692,17 @@ function beginDrawing(
 
   const before =
     snapshot();
+  const previousSelection = state.figureSelection;
+  const previousAnnotationId = state.selectedAnnotationId;
 
   const pageSize =
     pageDisplaySize(page);
+  const isBox = ["rect", "ellipse", "redact"].includes(type);
 
   const annotation =
     type === "redact"
       ? { id: uid(), type, x: start.x, y: start.y, w: 0, h: 0, redactColor: state.redactionColor }
-      : ["rect", "ellipse"].includes(type)
+      : isBox
       ? {
           id: uid(),
           type, fill: state.defaults.fill, fillNone: state.defaults.fillNone,
@@ -3639,6 +3720,7 @@ function beginDrawing(
       : {
           id: uid(),
           type, outline: type === "arrow" && state.defaults.outline,
+          ...(type === "arrow" ? { arrowHeadSize: safeArrowHeadSize(state.defaults.arrowHeadSize) } : {}),
           x1: start.x,
           y1: start.y,
           x2: start.x,
@@ -3651,27 +3733,22 @@ function beginDrawing(
               .stroke
         };
 
-  page.annotations.push(
-    annotation
-  );
+  try {
+    els.layer.setPointerCapture?.(event.pointerId);
+  } catch {
+    return;
+  }
 
+  page.annotations.push(annotation);
   state.selectedAnnotationId = annotation.id;
   state.figureSelection = new Set([annotation.id]);
 
-  els.layer
-    .setPointerCapture?.(
-      event.pointerId
-    );
+  els.layer.classList.add("drawing");
 
-  els.layer.classList.add(
-    "drawing"
-  );
-
-  const endPendingEdit = trackUnsavedEdit(() =>
-    ["rect", "ellipse", "redact"].includes(type)
-      ? annotation.w >= 5 && annotation.h >= 5
-      : Math.hypot(annotation.x2 - annotation.x1, annotation.y2 - annotation.y1) >= 8
-  );
+  const isComplete = () => isBox
+    ? annotation.w >= 5 && annotation.h >= 5
+    : Math.hypot(annotation.x2 - annotation.x1, annotation.y2 - annotation.y1) >= 8;
+  const endPendingEdit = trackUnsavedEdit(isComplete);
 
   const move =
     moveEvent => {
@@ -3684,7 +3761,7 @@ function beginDrawing(
           moveEvent
         );
 
-      if (["rect", "ellipse", "redact"].includes(type)) {
+      if (isBox) {
         const box = drawingBox(
           start,
           point,
@@ -3709,241 +3786,98 @@ function beginDrawing(
       );
     };
 
-  const finish =
-    finishEvent => {
-      endPendingEdit();
-      els.layer.removeEventListener(
-        "pointermove",
-        move
-      );
+  trackPointer(event, move, cancelled => {
+    endPendingEdit();
+    els.layer.classList.remove("drawing");
 
-      els.layer.removeEventListener(
-        "pointerup",
-        finish
-      );
+    try {
+      els.layer.releasePointerCapture?.(event.pointerId);
+    } catch {
+      // 解放不能でも終了処理を継続します。
+    }
 
-      els.layer.removeEventListener(
-        "pointercancel",
-        finish
-      );
+    if (cancelled || !isComplete()) {
+      page.annotations = page.annotations.filter(item => item !== annotation);
+      state.figureSelection = previousSelection;
+      state.selectedAnnotationId = previousAnnotationId;
+    } else {
+      pushHistory(before);
+    }
 
-      els.layer.classList.remove(
-        "drawing"
-      );
-
-      try {
-        els.layer
-          .releasePointerCapture?.(
-            finishEvent.pointerId
-          );
-      } catch {
-        // 解放不能でも終了処理を継続します。
-      }
-
-      const tooSmall =
-        ["rect", "ellipse", "redact"].includes(type)
-          ? (
-              annotation.w < 5 ||
-              annotation.h < 5
-            )
-          : (
-              Math.hypot(
-                annotation.x2 -
-                  annotation.x1,
-                annotation.y2 -
-                  annotation.y1
-              ) < 8
-            );
-
-      if (tooSmall || finishEvent.type === "pointercancel") {
-        page.annotations =
-          page.annotations.filter(
-            item =>
-              item.id !==
-              annotation.id
-          );
-
-        state
-          .selectedAnnotationId =
-          null;
-      } else {
-        pushHistory(before);
-        // Keep the drawing tool active so the next drag adds another shape.
-      }
-
-      renderAnnotations();
-
-      updateThumbnailAnnotationMarker(
-        page.id
-      );
-    };
-
-  els.layer.addEventListener(
-    "pointermove",
-    move
-  );
-
-  els.layer.addEventListener(
-    "pointerup",
-    finish
-  );
-
-  els.layer.addEventListener(
-    "pointercancel",
-    finish
-  );
+    renderAnnotations();
+    updateThumbnailAnnotationMarker(page.id);
+  }, { figureDrag: true, cancelOnLostCapture: true });
 }
 
 function beginMove(event, annotationId) { beginFigureMove(event, annotationId); }
 
 
-function beginResize(
-  event,
-  annotationId
-) {
+function beginResize(event, annotationId, corner = "bottom-right") {
   if (
     state.busy ||
+    state.cancelFigureDrag ||
     state.tool !== "select" ||
-    event.button !== 0
+    event.button !== 0 ||
+    event.isPrimary === false
   ) {
     return;
   }
 
-  const page =
-    currentPage();
-
-  const annotation =
-    page?.annotations.find(
-      item =>
-        item.id ===
-        annotationId
-    );
-
-  if (
-    !page ||
-    !annotation ||
-    annotation.type ===
-      "arrow"
-  ) {
-    return;
-  }
+  const page = currentPage();
+  const annotation = page?.annotations.find(item => item.id === annotationId);
+  if (!annotation || isLine(annotation)) return;
 
   event.stopPropagation();
   event.preventDefault();
 
-  const before =
-    snapshot();
-
-  const startClient = {
-    x: event.clientX,
-    y: event.clientY
-  };
-
-  const original =
-    clone(annotation);
-
+  const before = snapshot();
+  const original = clone(annotation);
+  const size = pageDisplaySize(page);
+  const scale = state.viewScale;
+  const isText = annotation.type === "text";
   const isChanged = () => JSON.stringify(annotation) !== JSON.stringify(original);
   const endPendingEdit = trackUnsavedEdit(isChanged);
 
-  const size =
-    pageDisplaySize(page);
-
-  const move =
-    moveEvent => {
-      if (state.busy) {
-        return;
-      }
-
-      const dx =
-        (
-          moveEvent.clientX -
-          startClient.x
-        ) /
-        state.viewScale;
-
-      const dy =
-        (
-          moveEvent.clientY -
-          startClient.y
-        ) /
-        state.viewScale;
-
-      const verticalText = annotation.type === "text" && [90, 270].includes(annotation.rotation || 0);
-      const minWidth =
-          annotation.type === "text" ? (verticalText ? 30 : 70) : 8,
-        minHeight =
-          annotation.type === "text" ? (verticalText ? 70 : 30) : 8,
-        preserveAspect =
-          annotation.type === "image" ||
-          (["rect", "ellipse"].includes(annotation.type) &&
-          (moveEvent.shiftKey || moveEvent.ctrlKey)),
-        resized = resizeBox(
-          original,
-          dx,
-          dy,
-          size,
-          preserveAspect,
-          minWidth,
-          minHeight,
-        );
-
-      annotation.w = resized.w;
-      annotation.h = resized.h;
-
-      renderAnnotations();
-    };
-
-  const finish = event => {
-    endPendingEdit();
-    document.removeEventListener(
-      "pointermove",
-      move
-    );
-
-    document.removeEventListener(
-      "pointerup",
-      finish
-    );
-
-    document.removeEventListener(
-      "pointercancel",
-      finish
-    );
-
-    if (event.type === "pointercancel") { Object.assign(annotation, original); renderAnnotations(); }
-    else if (isChanged()) { pushHistory(before); }
-
-    updateThumbnailAnnotationMarker(
-      page.id
-    );
+  const move = moveEvent => {
+    if (state.busy) return;
+    const dx = (moveEvent.clientX - event.clientX) / scale;
+    const dy = (moveEvent.clientY - event.clientY) / scale;
+    if (isText) {
+      Object.assign(annotation, resizeTextBox(original, corner, dx, dy, size));
+    } else {
+      const preserveAspect = annotation.type === "image" ||
+        (["rect", "ellipse"].includes(annotation.type) && (moveEvent.shiftKey || moveEvent.ctrlKey));
+      Object.assign(annotation, resizeBox(original, dx, dy, size, preserveAspect));
+    }
+    renderAnnotations();
   };
 
-  document.addEventListener(
-    "pointermove",
-    move
-  );
-
-  document.addEventListener(
-    "pointerup",
-    finish,
-    {
-      once: true
+  trackPointer(event, move, cancelled => {
+    endPendingEdit();
+    if (cancelled) {
+      Object.assign(annotation, original);
+    } else if (isChanged()) {
+      if (isText) {
+        const { x, y, w, h } = annotation;
+        const visibleWidth = Math.min(x + w, size.width) - Math.max(x, 0);
+        const visibleHeight = Math.min(y + h, size.height) - Math.max(y, 0);
+        const { minX, maxX, minY, maxY } = textBoxGripLimits(annotation, size, scale);
+        // Restore a grip when the box is too clipped to select on that axis.
+        if (visibleWidth < Math.min(w, size.width, 1 / scale)) {
+          annotation.x = clamp(x, minX, Math.min(maxX, textBoxRightLimit(annotation, size)));
+        }
+        if (visibleHeight < Math.min(h, size.height, 1 / scale)) {
+          annotation.y = clamp(y, minY, maxY);
+        }
+      }
+      if (isChanged()) pushHistory(before);
     }
-  );
-
-  document.addEventListener(
-    "pointercancel",
-    finish,
-    {
-      once: true
-    }
-  );
+    renderAnnotations();
+    updateThumbnailAnnotationMarker(page.id);
+  }, { figureDrag: true });
 }
 
-function startTextEditing(
-  annotationId,
-  isNew = false
-) {
+function startTextEditing(annotationId, placementRevision) {
   if (state.busy) {
     return;
   }
@@ -3963,10 +3897,6 @@ function startTextEditing(
     return;
   }
 
-  state.figureSelection = new Set([annotationId]);
-  state.selectedAnnotationId =
-    annotationId;
-
   const element =
     els.layer.querySelector(
       `[data-ann-id="${
@@ -3976,172 +3906,49 @@ function startTextEditing(
       }"]`
     );
 
-  if (!element) {
-    return;
-  }
+  if (!element || element.isContentEditable) return;
 
-  const beforeText =
-    annotation.text;
-
-  /*
-   * 新規作成の場合、addTextAt()が作成直前に積んだ
-   * 履歴の位置を記録します。
-   *
-   * 現在の実装では作成直後に編集を開始するため、
-   * 通常は末尾の履歴が該当します。
-   */
-  const creationHistoryIndex =
-    isNew
-      ? state.history.length - 1
-      : -1;
-
-  const creationHistoryEntry =
-    creationHistoryIndex >= 0
-      ? state.history[
-          creationHistoryIndex
-        ]
-      : null;
-
-  element.classList.add(
-    "editing"
-  );
-
-  element.contentEditable =
-    "true";
-
+  state.figureSelection = new Set([annotationId]);
+  state.selectedAnnotationId = annotationId;
+  const originalText = plainAnnotationText(annotation.text);
+  const beforeText = originalText.trim() ? originalText : "";
+  const size = pageDisplaySize(page);
+  const scale = state.viewScale;
+  const layout = imagePlacement(annotation, 0);
+  // Native editing lays out typed, composed and pasted content in the same element.
+  Object.assign(element.style, {
+    height: "auto",
+    minHeight: `${layout.height * scale}px`,
+    maxHeight: `${textBoxHeightLimit(annotation, layout, size) * scale}px`,
+  });
+  element.classList.remove("is-empty");
+  element.classList.add("editing");
+  element.contentEditable = "true";
   element.spellcheck = false;
-
-  element.textContent =
-    annotation.text;
-
-  element.focus();
-
-  if (isNew) {
-    const range =
-      document.createRange();
-
-    range.selectNodeContents(
-      element
-    );
-
-    const selection =
-      getSelection();
-
-    selection?.removeAllRanges();
-    selection?.addRange(range);
-  }
+  element.textContent = beforeText;
 
   const finish = () => {
-    element.removeEventListener(
-      "blur",
-      finish
-    );
-
-    const newText =
-      element.textContent
-        .replace(/\r/g, "");
-
-    annotation.text =
-      newText;
-
-    element.contentEditable =
-      "false";
-
-    element.classList.remove(
-      "editing"
-    );
-
-    if (
-      newText !== beforeText &&
-      !isNew
-    ) {
-      const snapBefore =
-        snapshot();
-
-      const pageBefore =
-        snapBefore.pages.find(
-          item =>
-            item.id === page.id
-        );
-
-      const annotationBefore =
-        pageBefore?.annotations
-          .find(
-            item =>
-              item.id ===
-              annotationId
-          );
-
-      if (annotationBefore) {
-        annotationBefore.text =
-          beforeText;
+    element.removeEventListener("blur", finish);
+    // Editable blocks and line-break elements contribute line endings to
+    // innerText. textContent alone can join lines entered with Enter.
+    const text = plainAnnotationText(element.innerText ?? element.textContent);
+    const newText = text.trim() ? text : "";
+    if (newText !== beforeText) {
+      const next = fitTextBoxHeight({ ...annotation, text: newText }, size, scale);
+      // Keep the initial placement and its text in one undo step.
+      if (state.revision !== placementRevision || state.revision === state.savedRevision) {
+        pushHistory();
       }
-
-      pushHistory(
-        snapBefore
-      );
+      Object.assign(annotation, next);
     }
-
-    if (
-      !annotation.text.trim() &&
-      isNew
-    ) {
-      page.annotations =
-        page.annotations.filter(
-          item =>
-            item.id !==
-            annotationId
-        );
-
-      state.selectedAnnotationId =
-        null;
-
-      /*
-       * 履歴の同じ位置に同じオブジェクトが残っている場合だけ、
-       * 新規テキスト作成前の履歴を取り除きます。
-       *
-       * 他の操作で履歴が変化していた場合は、
-       * 誤った履歴を削除しません。
-       */
-      if (
-        creationHistoryIndex >= 0 &&
-        state.history[
-          creationHistoryIndex
-        ] === creationHistoryEntry
-      ) {
-        state.history.splice(
-          creationHistoryIndex,
-          1
-        );
-        if (Number.isInteger(creationHistoryEntry.revision)) {
-          state.revision = creationHistoryEntry.revision;
-        }
-
-        /*
-         * 空テキスト作成は操作として成立しないため、
-         * この操作によって消去されたRedo履歴は
-         * 復元できません。通常の編集操作と同じ扱いです。
-         */
-        syncUndoRedo();
-      }
-    }
-
-    if (isNew) {
-      trimHistory();
-      void releaseUnusedSources();
-    }
-
+    element.contentEditable = "false";
+    element.classList.remove("editing");
     renderAnnotations();
-
-    updateThumbnailAnnotationMarker(
-      page.id
-    );
+    updateThumbnailAnnotationMarker(page.id);
   };
 
-  element.addEventListener(
-    "blur",
-    finish
-  );
+  element.addEventListener("blur", finish);
+  element.focus();
 }
 
 
@@ -4152,6 +3959,46 @@ function finishTextEditing() {
     );
 
   editing?.blur();
+}
+
+function textBoxHeightLimit(annotation, { height, rotation }, size) {
+  const available = {
+    0: size.height - annotation.y,
+    90: annotation.x + annotation.w,
+    180: annotation.y + annotation.h,
+    270: size.width - annotation.x,
+  }[rotation];
+  // A saved box can start outside the page. Keep its origin and honor the
+  // same dimension limit as project-file validation when growing it.
+  const projectDimensionLimit = 2 * Math.max(size.width, size.height);
+  return Math.max(height, Math.min(available, projectDimensionLimit));
+}
+
+function fitTextBoxHeight(annotation, size, scale) {
+  if (isEmptyTextBox(annotation)) return annotation;
+
+  const layout = imagePlacement(annotation, 0);
+  const text = plainAnnotationText(annotation.text);
+  const font = fontStackFor(annotation.fontFamily);
+  const measureAtScale = zoom => measureTextBoxHeight({
+    doc: document, text, width: layout.width * zoom, style: textBoxStyle(annotation, font, zoom),
+  }) / zoom;
+  // Fit both the current display and the unscaled layout used for PDF output.
+  const outputHeight = measureAtScale(1);
+  const requiredHeight = scale === 1 ? outputHeight : Math.max(outputHeight, measureAtScale(scale));
+  if (!(requiredHeight > layout.height)) return annotation;
+
+  const growth = Math.min(Math.ceil(requiredHeight), textBoxHeightLimit(annotation, layout, size)) - layout.height;
+  if (!(growth > 0)) return annotation;
+
+  // Extend along the text's local vertical axis, keeping its origin fixed.
+  const next = { ...annotation };
+  const { rotation } = layout;
+  if (rotation === 90 || rotation === 270) next.w += growth;
+  else next.h += growth;
+  if (rotation === 90) next.x -= growth;
+  if (rotation === 180) next.y -= growth;
+  return next;
 }
 
 function moveSelectedFigures(position) {
@@ -4173,6 +4020,7 @@ function moveSelectedFigures(position) {
 
 function deleteSelectedAnnotation() {
   if(state.busy || !currentPage())return;
+  state.cancelFigureDrag?.();
   finishTextEditing();const ids=selectedFigures().map(a=>a.id);if(!ids.length)return;
   pushHistory();currentPage().annotations=currentPage().annotations.filter(a=>!ids.includes(a.id));
   state.selectedAnnotationId=null;state.figureSelection.clear();renderAnnotations();updateThumbnailAnnotationMarker(currentPage().id);
@@ -4196,22 +4044,114 @@ function applyRedactionColor(value) {
   updateThumbnailAnnotationMarker(currentPage().id);
 }
 
-function applyProperty(kind,value) {
+function textBoxWithLineSpacing(annotation, value) {
+  const lineSpacing = safeLineSpacing(value);
+  const next = { ...annotation, lineSpacing };
+  return lineSpacing > safeLineSpacing(annotation.lineSpacing)
+    ? fitTextBoxHeight(next, pageDisplaySize(currentPage()), state.viewScale)
+    : next;
+}
+
+function applyProperty(kind,value,{previewedAnnotation=null}={}) {
   if(state.busy)return;
+  if(kind==='arrowHeadSize' && (typeof value!=='string' || !["small","medium","large"].includes(value))) return;
+  if (kind === "textAlign" && !TEXT_ALIGNMENTS.includes(value)) return;
+  if (kind === "lineSpacing" && !isLineSpacing(value)) return;
+  if (kind === "fontSize" && !isFontSize(value)) return;
+  if (kind === "strokeWidth" && !isStrokeWidth(value)) return;
   finishTextEditing();const annotations=selectedFigures();
+  // The arrow tool stays active after drawing. Apply a changed size to the
+  // selected arrow and remember it for the next one; selecting an old arrow
+  // in the Select tool must not change the new-arrow default.
+  const updateArrowDefault = kind==='arrowHeadSize' && state.tool==='arrow';
+  if(updateArrowDefault) state.defaults.arrowHeadSize=value;
   if(!annotations.length) {
+    if(kind==='arrowHeadSize' && state.tool!=='arrow')return;
     const keys={color:state.tool==='text'?'textColor':'color',strokeWidth:'stroke'};
     if(state.tool==='highlight'&&kind==='color')state.markerColor=value;
     else if(state.tool==='highlight'&&kind==='opacity')state.markerOpacity=Number(value);
     else state.defaults[keys[kind]||kind]=value;
     syncToolProperties();return;
   }
-  const textKeys=['fontSize','fontFamily','bold','bgColor','bgTransparent'];
-  const eligible=annotations.filter(a=>a.type!=='image' && a.type!=='redact' && (textKeys.includes(kind)?a.type==='text':kind==='outline'?['text','arrow'].includes(a.type):['fill','fillNone'].includes(kind)?['rect','ellipse'].includes(a.type):kind==='opacity'?a.type==='highlight':kind==='strokeWidth'?!['text','highlight'].includes(a.type):true));
-  if(!eligible.length||eligible.every(a=>a[kind]===value))return;
-  pushHistory();eligible.forEach(a=>a[kind]=value);renderAnnotations();updateThumbnailAnnotationMarker(currentPage().id);
+  const textKeys=['fontSize','fontFamily','textAlign','lineSpacing','bold','bgColor','bgTransparent'];
+  const eligible=annotations.filter(a=>a.type!=='image' && a.type!=='redact' && (kind==='arrowHeadSize'?a.type==='arrow':textKeys.includes(kind)?a.type==='text':kind==='outline'?['text','arrow'].includes(a.type):['fill','fillNone'].includes(kind)?['rect','ellipse'].includes(a.type):kind==='opacity'?a.type==='highlight':kind==='strokeWidth'?hasStrokeWidth(a.type):true));
+  const currentValue = a => {
+    if (kind === "arrowHeadSize") return safeArrowHeadSize(a.arrowHeadSize);
+    if (kind === "textAlign") return safeTextAlign(a.textAlign);
+    if (kind === "lineSpacing") return safeLineSpacing(a.lineSpacing);
+    return a[kind];
+  };
+  if(!eligible.length||eligible.every(a=>currentValue(a)===value)){
+    // A new-arrow default may have changed even when the selected arrow did not.
+    if(updateArrowDefault) syncToolProperties();
+    return;
+  }
+  const changes = eligible.map(a => kind === "lineSpacing" ? textBoxWithLineSpacing(a, value) : { [kind]: value });
+  pushHistory();
+  eligible.forEach((a, index) => Object.assign(a, changes[index]));
+  // Keep the clicked figure or handle in place while the pointer event continues.
+  if (eligible.length !== 1 || eligible[0] !== previewedAnnotation) renderAnnotations();
+  updateThumbnailAnnotationMarker(currentPage().id);
 }
 
+function setupFormatColorPicker() {
+  const properties = new Map([
+    [els.color, "color"],
+    [els.bgColor, "bgColor"],
+    [$("fillInput"), "fill"],
+  ]);
+  const fields = [...properties.keys()].filter(Boolean);
+  const blocked = () => state.busy || state.mode !== "edit" || !currentPage() ||
+    Boolean(state.cancelFigureDrag || activeInkGesture);
+
+  function updatePreview(preview) {
+    const previous = state.formatColorPreview;
+    if (!previous && !preview) return;
+    state.formatColorPreview = preview;
+    // The renderer reads these trial colors. Snapshots and saves read the annotations.
+    if (preview?.annotation || previous?.annotation) renderAnnotations();
+    else syncToolProperties();
+  }
+
+  state.colorPicker = window.AppBoxColorPicker?.initialize({
+    doc: document,
+    win: window,
+    fields,
+    blocked,
+    context: () => JSON.stringify([
+      state.currentPageId, state.tool, state.revision,
+      ...selectedFigures().map(annotation => annotation.id),
+    ]),
+    beforeOpen: () => {
+      finishTextEditing();
+      closeFontMenu();
+      closeFigureContextMenu();
+    },
+    preview: (field, color) => updatePreview({
+      kind: properties.get(field),
+      color,
+      annotation: selectedFigures()[0],
+    }),
+    commit: (field, color) => {
+      const previewedAnnotation = state.formatColorPreview?.annotation;
+      state.formatColorPreview = null;
+      applyProperty(properties.get(field), color, { previewedAnnotation });
+    },
+    cancel: () => updatePreview(null),
+    commitOnDismiss: false,
+    commitOnOutsideInteraction: true,
+  }) ?? null;
+
+  for (const field of fields) {
+    // This also works when the shared panel could not be initialized.
+    field.addEventListener("change", () => {
+      if (field.disabled || blocked()) return;
+      const color = field.value;
+      applyProperty(properties.get(field), color);
+      state.colorPicker?.remember(color);
+    });
+  }
+}
 
 /*
  * PDF保存
@@ -4297,11 +4237,9 @@ function wrapCanvasText(
 }
 
 async function renderTextAnnotationPng(
-  annotation
+  annotation,
+  { isPageNumber = false } = {}
 ) {
-  let rasterScale =
-    TEXT_RASTER_SCALE;
-
   // Page-space bounds swap on quarter turns; rasterize the original text layout.
   const layout = annotation.watermark
     ? { width: annotation.w, height: annotation.h }
@@ -4309,67 +4247,22 @@ async function renderTextAnnotationPng(
   const width = Math.max(1, layout.width);
   const height = Math.max(1, layout.height);
 
-  const byPixels =
-    Math.sqrt(
-      TEXT_RASTER_MAX_PIXELS /
-      (width * height)
-    );
-
-  const byEdge =
-    Math.min(
-      TEXT_RASTER_MAX_EDGE /
-        width,
-      TEXT_RASTER_MAX_EDGE /
-        height
-    );
-
-  rasterScale =
-    clamp(
-      Math.min(
-        rasterScale,
-        byPixels,
-        byEdge
-      ),
-      0.25,
-      TEXT_RASTER_SCALE
-    );
-
-  const canvas =
-    document.createElement(
-      "canvas"
-    );
-
-  canvas.width =
-    Math.max(
-      2,
-      Math.ceil(
-        width *
-        rasterScale
-      )
-    );
-
-  canvas.height =
-    Math.max(
-      2,
-      Math.ceil(
-        height *
-        rasterScale
-      )
-    );
-
-  if (
-    canvas.width >
-      TEXT_RASTER_MAX_EDGE ||
-    canvas.height >
-      TEXT_RASTER_MAX_EDGE ||
-    canvas.width *
-      canvas.height >
-      TEXT_RASTER_MAX_PIXELS
-  ) {
+  const rasterScale = Math.min(
+    TEXT_RASTER_SCALE,
+    Math.sqrt(TEXT_RASTER_MAX_PIXELS / (width * height)),
+    TEXT_RASTER_MAX_EDGE / Math.max(width, height),
+  );
+  if (rasterScale < 0.25) {
     throw new Error(
       "テキスト領域が大きすぎるため画像化できません。テキスト枠を小さくしてください。"
     );
   }
+
+  // Rounding both edges up can exceed the pixel budget after scaling.
+  const canvas = document.createElement("canvas");
+  canvas.width = clamp(Math.ceil(width * rasterScale), 2, TEXT_RASTER_MAX_EDGE);
+  const maxPixelHeight = Math.min(TEXT_RASTER_MAX_EDGE, Math.floor(TEXT_RASTER_MAX_PIXELS / canvas.width));
+  canvas.height = clamp(Math.ceil(height * rasterScale), 2, maxPixelHeight);
 
   const context =
     canvas.getContext("2d");
@@ -4380,10 +4273,7 @@ async function renderTextAnnotationPng(
     );
   }
 
-  context.scale(
-    rasterScale,
-    rasterScale
-  );
+  context.scale(canvas.width / width, canvas.height / height);
 
   context.clearRect(
     0,
@@ -4413,66 +4303,59 @@ async function renderTextAnnotationPng(
     );
   }
 
-  const padding = 4;
-
-  context.font =
-    `${annotation.bold ? "700 " : "400 "}` +
-    `${annotation.fontSize}px ` +
-    fontStackFor(
-      annotation.fontFamily
-    );
-
-  context.textBaseline =
-    "top";
+  const style = textBoxStyle(annotation, fontStackFor(annotation.fontFamily));
+  context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
 
   context.fillStyle =
     annotation.color;
 
-  const lineHeight =
-    annotation.fontSize *
-    1.32;
-
-  if (annotation.watermark) {
+  if (isPageNumber) {
+    // Use the same top-edge offset as pageNumberOverlay for the single line.
+    context.textAlign = "left";
+    context.textBaseline = "top";
+    context.fillText(annotation.text, PAGE_NUMBER_PADDING, PAGE_NUMBER_PADDING);
+  } else if (annotation.watermark) {
     // 透かしはプレビューのSVGと同じ基準線で、箱の中央へ1行で描きます。
     context.textAlign = "center";
     context.textBaseline = "alphabetic";
     context.fillText(annotation.text, width / 2, height / 2 + watermarkBaselineOffset(annotation));
-  }
-
-  const lines = annotation.watermark ? [] :
-    wrapCanvasText(
-      context,
-      annotation.text,
-      Math.max(
-        1,
-        width -
-          padding * 2
-      )
-    );
-
-  let y = padding;
-
-  for (const line of lines) {
-    if (
-      y + lineHeight >
-      height + 0.5
-    ) {
-      break;
+  } else {
+    const text = plainAnnotationText(annotation.text);
+    context.textAlign = "left";
+    context.textBaseline = "alphabetic";
+    let runs = measureTextBox({
+      doc: document, text, width, height, style,
+      measureAscent: value => context.measureText(value).fontBoundingBoxAscent,
+    });
+    if (runs === null) {
+      // Canvas-only fallback for environments without text metrics or DOM ranges.
+      context.textBaseline = "top";
+      context.textAlign = style.textAlign;
+      const lineHeight = annotation.fontSize * Number(style.lineHeight);
+      let x = TEXT_PADDING_X;
+      if (style.textAlign === "center") x = width / 2;
+      if (style.textAlign === "right") x = width - TEXT_PADDING_X;
+      runs = [];
+      let y = TEXT_PADDING_Y;
+      for (const line of wrapCanvasText(context, text, Math.max(1, width - 2 * TEXT_PADDING_X))) {
+        if (y + lineHeight > height + 0.5) break;
+        runs.push({ text: line, x, y });
+        y += lineHeight;
+      }
     }
 
     if (annotation.outline) {
       context.strokeStyle = "#ffffff";
       context.lineWidth = 2;
       context.lineJoin = "round";
-      context.strokeText(line, padding, y);
     }
-    context.fillText(
-      line,
-      padding,
-      y
-    );
-
-    y += lineHeight;
+    context.beginPath();
+    context.rect(0, 0, width, height);
+    context.clip();
+    for (const { text, x, y } of runs) {
+      if (annotation.outline) context.strokeText(text, x, y);
+      context.fillText(text, x, y);
+    }
   }
 
   const blob =
@@ -4558,11 +4441,7 @@ function drawEmbeddedPage(
 }
 
 function drawArrowOnPdf(page, annotation, outputHeight) {
-  const a=annotation, segments=[[a.x1,a.y1,a.x2,a.y2]];
-  if(a.type==='arrow') {
-    const angle=Math.atan2(a.y2-a.y1,a.x2-a.x1),head=7+a.strokeWidth*2.2;
-    for(const d of [-Math.PI/6,Math.PI/6])segments.push([a.x2,a.y2,a.x2-head*Math.cos(angle+d),a.y2-head*Math.sin(angle+d)]);
-  }
+  const a=annotation, segments=arrowSegments(a);
   for(const outline of a.outline&&a.type==='arrow'?[true,false]:[false]) {
     const color=outline?rgb(1,1,1):rgb(...hexToRgb(a.color));
     for(const [x1,y1,x2,y2] of segments)page.drawLine({start:{x:x1,y:outputHeight-y1},end:{x:x2,y:outputHeight-y2},thickness:a.strokeWidth+(outline?2:0),color,lineCap:1});
@@ -4582,9 +4461,13 @@ function hasCoveringAnnotations(
             "text", "image", "ink"
           ].includes(
             annotation.type
-          )
+          ) && !isEmptyTextBox(annotation)
       )
   );
+}
+
+function isEmptyTextBox(annotation) {
+  return annotation.type === "text" && !annotation.text.trim();
 }
 
 /*
@@ -4593,10 +4476,10 @@ function hasCoveringAnnotations(
  *
  * v3.3の容量改善ロジックを監査版へ統合したものです。
  */
-function originalSourceIfUnchanged() {
+function originalSourceIfUnchanged(pages = state.pages) {
   if (
     state.sources.size !== 1 ||
-    !state.pages.length
+    !pages.length
   ) {
     return null;
   }
@@ -4605,7 +4488,7 @@ function originalSourceIfUnchanged() {
     [...state.sources.values()][0];
 
   if (
-    state.pages.length !==
+    pages.length !==
     source.pdfjsDoc.numPages ||
     canonicalBookmarks(state.bookmarks) !==
     (source.bookmarkBaseline ?? "[]")
@@ -4615,10 +4498,10 @@ function originalSourceIfUnchanged() {
 
   for (
     let index = 0;
-    index < state.pages.length;
+    index < pages.length;
     index++
   ) {
-    const page = state.pages[index];
+    const page = pages[index];
 
     if (
       page.sourceId !== source.id ||
@@ -4773,7 +4656,8 @@ async function drawAnnotationsOnPdf(output, page, reference, height) {
     else if(a.type==='highlight') {
       for(const r of a.rects)page.drawRectangle({x:r.x,y:height-r.y-r.h,width:r.w,height:r.h,color,opacity:a.opacity,blendMode:'Multiply',borderWidth:0});
     } else if(a.type==='text'&&a.text.trim()) {
-      const image=await embedTextPng(output, await renderTextAnnotationPng(a), a.outline);
+      const png = await renderTextAnnotationPng(a, { isPageNumber: a === number });
+      const image = await embedTextPng(output, png, a.outline);
       if (a.watermark) {
         const angle = Number(a.rotation) || 0;
         const radians = -angle * Math.PI / 180;
@@ -4798,6 +4682,24 @@ async function drawAnnotationsOnPdf(output, page, reference, height) {
   }
 }
 
+async function drawClippedAnnotationsOnPdf(output, page, reference, { width, height, viewBox = [0, 0], userUnit = 1 }) {
+  const [left, bottom] = viewBox;
+  // Editor coordinates use physical points, relative to the visible page's origin.
+  const scale = 1 / userUnit;
+  page.pushOperators(
+    pushGraphicsState(),
+    concatTransformationMatrix(scale, 0, 0, scale, left, bottom),
+    rectangle(0, 0, width, height),
+    clip(),
+    endPath(),
+  );
+  try {
+    await drawAnnotationsOnPdf(output, page, reference, height);
+  } finally {
+    page.pushOperators(popGraphicsState());
+  }
+}
+
 // Use a separate, strict PDF.js document for export; preview rendering may recover from errors.
 async function renderRedactionPage(reference, sources) {
   let canvas = null, overlayCanvas = null, overlayDoc = null;
@@ -4818,7 +4720,8 @@ async function renderRedactionPage(reference, sources) {
     canvas.width = size.width; canvas.height = size.height;
     const context = canvas.getContext("2d", { alpha: false });
     if (!context) throw new Error("ページ画像を作成できませんでした。");
-    await pdfPage.render({ canvasContext: context, viewport: pdfPage.getViewport({ scale: size.scale, rotation }),
+    const viewport = pdfPage.getViewport({ scale: size.scale, rotation });
+    await pdfPage.render({ canvasContext: context, viewport, transform: viewportRasterTransform(viewport, canvas),
       intent: "display", annotationMode: pdfjsLib.AnnotationMode.ENABLE, background: "#ffffff" }).promise;
     pdfPage.cleanup();
 
@@ -4837,8 +4740,9 @@ async function renderRedactionPage(reference, sources) {
       overlayCanvas.width = size.width; overlayCanvas.height = size.height;
       const overlayContext = overlayCanvas.getContext("2d");
       if (!overlayContext) throw new Error("編集内容の画像を作成できませんでした。");
-      await overlayPage.render({ canvasContext: overlayContext, viewport: overlayPage.getViewport({ scale: size.scale }),
-        background: "rgba(0,0,0,0)" }).promise;
+      const overlayViewport = overlayPage.getViewport({ scale: size.scale });
+      await overlayPage.render({ canvasContext: overlayContext, viewport: overlayViewport,
+        transform: viewportRasterTransform(overlayViewport, overlayCanvas), background: "rgba(0,0,0,0)" }).promise;
       context.drawImage(overlayCanvas, 0, 0);
     }
     return { canvas, width: unit.width, height: unit.height };
@@ -4847,7 +4751,7 @@ async function renderRedactionPage(reference, sources) {
     throw error;
   } finally {
     if (overlayCanvas) { overlayCanvas.width = 0; overlayCanvas.height = 0; }
-    if (overlayDoc) await overlayDoc.destroy();
+    if (overlayDoc) await overlayDoc.loadingTask.destroy();
   }
 }
 
@@ -4936,7 +4840,8 @@ function relinkOutputPages(output, pages, placeholders) {
 
 async function exportRedactedPdf(exportPages, extract, confirmed = false) {
   // Freeze the selected pages/ranges before any asynchronous work or pending pointer completion.
-  exportPages = clone(exportPages);
+  const pageNumbers = new Map(state.pages.map((page, index) => [page.id, index + 1]));
+  exportPages = clone(exportPages.map(page => ({ ...page, documentPageNumber: pageNumbers.get(page.id) })));
   const masked = hasRedactions(exportPages);
   const outputKind = masked ? "墨消し" : "画像化";
   if (!confirmed && await confirmPdfSave({ rasterize: true, extract, masked }) !== "rasterized") return;
@@ -4956,7 +4861,7 @@ async function exportRedactedPdf(exportPages, extract, confirmed = false) {
     showToast(error?.message || `${outputKind}PDFの作成に失敗しました。`, true);
   } finally {
     for (const doc of sources.values()) {
-      try { await doc.destroy(); } catch (error) { console.warn("墨消し用PDFの解放に失敗しました。", error); }
+      try { await doc.loadingTask.destroy(); } catch (error) { console.warn("墨消し用PDFの解放に失敗しました。", error); }
     }
     setBusy(false);
   }
@@ -4964,15 +4869,23 @@ async function exportRedactedPdf(exportPages, extract, confirmed = false) {
 
 async function exportPdf(extract = false, rasterize = false) {
   extract = extract === true;
-  const exportPages = extract ? selectedPages() : [...state.pages];
+  const pages = extract ? selectedPages() : state.pages;
   if (
-    !exportPages.length ||
+    !pages.length ||
     state.busy || state.pdfSavePending || $("pdfSaveDialog").open
   ) {
     return;
   }
 
+  state.cancelFigureDrag?.();
   finishTextEditing();
+
+  // Empty text boxes are editable in the work file. Leave them out before
+  // deciding whether to draw overlays or flatten a rotated page.
+  const exportPages = pages.map(page => ({
+    ...page,
+    annotations: page.annotations.filter(a => !isEmptyTextBox(a)),
+  }));
 
   // All PDF save paths (including extraction and Ctrl/Command+S) share this guard.
   if (rasterize === true || hasRedactions(state.pages)) return exportRedactedPdf(exportPages, extract);
@@ -4998,7 +4911,7 @@ async function exportPdf(extract = false, rasterize = false) {
 
   try {
     const unchangedSource =
-      extract ? null : originalSourceIfUnchanged();
+      extract ? null : originalSourceIfUnchanged(exportPages);
 
     if (unchangedSource) {
       downloadPdfBytes(
@@ -5010,11 +4923,11 @@ async function exportPdf(extract = false, rasterize = false) {
       markDocumentSaved();
 
       updateStatus(
-        "変更がないため、元PDFをそのまま保存しました。"
+        "PDFに反映する変更がないため、元PDFをそのまま保存しました。"
       );
 
       showToast(
-        "変更がないため、元PDFをそのまま保存しました。"
+        "PDFに反映する変更がないため、元PDFをそのまま保存しました。"
       );
 
       return;
@@ -5202,32 +5115,22 @@ async function exportPdf(extract = false, rasterize = false) {
         `PDFを書き出しています… ${index + 1} / ${exportPages.length}`
       );
 
-      const sourceDocument =
-        loadedSources.get(
-          reference.sourceId
-        );
-
-      if (!sourceDocument) {
+      const source = state.sources.get(reference.sourceId);
+      if (!source) {
         throw new Error(
           "PDFの元データが見つかりません。"
         );
       }
 
-      const sourcePage =
-        sourceDocument.getPage(
-          reference.sourceIndex
-        );
-
-      const {
-        width,
-        height
-      } =
-        sourcePage.getSize();
-
       const rotation =
         effectivePageRotation(
           reference
         );
+      const hasEdits = reference.annotations.length > 0 || reference.pageNumber || reference.watermark;
+      // Read the same visible bounds, origin and units that the preview uses.
+      const viewport = hasEdits
+        ? (await source.pdfjsDoc.getPage(reference.sourceIndex + 1)).getViewport({ scale: 1, rotation: 0 })
+        : null;
 
       if (
         needsFlattenedPageExport(
@@ -5245,6 +5148,7 @@ async function exportPdf(extract = false, rasterize = false) {
           );
         }
 
+        const { width, height, viewBox } = viewport;
         const size =
           outputPageSize(
             width,
@@ -5264,9 +5168,11 @@ async function exportPdf(extract = false, rasterize = false) {
          * 埋め込む描画内容がないため、番号や図形だけを描画します。
          */
         if (flattenedCopy.node.Contents()) {
+          const [left, bottom, right, top] = viewBox;
           const embedded =
             await output.embedPage(
-              flattenedCopy
+              flattenedCopy,
+              { left, bottom, right, top }
             );
 
           drawEmbeddedPage(
@@ -5278,11 +5184,11 @@ async function exportPdf(extract = false, rasterize = false) {
           );
         }
 
-        await drawAnnotationsOnPdf(
+        await drawClippedAnnotationsOnPdf(
           output,
           outputPage,
           reference,
-          size.height
+          size
         );
 
         continue;
@@ -5309,20 +5215,9 @@ async function exportPdf(extract = false, rasterize = false) {
 
       output.addPage(copied);
 
-      /*
-       * この経路で図形が存在する場合、rotationは0度です。
-       * そのため、画面座標を通常のPDF座標へ変換して
-       * コピー済みページへ直接描画できます。
-       */
-      if (
-        reference.annotations.length || reference.pageNumber || reference.watermark
-      ) {
-        await drawAnnotationsOnPdf(
-          output,
-          copied,
-          reference,
-          height
-        );
+      // Pages with edits on this path have no effective rotation.
+      if (viewport) {
+        await drawClippedAnnotationsOnPdf(output, copied, reference, viewport);
       }
     }
 
@@ -5490,7 +5385,7 @@ async function clearDocument() {
       try {
         await source
           .pdfjsDoc
-          ?.destroy?.();
+          ?.loadingTask.destroy();
       } catch {
         // 他のsourceの解放を継続します。
       }
@@ -5521,6 +5416,7 @@ async function clearDocument() {
     state.pageSelection.clear();
     state.figureSelection.clear();
     state.clipboard = [];
+    state.clipboardPageSize = null;
     clearStampSession();
     $("pdfTextLayer").replaceChildren();
     restoreIntroDisclosure();
@@ -5560,6 +5456,7 @@ async function saveProjectFile() {
     return;
   }
 
+  state.cancelFigureDrag?.();
   finishTextEditing();
 
   if (
@@ -6079,11 +5976,7 @@ async function openProjectFile(file) {
     }
 
     try {
-      if (pdfjsDoc) {
-        await pdfjsDoc.destroy();
-      } else {
-        await loadingTask?.destroy?.();
-      }
+      await loadingTask?.destroy();
     } catch {
       // 元のエラーを優先します。
     }
@@ -6205,13 +6098,58 @@ els.drop.addEventListener(
   }
 );
 
+// Only the paper in individual edit mode accepts image drops. PDF files
+// still bubble to the existing body handler and retain their append behavior.
+function clearPaperImageDropHighlight() {
+  els.pageHost.classList.remove("image-drop-target");
+}
+
+function handlePaperImageDragOver(event) {
+  if (state.busy || state.mode !== "edit" || !isFilePageDrag(event)) {
+    clearPaperImageDropHighlight();
+    return;
+  }
+  // During dragover, browsers may hide filenames and provide an empty MIME.
+  // In that case we cannot preview the image yet. The body permits the drop;
+  // the drop handler checks extensions once the files become available.
+  const items = [...(event.dataTransfer?.items || [])].filter(item => item.kind === "file");
+  const imageReady = items.length === 1 && ["image/png", "image/jpeg"].includes(items[0].type);
+  els.pageHost.classList.toggle("image-drop-target", imageReady);
+  if (imageReady) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  }
+}
+
+function handlePaperImageDrop(event) {
+  clearPaperImageDropHighlight();
+  if (state.busy || state.mode !== "edit" || !isFilePageDrag(event) || !currentPage()) return;
+  const files = [...(event.dataTransfer?.files || [])];
+  const kind = classifyPaperDropFiles(files);
+  if (kind === "other") return; // PDF drop continues through readPdfFiles().
+  event.preventDefault();
+  event.stopPropagation();
+  if (kind === "mixed") {
+    showToast("画像はPNG・JPEGを1枚ずつ、ほかのファイルと混ぜずにドロップしてください。", true);
+    return;
+  }
+  void insertImage(files[0], currentPage().id, false);
+}
+
+els.pageHost.addEventListener("dragover", handlePaperImageDragOver);
+els.pageHost.addEventListener("drop", handlePaperImageDrop, true);
+els.pageHost.addEventListener("dragleave", event => {
+  if (!event.relatedTarget || !els.pageHost.contains(event.relatedTarget))
+    clearPaperImageDropHighlight();
+});
+document.addEventListener("dragend", clearPaperImageDropHighlight);
+window.addEventListener("blur", clearPaperImageDropHighlight);
+
 document.body.addEventListener(
   "dragover",
   event => {
-    if (
-      state.pages.length &&
-      !state.busy
-    ) {
+    if (state.pages.length) {
+      // Keep the existing guard against dropped links and text, not just files.
       event.preventDefault();
     }
   }
@@ -6220,31 +6158,13 @@ document.body.addEventListener(
 document.body.addEventListener(
   "drop",
   event => {
-    if (
-      !state.pages.length ||
-      state.busy
-    ) {
-      return;
-    }
-
-    if (
-      event.target.closest(
-        "#dropZone"
-      )
-    ) {
-      return;
-    }
-
+    if (!state.pages.length) return;
+    // Avoid navigating away to dropped URLs or files while a PDF is open.
     event.preventDefault();
-
-    if (
-      event.dataTransfer
-        .files?.length
-    ) {
-      readPdfFiles(
-        event.dataTransfer.files
-      );
-    }
+    clearPaperImageDropHighlight();
+    if (!isFilePageDrag(event) || state.busy || event.target.closest("#dropZone")) return;
+    if (event.dataTransfer?.files?.length)
+      void readPdfFiles(event.dataTransfer.files);
   }
 );
 
@@ -6267,6 +6187,7 @@ document
 els.layer.addEventListener(
   "pointerdown",
   event => {
+    if (state.cancelFigureDrag) return;
     if (["ink", "ink-eraser"].includes(state.tool)) {
       beginInkGesture(event);
       return;
@@ -6280,14 +6201,11 @@ els.layer.addEventListener(
       return;
     }
 
-    if (!(state.tool === "select" && event.shiftKey)) {
-      state.selectedAnnotationId = null;
-      state.figureSelection.clear();
-    }
-
     if (
       state.tool === "text"
     ) {
+      state.selectedAnnotationId = null;
+      state.figureSelection.clear();
       addTextAt(
         pagePointFromEvent(
           event
@@ -6320,25 +6238,12 @@ $("inkStabilizationInput").addEventListener("change", event => {
   syncToolProperties();
 });
 
-els.color?.addEventListener(
-  "change",
-  () =>
-    applyProperty(
-      "color",
-      els.color.value
-    )
-);
-
-els.stroke?.addEventListener(
-  "change",
-  () =>
-    applyProperty(
-      "strokeWidth",
-      Number(
-        els.stroke.value
-      )
-    )
-);
+// Native radio controls support pointer, arrow keys and Space without custom key handlers.
+for(const radio of els.arrowSizes) {
+  radio.addEventListener("change", () => {
+    if(radio.checked) applyProperty("arrowHeadSize",radio.value);
+  });
+}
 
 let fontPreviewRestore = null;
 
@@ -7240,14 +7145,134 @@ els.viewerArea.addEventListener(
 );
 
 
-els.font?.addEventListener(
-  "change",
-  () =>
-    applyProperty(
-      "fontSize",
-      Number(els.font.value)
-    )
-);
+els.textAlign?.addEventListener("change", () => applyProperty("textAlign", els.textAlign.value));
+
+function setupFormatNumberField(field, property, isValid, syncInput) {
+  if (!field) return;
+  const read = () => field.validity?.valid === false || !isValid(field.valueAsNumber) ? null : field.valueAsNumber;
+  const commit = () => {
+    const value = read();
+    if (field.disabled || value === null) syncToolProperties();
+    else applyProperty(property, value);
+  };
+  field.addEventListener("input", () => {
+    const value = read();
+    if (value !== null) syncInput(value);
+  });
+  field.addEventListener("change", commit);
+  field.addEventListener("keydown", event => {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      commit();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      syncToolProperties();
+    }
+  });
+  // Commit to the current target before a click on the paper changes selection.
+  document.addEventListener("pointerdown", event => {
+    if (document.activeElement === field && event.target !== field) {
+      commit();
+      field.blur();
+    }
+  }, true);
+}
+
+function setupFormatRange({ range, field, property, isValid, unit, paint }) {
+  if (!range) return;
+  let drag = null;
+  let preview = null;
+  let pendingValue = null;
+  const available = () => !range.disabled && state.mode === "edit" && !state.busy &&
+    !state.cancelFigureDrag && !activeInkGesture && Boolean(currentPage());
+  const clearPreview = () => {
+    if (preview) paint(preview.element, preview.annotation, preview.annotation[property]);
+    preview = null;
+  };
+  const finish = value => {
+    pendingValue = null;
+    clearPreview();
+    if (available() && isValid(value)) applyProperty(property, value);
+    else syncToolProperties();
+  };
+  const sameTarget = gesture => gesture.page === currentPage() && gesture.tool === state.tool &&
+    gesture.annotation === currentAnnotation();
+
+  range.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || event.isPrimary === false || drag || !available()) {
+      event.preventDefault();
+      return;
+    }
+    finishTextEditing();
+    const gesture = { page: currentPage(), tool: state.tool, annotation: currentAnnotation(), cancelled: false };
+    drag = gesture;
+    pendingValue = null;
+    range.setPointerCapture(event.pointerId);
+    trackPointer(event, () => {}, cancelled => {
+      drag = null;
+      if (range.hasPointerCapture(event.pointerId)) range.releasePointerCapture(event.pointerId);
+      finish(cancelled || gesture.cancelled || !sameTarget(gesture) ? null : pendingValue);
+    }, { cancelOnLostCapture: true });
+  });
+  range.addEventListener("input", () => {
+    if (drag?.cancelled || (drag && !sameTarget(drag)) || !available()) {
+      finish();
+      return;
+    }
+    const value = range.valueAsNumber;
+    if (!isValid(value)) return;
+    pendingValue = value;
+    field.value = String(value);
+    updateFormatRangeLabel(range, unit);
+
+    // Only repaint the selected figure. Saves and history read the committed model.
+    const annotation = currentAnnotation();
+    const element = annotation
+      ? els.layer.querySelector(`[data-ann-id="${CSS.escape(annotation.id)}"]`) : null;
+    if (preview?.element !== element) {
+      clearPreview();
+      if (element) preview = { element, annotation };
+    }
+    if (element) paint(element, annotation, value);
+  });
+  range.addEventListener("change", () => {
+    // A trailing change after pointer cancellation may carry a rounded slider value.
+    if (!drag && pendingValue !== null) finish(pendingValue);
+  });
+  const cancel = () => {
+    if (drag) drag.cancelled = true;
+    finish();
+  };
+  range.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    cancel();
+  });
+  range.addEventListener("blur", cancel);
+}
+
+function adjustFontSize(direction, button) {
+  if (button.disabled || state.busy) return;
+  const buttonHadFocus = document.activeElement === button;
+  const size = currentAnnotation()?.fontSize ?? state.defaults.fontSize;
+  applyProperty("fontSize", stepFontSize(size, direction));
+  if (button.disabled && buttonHadFocus) els.font.focus();
+}
+
+setupFormatNumberField(els.font, "fontSize", isFontSize, syncFontSizeButtons);
+els.fontSmaller?.addEventListener("click", () => adjustFontSize(-1, els.fontSmaller));
+els.fontLarger?.addEventListener("click", () => adjustFontSize(1, els.fontLarger));
+setupFormatNumberField(els.stroke, "strokeWidth", isStrokeWidth, value => syncFormatRange(els.strokeRange, value, " pt"));
+setupFormatNumberField(els.lineSpacing, "lineSpacing", isLineSpacing, value => syncFormatRange(els.lineSpacingRange, value, "倍"));
+setupFormatRange({ range: els.strokeRange, field: els.stroke, property: "strokeWidth", isValid: isStrokeWidth, unit: " pt",
+  paint: (element, annotation, value) => paintAnnotationStroke(element, { ...annotation, strokeWidth: value }, state.viewScale) });
+setupFormatRange({ range: els.lineSpacingRange, field: els.lineSpacing, property: "lineSpacing", isValid: isLineSpacing, unit: "倍",
+  paint: (element, annotation, value) => {
+    const next = textBoxWithLineSpacing(annotation, value);
+    element.style.lineHeight = String(next.lineSpacing);
+    element.style.height = `${imagePlacement(next, 0).height * state.viewScale}px`;
+  } });
 
 els.bold?.addEventListener(
   "click",
@@ -7269,15 +7294,6 @@ els.bold?.addEventListener(
       !current
     );
   }
-);
-
-els.bgColor?.addEventListener(
-  "change",
-  () =>
-    applyProperty(
-      "bgColor",
-      els.bgColor.value
-    )
 );
 
 els.bgTransparent
@@ -7309,6 +7325,14 @@ document.addEventListener(
     const modifier =
       event.ctrlKey ||
       event.metaKey;
+
+    // Resolve transient drag state before shortcuts inspect selection or history.
+    const key = event.key.toLowerCase();
+    const command = modifier && !event.altKey &&
+      (["z", "y", "s"].includes(key) || (key === "a" && !isBookmarkPanelTarget(event.target)));
+    const deletion = (event.key === "Delete" || event.key === "Backspace") &&
+      !isBookmarkPanelTarget(event.target);
+    if (state.mode === "edit" && (command || deletion)) state.cancelFigureDrag?.();
 
     if (
       modifier &&
@@ -7419,6 +7443,7 @@ function selectedFigures() {
   );
 }
 function syncWorkspace() {
+  if (state.mode !== "edit" || state.busy || !state.pages.length) resetPaperSpacePan();
   if (state.mode !== "edit" || state.busy) closeFigureContextMenu();
   const valid = new Set(state.pages.map((p) => p.id));
   state.pageSelection = new Set([...state.pageSelection].filter((id) => valid.has(id)));
@@ -8152,7 +8177,9 @@ function syncFloatingProperties() {
   $("outlineInput").checked = value("outline", state.defaults.outline);
   $("fillField").classList.toggle("hidden", !["rect", "ellipse"].includes(type));
   $("fillNoneField").classList.toggle("hidden", !["rect", "ellipse"].includes(type));
-  $("fillInput").value = value("fill", state.defaults.fill);
+  $("fillInput").value = state.formatColorPreview?.kind === "fill"
+    ? state.formatColorPreview.color
+    : value("fill", state.defaults.fill);
   $("fillNoneInput").checked = value("fillNone", state.defaults.fillNone);
   $("opacityField").classList.toggle("hidden", type !== "highlight");
   $("opacityInput").value = String(value("opacity", state.markerOpacity));
@@ -8231,7 +8258,9 @@ const COVERING_NOTICE =
   "四角・丸・テキスト・画像・手書きで覆っても、通常保存では下の文字や画像がPDF内に残ります。隠すときは「墨消し」で範囲を指定し、「墨消しPDFとして保存」を選んでください。";
 
 function hasCoveringFigures(pages = state.pages) {
-  return pages.some(page => page.annotations?.some(a => COVERING_FIGURE_TYPES.includes(a.type)));
+  return pages.some(page => page.annotations?.some(a =>
+    COVERING_FIGURE_TYPES.includes(a.type) && !isEmptyTextBox(a),
+  ));
 }
 
 function syncCoveringNotice() {
@@ -8337,8 +8366,8 @@ function pageNumberOverlay(page, annotation) {
   });
   svg.classList.add("page-number-overlay");
   const text = svgNode("text", {
-    x: annotation.x + 4,
-    y: annotation.y + 4,
+    x: annotation.x + PAGE_NUMBER_PADDING,
+    y: annotation.y + PAGE_NUMBER_PADDING,
     "font-size": annotation.fontSize,
     "font-family": fontStackFor("arial"),
     "dominant-baseline": "text-before-edge",
@@ -8983,6 +9012,7 @@ function renderFigures() {
   const page = currentPage();
   const redactionOverlays = [];
   els.layer.replaceChildren();
+  els.textBoxSelection.replaceChildren();
   if (!page) {
     syncToolProperties();
     return;
@@ -8992,21 +9022,32 @@ function renderFigures() {
   const watermark = page.watermark ? resolvedWatermark(page) : null;
   if (watermark) els.layer.append(watermarkOverlay(page, watermark));
   for (const a of page.annotations) {
-    const b = bounds(a);
+    const b = a.type === "ink" ? null : bounds(a);
+    const preview = state.formatColorPreview?.annotation === a ? state.formatColorPreview : null;
+    const color = preview?.kind === "color" ? preview.color : a.color;
     let el;
+    let emptyTextLabel;
     if (a.type === "text") {
+      const bgColor = preview?.kind === "bgColor" ? preview.color : a.bgColor;
       el = document.createElement("div");
       el.className = "ann ann-text";
-      el.textContent = a.text || "テキスト";
+      if (isEmptyTextBox(a)) {
+        el.classList.add("is-empty");
+        emptyTextLabel = document.createElement("span");
+        emptyTextLabel.className = "empty-text-label";
+        emptyTextLabel.textContent = "空のテキストボックス";
+        // Position in page coordinates so a narrow or rotated box cannot clip its label.
+        const top = b.y * scale;
+        const labelTop = top >= 20 ? top - 20 : (b.y + b.h) * scale + 2;
+        emptyTextLabel.style.left = `min(${b.x * scale}px, max(0px, 100% - var(--empty-text-label-width)))`;
+        emptyTextLabel.style.top = `min(${labelTop}px, max(0px, 100% - 18px))`;
+      } else {
+        el.textContent = plainAnnotationText(a.text);
+      }
       Object.assign(el.style, {
-        fontSize: `${a.fontSize * scale}px`,
-        fontFamily: fontStackFor(a.fontFamily),
-        fontWeight: a.bold ? "700" : "400",
-        color: a.color,
-        backgroundColor:
-          (a.bgTransparent ?? a.whiteBg === false) ? "transparent" : a.bgColor || "#fff",
-        padding: `${3 * scale}px ${4 * scale}px`,
-        lineHeight: "1.32",
+        ...textBoxStyle(a, fontStackFor(a.fontFamily), scale),
+        color,
+        backgroundColor: (a.bgTransparent ?? a.whiteBg === false) ? "transparent" : bgColor || "#fff",
       });
       if (a.outline) {
         el.style.webkitTextStroke = `${2 * scale}px #fff`;
@@ -9027,16 +9068,10 @@ function renderFigures() {
       el.append(svgNode("image", { href: asset.url, width: placement.width, height: placement.height,
         preserveAspectRatio: "none", transform: placement.transform }));
     } else if (a.type === "ink") {
-      const pad = a.strokeWidth / 2 + 2 / scale;
-      el = svgNode("svg", { viewBox: `${b.x - pad} ${b.y - pad} ${Math.max(b.w, 0.01) + pad * 2} ${Math.max(b.h, 0.01) + pad * 2}`,
-        role: "group", ...inkAccessibility() });
+      el = svgNode("svg", { role: "group", ...inkAccessibility() });
       el.classList.add("ann", "ann-ink");
       el.addEventListener("keydown", event => moveInkByKey(event, a));
-      Object.assign(el.style, { left: `${(b.x - pad) * scale}px`, top: `${(b.y - pad) * scale}px`,
-        width: `${(Math.max(b.w, 0.01) + pad * 2) * scale}px`, height: `${(Math.max(b.h, 0.01) + pad * 2) * scale}px` });
-      if (a.points.length === 1) el.append(svgNode("circle", { cx: a.points[0].x, cy: a.points[0].y, r: a.strokeWidth / 2, fill: a.color }));
-      else el.append(svgNode("path", { d: inkPath(a.points), fill: "none", stroke: a.color,
-        "stroke-width": a.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+      paintAnnotationStroke(el, a, scale, color);
     } else if (a.type === "redact") {
       el = document.createElement("div");
       el.className = "ann ann-redact";
@@ -9047,49 +9082,14 @@ function renderFigures() {
       el.setAttribute("aria-label", `${redactionColor(a) === "#ffffff" ? "白" : "黒"}の墨消し範囲（Enterで選択・矢印キーで移動）`);
       el.addEventListener("keydown", event => moveInkByKey(event, a));
     } else if (["rect", "ellipse"].includes(a.type)) {
+      const fill = preview?.kind === "fill" ? preview.color : a.fill;
       el = document.createElement("div");
       el.className = `ann ann-${a.type}`;
-      Object.assign(el.style, {
-        border: `${a.strokeWidth * scale}px solid ${a.color}`,
-        backgroundColor: a.fillNone !== false ? "transparent" : a.fill,
-      });
+      el.append(shapeGraphic(a, scale, color, fill));
     } else if (isLine(a)) {
       el = svgNode("svg");
       el.classList.add("ann", "ann-arrow");
-      // Keep the SVG's coordinates in PDF points to match exported arrow heads.
-      const pad = 12,
-        w = Math.max(b.w, 1),
-        h = Math.max(b.h, 1);
-      el.setAttribute("viewBox", `${b.x - pad} ${b.y - pad} ${w + pad * 2} ${h + pad * 2}`);
-      el.style.left = `${(b.x - pad) * scale}px`;
-      el.style.top = `${(b.y - pad) * scale}px`;
-      el.style.width = `${(w + pad * 2) * scale}px`;
-      el.style.height = `${(h + pad * 2) * scale}px`;
-      const segments = [[a.x1, a.y1, a.x2, a.y2]];
-      if (a.type === "arrow") {
-        const angle = Math.atan2(a.y2 - a.y1, a.x2 - a.x1),
-          head = 7 + a.strokeWidth * 2.2;
-        for (const angleOffset of [-Math.PI / 6, Math.PI / 6])
-          segments.push([
-            a.x2,
-            a.y2,
-            a.x2 - head * Math.cos(angle + angleOffset),
-            a.y2 - head * Math.sin(angle + angleOffset),
-          ]);
-      }
-      for (const outline of a.outline && a.type === "arrow" ? [true, false] : [false])
-        for (const [x1, y1, x2, y2] of segments)
-          el.append(
-            svgNode("line", {
-              x1,
-              y1,
-              x2,
-              y2,
-              stroke: outline ? "#fff" : a.color,
-              "stroke-width": a.strokeWidth + (outline ? 2 : 0),
-              "stroke-linecap": "round",
-            }),
-          );
+      paintAnnotationStroke(el, a, scale, color);
     } else if (a.type === "highlight") {
       el = document.createElement("div");
       el.className = "ann ann-highlight";
@@ -9101,7 +9101,7 @@ function renderFigures() {
           top: `${(r.y - b.y) * scale}px`,
           width: `${r.w * scale}px`,
           height: `${r.h * scale}px`,
-          backgroundColor: a.color,
+          backgroundColor: color,
           opacity: a.opacity,
         });
         el.append(mark);
@@ -9127,7 +9127,10 @@ function renderFigures() {
     el.dataset.annId = a.id;
     if (selection.has(a.id)) {
       el.classList.add("selected");
-      if (state.tool === "select" && selection.size === 1 && !["highlight", "ink"].includes(a.type)) {
+      const showHandle = state.tool === "select" && selection.size === 1;
+      if (a.type === "text") {
+        renderTextBoxSelection(a.id, b, scale, showHandle);
+      } else if (showHandle && !["highlight", "ink"].includes(a.type)) {
         if (isLine(a)) {
           for (const end of [1, 2]) {
             const handle = svgNode("circle", {
@@ -9170,6 +9173,7 @@ function renderFigures() {
       );
     });
     els.layer.append(el);
+    if (emptyTextLabel) els.layer.append(emptyTextLabel);
   }
   const number = resolvedPageNumber(page);
   if (number) els.layer.append(pageNumberOverlay(page, number));
@@ -9177,6 +9181,104 @@ function renderFigures() {
   redactionOverlays.forEach(mask => els.layer.append(mask));
   syncToolProperties();
 }
+
+function renderTextBoxSelection(id, box, scale, showHandles) {
+  const frame = document.createElement("div");
+  frame.className = "text-box-selection";
+  Object.assign(frame.style, {
+    left: `${box.x * scale}px`,
+    top: `${box.y * scale}px`,
+    width: `${box.w * scale}px`,
+    height: `${box.h * scale}px`,
+  });
+  if (showHandles) {
+    for (const corner of ["top-left", "top-right", "bottom-left", "bottom-right"]) {
+      const handle = document.createElement("span");
+      handle.className = "resize-handle";
+      handle.dataset.corner = corner;
+      handle.addEventListener("pointerdown", event => beginResize(event, id, corner));
+      frame.append(handle);
+    }
+  }
+  els.textBoxSelection.append(frame);
+}
+
+function shapeGraphic(a, scale, color, fill) {
+  const w = a.w || 1, h = a.h || 1;
+  const svg = svgNode("svg", {
+    class: "ann-shape-graphic", viewBox: `0 0 ${w} ${h}`,
+    width: w * scale, height: h * scale, "aria-hidden": "true", focusable: "false",
+  });
+  let tag = a.type;
+  let geometry;
+  if (!a.w || !a.h) {
+    // Older work files can contain a shape collapsed to a line or a point.
+    tag = "path";
+    geometry = { d: `M 0 0 L ${a.w} ${a.h} Z` };
+  } else if (a.type === "rect") {
+    geometry = { x: 0, y: 0, width: a.w, height: a.h };
+  } else {
+    geometry = { cx: a.w / 2, cy: a.h / 2, rx: a.w / 2, ry: a.h / 2 };
+  }
+  svg.append(svgNode(tag, { ...geometry, fill: a.fillNone !== false ? "none" : fill,
+    stroke: color, "stroke-width": a.strokeWidth }));
+  return svg;
+}
+
+function setStrokeViewport(element, x, y, width, height, scale) {
+  element.setAttribute("viewBox", `${x} ${y} ${width} ${height}`);
+  Object.assign(element.style, {
+    left: `${x * scale}px`, top: `${y * scale}px`,
+    width: `${width * scale}px`, height: `${height * scale}px`,
+  });
+}
+
+function paintAnnotationStroke(element, a, scale, color = a.color) {
+  const width = a.strokeWidth;
+  if (a.type === "ink") {
+    const box = bounds(a), pad = width / 2 + 2 / scale;
+    setStrokeViewport(element, box.x - pad, box.y - pad,
+      Math.max(box.w, 0.01) + pad * 2, Math.max(box.h, 0.01) + pad * 2, scale);
+    const dot = a.points.length === 1;
+    const mark = element.children[0];
+    if (mark) {
+      mark.setAttribute(dot ? "r" : "stroke-width", dot ? width / 2 : width);
+    } else if (dot) {
+      const [{ x, y }] = a.points;
+      element.append(svgNode("circle", { cx: x, cy: y, r: width / 2, fill: color }));
+    } else {
+      element.append(svgNode("path", { d: inkPath(a.points), fill: "none", stroke: color,
+        "stroke-width": width, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+    }
+    return;
+  }
+  if (!isLine(a)) {
+    // The SVG path stays on the same outline as the PDF stroke.
+    element.children[0].children[0].setAttribute("stroke-width", width);
+    return;
+  }
+
+  // Keep arrow segments in PDF points and account for arms beyond the endpoint rectangle.
+  const segments = arrowSegments(a);
+  const coordinates = segments.flatMap(([x1, y1, x2, y2]) => [[x1, y1], [x2, y2]]);
+  const pad = Math.max(12, (width + (a.outline ? 2 : 0)) / 2 + 2);
+  const left = Math.min(...coordinates.map(([x]) => x)) - pad;
+  const top = Math.min(...coordinates.map(([, y]) => y)) - pad;
+  setStrokeViewport(element, left, top, Math.max(...coordinates.map(([x]) => x)) - left + pad,
+    Math.max(...coordinates.map(([, y]) => y)) - top + pad, scale);
+  // The segment count is stable, so the endpoint handles after them stay in place.
+  let index = 0;
+  for (const outline of a.outline && a.type === "arrow" ? [true, false] : [false]) {
+    for (const [x1, y1, x2, y2] of segments) {
+      const attrs = { x1, y1, x2, y2, stroke: outline ? "#fff" : color,
+        "stroke-width": width + (outline ? 2 : 0), "stroke-linecap": "round" };
+      const segment = element.children[index++];
+      if (!segment) element.append(svgNode("line", attrs));
+      else for (const [key, value] of Object.entries(attrs)) segment.setAttribute(key, value);
+    }
+  }
+}
+
 function inkAccessibility() {
   const selectable = state.mode === "edit" && state.tool === "select" && !state.busy;
   return { tabindex: selectable ? 0 : -1, "aria-label": "手書き" };
@@ -9211,8 +9313,10 @@ const FIGURE_LONG_PRESS_MOVE_PX = 10;
 function beginFigureMove(event, id) {
   if (
     state.busy ||
+    state.cancelFigureDrag ||
     state.tool !== "select" ||
     event.button !== 0 ||
+    event.isPrimary === false ||
     event.target.closest(".resize-handle,.endpoint-handle,.image-resize-handle") ||
     event.target.isContentEditable
   )
@@ -9261,16 +9365,19 @@ function beginFigureMove(event, id) {
     }
   };
 
-  const items = selectedFigures(),
+  const page = currentPage(),
+    items = selectedFigures(),
     originals = clone(items),
     before = snapshot(),
     start = pagePointFromEvent(event),
-    size = pageDisplaySize(currentPage());
-  const boxes = originals.map(bounds),
-    left = Math.min(...boxes.map((b) => b.x)),
-    top = Math.min(...boxes.map((b) => b.y)),
-    right = Math.max(...boxes.map((b) => b.x + b.w)),
-    bottom = Math.max(...boxes.map((b) => b.y + b.h));
+    size = pageDisplaySize(page),
+    scale = state.viewScale;
+  const hasText = originals.some(a => a.type === "text");
+  const limits = originals.map(a => annotationMoveLimits(a, size, scale));
+  const minDx = Math.max(...limits.map(limit => limit.minDx));
+  const maxDx = Math.min(...limits.map(limit => limit.maxDx));
+  const minDy = Math.max(...limits.map(limit => limit.minDy));
+  const maxDy = Math.min(...limits.map(limit => limit.maxDy));
   const isChanged = () => JSON.stringify(items) !== JSON.stringify(originals);
   const endPendingEdit = trackUnsavedEdit(isChanged);
   trackPointer(
@@ -9282,9 +9389,10 @@ function beginFigureMove(event, id) {
         if (distance <= FIGURE_LONG_PRESS_MOVE_PX) return;
         cancelLongPress();
       }
-      const point = pagePointFromEvent(e),
-        dx = clamp(point.x - start.x, -left, Math.max(-left, size.width - right)),
-        dy = clamp(point.y - start.y, -top, Math.max(-top, size.height - bottom));
+      const point = pagePointFromEvent(e);
+      const rawDx = hasText ? (e.clientX - pressX) / scale : point.x - start.x;
+      const dx = clamp(rawDx, minDx, maxDx);
+      const dy = clamp(point.y - start.y, minDy, maxDy);
       items.forEach((a, i) => Object.assign(a, translate(clone(originals[i]), dx, dy)));
       renderAnnotations();
     },
@@ -9292,37 +9400,47 @@ function beginFigureMove(event, id) {
       endPendingEdit();
       cancelLongPress();
       if (contextOpened) return;
-      if (cancelled) items.forEach((a, i) => Object.assign(a, originals[i]));
-      else if (isChanged()) pushHistory(before);
+      if (cancelled) {
+        lastFigurePress = null;
+        items.forEach((a, i) => Object.assign(a, originals[i]));
+      } else if (isChanged()) {
+        pushHistory(before);
+      }
       renderAnnotations();
-      updateThumbnailAnnotationMarker(currentPage().id);
+      updateThumbnailAnnotationMarker(page.id);
     },
+    { figureDrag: true },
   );
 }
-function trackPointer(event, move, finish, { cancelOnLostCapture = false } = {}) {
+function trackPointer(event, move, finish, { cancelOnLostCapture = false, figureDrag = false } = {}) {
   const id = event.pointerId;
   let ended = false;
   const onMove = (e) => {
     if (e.pointerId === id) move(e);
   };
-  const end = (e) => {
-    if (ended || (e.type !== "blur" && e.pointerId !== id)) return;
+  const complete = (cancelled) => {
+    if (ended) return;
     ended = true;
     document.removeEventListener("pointermove", onMove);
     document.removeEventListener("pointerup", end);
     document.removeEventListener("pointercancel", end);
     if (cancelOnLostCapture) document.removeEventListener("lostpointercapture", end, true);
     window.removeEventListener("blur", end);
-    finish(e.type !== "pointerup");
+    if (figureDrag) state.cancelFigureDrag = null;
+    finish(cancelled);
+  };
+  const end = (e) => {
+    if (e.type === "blur" || e.pointerId === id) complete(e.type !== "pointerup");
   };
   document.addEventListener("pointermove", onMove);
   document.addEventListener("pointerup", end);
   document.addEventListener("pointercancel", end);
   if (cancelOnLostCapture) document.addEventListener("lostpointercapture", end, true);
   window.addEventListener("blur", end);
+  if (figureDrag) state.cancelFigureDrag = () => complete(true);
 }
 function resizeEndpoint(event, a, end) {
-  if (state.busy || state.tool !== "select") return;
+  if (state.busy || state.cancelFigureDrag || state.tool !== "select" || event.isPrimary === false) return;
   event.preventDefault();
   event.stopPropagation();
   const before = snapshot(),
@@ -9355,13 +9473,20 @@ function resizeEndpoint(event, a, end) {
       else if (JSON.stringify(a) !== JSON.stringify(original)) pushHistory(before);
       renderAnnotations();
     },
+    { figureDrag: true },
   );
 }
 function beginMarquee(event) {
-  if (event.button !== 0 || state.busy) return;
+  if (event.button !== 0 || state.busy || state.cancelFigureDrag || event.isPrimary === false) return;
   event.preventDefault();
+  finishTextEditing();
+  const previousSelection = state.figureSelection;
+  const previousAnnotationId = state.selectedAnnotationId;
   const start = pagePointFromEvent(event),
-    base = event.shiftKey ? new Set(state.figureSelection) : new Set();
+    base = event.shiftKey ? new Set(previousSelection) : new Set();
+  const size = pageDisplaySize(currentPage());
+  state.figureSelection = new Set(base);
+  if (!event.shiftKey) state.selectedAnnotationId = null;
   const box = document.createElement("div");
   box.className = "selection-marquee";
   els.layer.append(box);
@@ -9402,7 +9527,13 @@ function beginMarquee(event) {
       state.figureSelection = new Set(base);
       currentPage().annotations.forEach((a) => {
         const b = bounds(a);
-        if (b.x >= r.x && b.y >= r.y && b.x + b.w <= r.x + r.w && b.y + b.h <= r.y + r.h)
+        // The visible part of an overhanging text box can be enclosed on the paper.
+        const left = a.type === "text" ? Math.max(0, b.x) : b.x;
+        const top = a.type === "text" ? Math.max(0, b.y) : b.y;
+        const right = a.type === "text" ? Math.min(size.width, b.x + b.w) : b.x + b.w;
+        const bottom = a.type === "text" ? Math.min(size.height, b.y + b.h) : b.y + b.h;
+        if (right >= left && bottom >= top && left >= r.x && top >= r.y &&
+            right <= r.x + r.w && bottom <= r.y + r.h)
           state.figureSelection.add(a.id);
       });
     },
@@ -9410,10 +9541,15 @@ function beginMarquee(event) {
       cancelLongPress();
       box.remove();
       if (contextOpened) return;
-      if (cancel) state.figureSelection = base;
-      state.selectedAnnotationId = [...state.figureSelection].at(-1) || null;
+      if (cancel) {
+        state.figureSelection = previousSelection;
+        state.selectedAnnotationId = previousAnnotationId;
+      } else {
+        state.selectedAnnotationId = [...state.figureSelection].at(-1) || null;
+      }
       renderAnnotations();
     },
+    { figureDrag: true },
   );
 }
 function copyFigures() {
@@ -9421,7 +9557,9 @@ function copyFigures() {
   finishTextEditing();
   const items = selectedFigures();
   if (!items.length) return;
+  const sourceSize = pageDisplaySize(currentPage());
   state.clipboard = clone(items);
+  state.clipboardPageSize = sourceSize;
   releaseUnusedImages();
   showToast(`${items.length}個の図形をコピーしました。別のページにも貼り付けできます。`);
   syncToolProperties();
@@ -9436,19 +9574,51 @@ function pasteFigures() {
     showToast("手書きデータの上限を超えるため貼り付けできません。不要なストロークを削除してください。", true);
     return;
   }
-  const left = Math.min(...boxes.map((b) => b.x)),
-    top = Math.min(...boxes.map((b) => b.y)),
-    right = Math.max(...boxes.map((b) => b.x + b.w)),
-    bottom = Math.max(...boxes.map((b) => b.y + b.h));
-  if (right - left > size.width || bottom - top > size.height) {
+  let minDx = Math.max(...boxes.map(b => -b.x)),
+    maxDx = size.width - Math.max(...boxes.map(b => b.x + b.w)),
+    minDy = Math.max(...boxes.map(b => -b.y)),
+    maxDy = size.height - Math.max(...boxes.map(b => b.y + b.h));
+  const sourceSize = state.clipboardPageSize;
+  const samePageSize = sourceSize?.width === size.width && sourceSize.height === size.height;
+  // Prefer to fit the full group on each axis. An equal-size page can
+  // reproduce existing text overhangs on any edge after page rotation.
+  if (minDx > maxDx || minDy > maxDy) {
+    const limits = items.map((item, index) => {
+      const { x, y, w, h } = boxes[index];
+      const onPaper = Math.max(x, 0) < Math.min(x + w, size.width) &&
+        Math.max(y, 0) < Math.min(y + h, size.height);
+      if (item.type === "text" && samePageSize && onPaper) {
+        return annotationMoveLimits(item, size);
+      }
+      const rightLimit = item.type === "text" && w <= size.width
+        ? textBoxRightLimit(item, size)
+        : size.width - w;
+      return { minDx: -x, maxDx: rightLimit - x, minDy: -y, maxDy: size.height - (y + h) };
+    });
+    if (minDx > maxDx) {
+      minDx = Math.max(...limits.map(limit => limit.minDx));
+      maxDx = Math.min(...limits.map(limit => limit.maxDx));
+    }
+    if (minDy > maxDy) {
+      minDy = Math.max(...limits.map(limit => limit.minDy));
+      maxDy = Math.min(...limits.map(limit => limit.maxDy));
+    }
+  }
+  if (minDx > maxDx || minDy > maxDy) {
+    const overhangingText = sourceSize && !samePageSize && items.some((item, index) => {
+      const { x, y, w, h } = boxes[index];
+      return item.type === "text" && (x < 0 || y < 0 || x + w > sourceSize.width || y + h > sourceSize.height);
+    });
     showToast(
-      "貼り付け先のページに収まりません。元の図形を小さくしてからコピーしてください。",
+      overhangingText
+        ? "貼り付け先のページに収まりません。コピー元と同じ大きさのページに貼り付けるか、元の図形を小さくしてからコピーし直してください。"
+        : "貼り付け先のページに収まりません。元の図形を小さくしてからコピーしてください。",
       true,
     );
     return;
   }
-  const dx = clamp(12, -left, size.width - right),
-    dy = clamp(12, -top, size.height - bottom);
+  const dx = clamp(12, minDx, maxDx),
+    dy = clamp(12, minDy, maxDy);
   pushHistory();
   items.forEach((a) => {
     a.id = uid();
@@ -9645,7 +9815,118 @@ function setupFigureContextMenu() {
   window.addEventListener("blur", () => closeFigureContextMenu());
 }
 
+let resetPaperSpacePan = () => {};
+
+// Space pans only the viewport; active tool, selection and undo history stay intact.
+function setupPaperSpacePan() {
+  const viewer = els.viewerArea;
+  let spaceHeld = false, pan = null;
+  const isSpaceKey = event => event.code === "Space" || event.key === " ";
+  const paperFocus = target =>
+    target === document.body || target === document.documentElement ||
+    target === viewer || els.pageHost.contains(target);
+  const available = () => state.mode === "edit" && !state.busy && Boolean(currentPage());
+  const updateCursor = () => {
+    viewer.classList.toggle("space-pan-ready", spaceHeld && available());
+    viewer.classList.toggle("space-panning", Boolean(pan && !pan.suspended));
+  };
+  const finishPan = () => {
+    const previous = pan;
+    pan = null;
+    if (previous && viewer.hasPointerCapture(previous.id)) {
+      try { viewer.releasePointerCapture(previous.id); }
+      catch { /* Browser may already have released capture. */ }
+    }
+    updateCursor();
+  };
+  const reset = () => { spaceHeld = false; finishPan(); };
+  resetPaperSpacePan = reset;
+
+  // Never intercept Space on editable text, buttons, page-list controls or
+  // dialogs. Block browser Space scrolling only while panning is armed.
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && spaceHeld) {
+      // While dragging, consume Escape so it only cancels this pan.
+      // While merely armed, preserve existing Escape actions (tool/ink cancel).
+      if (pan) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      reset();
+      return;
+    }
+    if (!isSpaceKey(event)) return;
+    if (spaceHeld) { event.preventDefault(); return; }
+    if (event.repeat || event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
+        event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !available() ||
+        state.cancelFigureDrag || state.pendingEdits?.size || document.querySelector("dialog[open]") ||
+        !paperFocus(event.target) || !paperFocus(document.activeElement) ||
+        isTextEditingTarget(event.target) || isTextEditingTarget(document.activeElement)) return;
+    event.preventDefault();
+    spaceHeld = true;
+    updateCursor();
+  }, true);
+  document.addEventListener("keyup", event => {
+    if (!isSpaceKey(event) || !spaceHeld) return;
+    event.preventDefault();
+    spaceHeld = false;
+    // Keep capture until pointerup: releasing Space mid-drag must not
+    // start an annotation operation with the same pointer press.
+    if (pan) pan.suspended = true;
+    updateCursor();
+  }, true);
+
+  // Capture before the annotation layer to avoid moving/drawing objects.
+  viewer.addEventListener("pointerdown", event => {
+    if (pan && els.pageHost.contains(event.target)) {
+      // Ignore a second pointer (e.g. palm contact during pen panning).
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (!spaceHeld || !available() || pan || event.button !== 0 ||
+        event.isPrimary === false || event.pointerType === "touch" ||
+        !els.pageHost.contains(event.target) || isTextEditingTarget(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    try { viewer.setPointerCapture(event.pointerId); }
+    catch { reset(); return; }
+    pan = { id: event.pointerId, x: event.clientX, y: event.clientY,
+      left: viewer.scrollLeft, top: viewer.scrollTop, suspended: false };
+    updateCursor();
+  }, true);
+  viewer.addEventListener("pointermove", event => {
+    if (!pan || event.pointerId !== pan.id) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (pan.suspended) return;
+    viewer.scrollLeft = pan.left - (event.clientX - pan.x);
+    viewer.scrollTop = pan.top - (event.clientY - pan.y);
+  }, true);
+  const end = event => {
+    if (!pan || event.pointerId !== pan.id) return;
+    event.preventDefault();
+    event.stopPropagation();
+    finishPan();
+  };
+  viewer.addEventListener("pointerup", end, true);
+  viewer.addEventListener("pointercancel", end, true);
+  viewer.addEventListener("lostpointercapture", end, true);
+
+  // Do not retain a stuck Space state after focus or visibility changes.
+  document.addEventListener("focusin", event => {
+    if (spaceHeld && !paperFocus(event.target)) reset();
+  });
+  document.addEventListener("pointerdown", event => {
+    if (spaceHeld && !els.pageHost.contains(event.target)) reset();
+  }, true);
+  document.addEventListener("compositionstart", reset);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) reset(); });
+  window.addEventListener("blur", reset);
+}
+
 function setupWorkspace() {
+  setupPaperSpacePan();
   setupFigureContextMenu();
   $("togglePagesBtn").addEventListener("click", togglePagesPanel);
   setupBookmarks();
@@ -9680,7 +9961,6 @@ function setupWorkspace() {
   });
   for (const [id, key, kind] of [
     ["outlineInput", "outline", "checked"],
-    ["fillInput", "fill", "value"],
     ["fillNoneInput", "fillNone", "checked"],
     ["opacityInput", "opacity", "number"],
   ])
@@ -9690,6 +9970,8 @@ function setupWorkspace() {
   const panel = $("formatPanel"),
     handle = $("formatDragHandle"),
     preview = $("dockPreview");
+  // Commit before a control can change its value or move focus, including native pickers.
+  panel.addEventListener("pointerdown", finishTextEditing);
   const dock = (corner) => {
     panel.dataset.corner = corner;
   };
@@ -9698,7 +9980,7 @@ function setupWorkspace() {
     if (e.button !== 0 || e.isPrimary === false || state.busy || panelPointerActive) return;
     // Labels and their contents belong to the setting, including disabled buttons.
     const control = e.target.closest(
-      "button, input, select, textarea, label, a, [role='button'], [role='listbox'], [contenteditable], .font-picker-field",
+      "button, input, select, textarea, label, a, [role='button'], [role='listbox'], [contenteditable], .font-picker-field, .appbox-color-field",
     );
     if (control && control !== handle) return;
     e.preventDefault();
@@ -9762,7 +10044,18 @@ function setupWorkspace() {
     if (e.key === "Shift") addTextHighlight();
   });
   document.addEventListener("keydown", (e) => {
-    if (state.busy || isTextEditingTarget(e.target) || !state.pages.length) return;
+    if (state.busy || !state.pages.length) return;
+    if (e.key === "Escape" && state.mode === "edit") {
+      if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === 229) return;
+      if (state.cancelFigureDrag && !e.target?.closest?.("dialog,[contenteditable='true']")) {
+        e.preventDefault();
+        state.cancelFigureDrag();
+      } else if (!isTextEditingTarget(e.target)) {
+        setTool("select");
+      }
+      return;
+    }
+    if (isTextEditingTarget(e.target)) return;
     const modifier = e.ctrlKey || e.metaKey,
       key = e.key.toLowerCase();
     if (modifier && !e.altKey) {
@@ -9779,9 +10072,6 @@ function setupWorkspace() {
           renderAnnotations();
         }
       }
-    }
-    if (e.key === "Escape" && state.mode === "edit") {
-      setTool("select");
     }
     if (e.key === "Delete" && !e.repeat && state.mode === "overview" && e.target.closest("#thumbList")) {
       e.preventDefault();
@@ -9824,7 +10114,7 @@ async function decodeInsertionImage(file) {
   }
 }
 
-async function insertImage(file, targetPageId) {
+async function insertImage(file, targetPageId, restoreButtonFocus = true) {
   const page = currentPage();
   if (state.busy || state.mode !== "edit" || !page || page.id !== targetPageId) return;
   finishTextEditing();
@@ -9838,7 +10128,7 @@ async function insertImage(file, targetPageId) {
   } finally {
     setBusy(false);
     $("imageInput").value = "";
-    $("insertImageBtn").focus();
+    if (restoreButtonFocus) $("insertImageBtn").focus();
   }
 }
 
@@ -9956,6 +10246,7 @@ document.addEventListener("copy", handleFigureCopy);
 window.addEventListener("beforeunload", handleBeforeUnload);
 
 setupWorkspace();
+setupFormatColorPicker();
 
 syncUI();
 state.tool = "select";

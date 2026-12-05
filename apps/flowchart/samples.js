@@ -91,6 +91,7 @@
     labelElement.x = x + (width - labelElement.width) / 2;
     labelElement.y = y + (height - labelElement.height) / 2;
 
+    bindLabel(box, labelElement);
     return [box, labelElement];
   }
 
@@ -128,7 +129,88 @@
     labelElement.x = x + (width - labelElement.width) / 2;
     labelElement.y = y + (height - labelElement.height) / 2;
 
+    bindLabel(box, labelElement);
     return [box, labelElement];
+  }
+
+  // Store reciprocal Excalidraw bindings so move, resize and history use the
+  // same relationship as a label entered by double-clicking a shape.
+  function bindLabel(box, label) {
+    var maxWidth = box.width / (box.type === "diamond" ? 2 : 1) - 10;
+    var charsPerLine = Math.max(1, Math.floor(maxWidth / label.fontSize));
+    var lines = [];
+    var preferredLines = {
+      "不足あり？": ["不足", "あり？"],
+      "不備あり？": ["不備", "あり？"],
+      "共創アプリBOX": ["共創", "アプリ", "BOX"]
+    };
+    (preferredLines[label.originalText] || label.originalText.split("\n")).forEach(function (line) {
+      var chars = Array.from(line);
+      do {
+        lines.push(chars.splice(0, charsPerLine).join(""));
+      } while (chars.length);
+    });
+    label.text = lines.join("\n");
+    label.width = Math.min(maxWidth, Math.max.apply(null, lines.map(function (line) {
+      return Array.from(line).length * label.fontSize;
+    })));
+    label.height = lines.length * label.fontSize * label.lineHeight;
+    box.height = Math.max(box.height, (label.height + 10) * (box.type === "diamond" ? 2 : 1));
+    label.x = box.x + (box.width - label.width) / 2;
+    label.y = box.y + (box.height - label.height) / 2;
+    label.containerId = box.id;
+    box.boundElements = [{ id: label.id, type: "text" }];
+  }
+
+  function sampleNode(elements, label) {
+    var textElement = elements.find(function (e) { return e.type === "text" && e.originalText === label; });
+    return elements.find(function (e) { return textElement && e.id === textElement.containerId; });
+  }
+
+  // A zero gap means "point at the focus (center)" for ordinary arrows in
+  // Excalidraw 0.18.1. Keep both the binding and initial points outside the box.
+  var arrowBindingGap = 4;
+
+  function edgePoint(box, side) {
+    if (side === "left") return [box.x - arrowBindingGap, box.y + box.height / 2];
+    if (side === "right") return [box.x + box.width + arrowBindingGap, box.y + box.height / 2];
+    if (side === "top") return [box.x + box.width / 2, box.y - arrowBindingGap];
+    return [box.x + box.width / 2, box.y + box.height + arrowBindingGap];
+  }
+
+  function connect(elements, fromLabel, toLabel, fromSide, toSide, label, via) {
+    var from = sampleNode(elements, fromLabel);
+    var to = sampleNode(elements, toLabel);
+    var start = edgePoint(from, fromSide);
+    var end = edgePoint(to, toSide);
+    var line = arrow(start[0], start[1], end[0] - start[0], end[1] - start[1]);
+    var points = [start].concat(via || [], [end]);
+    line.points = points.map(function (point) { return [point[0] - start[0], point[1] - start[1]]; });
+    line.width = Math.max.apply(null, points.map(function (p) { return p[0]; })) - Math.min.apply(null, points.map(function (p) { return p[0]; }));
+    line.height = Math.max.apply(null, points.map(function (p) { return p[1]; })) - Math.min.apply(null, points.map(function (p) { return p[1]; }));
+    line.startBinding = { elementId: from.id, focus: 0, gap: arrowBindingGap, fixedPoint: null };
+    line.endBinding = { elementId: to.id, focus: 0, gap: arrowBindingGap, fixedPoint: null };
+    from.boundElements.push({ id: line.id, type: "arrow" });
+    to.boundElements.push({ id: line.id, type: "arrow" });
+    elements.push(line);
+    if (label) {
+      var a = points[0];
+      var b = points[1];
+      var branch = text(0, 0, label, 14, "#72569f", "center");
+      branch.width = label.length * branch.fontSize;
+      branch.height = branch.fontSize * branch.lineHeight;
+      var offset = a[0] === b[0]
+        ? [10, b[1] >= a[1] ? 10 : -branch.height - 10]
+        : [b[0] >= a[0] ? 8 : -branch.width - 8, -branch.height - 8];
+      branch.customData = { appboxBranchLabelAnchor: "start", appboxBranchLabelOffset: offset };
+      branch.backgroundColor = "transparent";
+      branch.x = a[0] + offset[0];
+      branch.y = a[1] + offset[1];
+      branch.containerId = line.id;
+      line.boundElements = [{ id: branch.id, type: "text" }];
+      elements.push(branch);
+    }
+    return line;
   }
 
   /*
@@ -188,8 +270,7 @@
   /*
    * 矢印要素を生成します。
    *
-   * サンプル内の矢印は位置指定によるもので、接続先図形との
-   * バインディングは行っていません。
+   * 接続関係はconnectで両端の図形にも登録します。
    */
   function arrow(x, y, deltaX, deltaY, color) {
     var element = base(
@@ -302,7 +383,7 @@
       panel(
         40,
         85,
-        980,
+        1040,
         390,
         "申請から通知まで",
         "#fff9ef",
@@ -340,9 +421,9 @@
       elements,
       diamond(
         500,
-        185,
+        176,
         150,
-        92,
+        110,
         "不備あり？",
         "#fff0c9",
         "#b9852f"
@@ -388,20 +469,12 @@
       )
     );
 
-    elements.push(
-      arrow(230, 231, 60, 0),
-      arrow(435, 231, 65, 0),
-      arrow(650, 231, 60, 0),
-      arrow(845, 231, 55, 0),
-      arrow(575, 277, 0, 63),
-      arrow(505, 375, -70, 0),
-      arrow(435, 375, 0, -108)
-    );
-
-    elements.push(
-      text(665, 198, "No", 14, "#72569f", "center"),
-      text(585, 300, "Yes", 14, "#9a6a23", "center")
-    );
+    connect(elements, "申請受付", "内容確認", "right", "left");
+    connect(elements, "内容確認", "不備あり？", "right", "left");
+    connect(elements, "不備あり？", "決裁", "right", "left", "No");
+    connect(elements, "決裁", "通知・完了", "right", "left");
+    connect(elements, "不備あり？", "補正依頼", "bottom", "top", "Yes");
+    connect(elements, "補正依頼", "内容確認", "left", "bottom", null, [[362.5, 375]]);
 
     return {
       elements: elements,
@@ -597,13 +670,11 @@
       )
     );
 
-    elements.push(
-      arrow(275, 267, 125, 0),
-      arrow(610, 222, 115, 0),
-      arrow(610, 337, 315, -34),
-      arrow(610, 452, 115, -34),
-      arrow(845, 418, 80, -115)
-    );
+    connect(elements, "職員PC", "認証サーバ", "right", "left");
+    connect(elements, "認証サーバ", "共有フォルダ", "right", "left");
+    connect(elements, "業務アプリサーバ", "共創アプリBOX", "right", "left");
+    connect(elements, "ファイルサーバ", "PDF・印刷", "right", "left");
+    connect(elements, "PDF・印刷", "共創アプリBOX", "right", "bottom");
 
     return {
       elements: elements,
@@ -618,6 +689,8 @@
     resetIds();
 
     var elements = [];
+    var areaTop = 85;
+    var areaHeight = 520;
 
     elements.push(
       text(
@@ -634,9 +707,9 @@
       elements,
       panel(
         35,
-        85,
+        areaTop,
         290,
-        520,
+        areaHeight,
         "市民",
         "#edf5ff",
         "#88a9cf"
@@ -647,9 +720,9 @@
       elements,
       panel(
         360,
-        85,
+        areaTop,
         655,
-        520,
+        areaHeight,
         "担当課",
         "#f8f1ff",
         "#a28abd"
@@ -685,8 +758,8 @@
     add(
       elements,
       rect(
-        82,
-        450,
+        82.5,
+        515,
         195,
         62,
         "不足資料提出",
@@ -725,9 +798,9 @@
       elements,
       diamond(
         815,
-        170,
+        156,
         145,
-        82,
+        110,
         "不足あり？",
         "#fff0c9",
         "#b9852f"
@@ -738,7 +811,7 @@
       elements,
       rect(
         615,
-        450,
+        515,
         145,
         62,
         "補正依頼",
@@ -773,23 +846,23 @@
       )
     );
 
-    elements.push(
-      arrow(255, 211, 170, 0),
-      arrow(550, 211, 60, 0),
-      arrow(755, 211, 60, 0),
-      arrow(180, 242, 0, 58),
-      arrow(180, 362, 0, 88),
-      arrow(888, 252, 0, 53),
-      arrow(815, 390, -55, 91),
-      arrow(615, 481, -338, 0),
-      arrow(277, 481, 148, -270),
-      arrow(950, 336, 0, 114)
-    );
-
-    elements.push(
-      text(785, 400, "Yes", 14, "#9a6a23", "center"),
-      text(962, 170, "No", 14, "#72569f", "center")
-    );
+    connect(elements, "来庁", "受付", "right", "left");
+    connect(elements, "受付", "内容確認", "right", "left");
+    connect(elements, "内容確認", "不足あり？", "right", "left");
+    connect(elements, "来庁", "申請書提出", "bottom", "top");
+    connect(elements, "申請書提出", "不足資料提出", "bottom", "top");
+    connect(elements, "不足あり？", "審査", "bottom", "top", "No");
+    // Route outside the review/notification column, then enter the correction
+    // box from its right edge. Derive bends from the final label-sized nodes.
+    var decision = sampleNode(elements, "不足あり？");
+    var correction = sampleNode(elements, "補正依頼");
+    connect(elements, "不足あり？", "補正依頼", "right", "right", "Yes", [
+      [995, decision.y + decision.height / 2],
+      [995, correction.y + correction.height / 2]
+    ]);
+    connect(elements, "補正依頼", "不足資料提出", "left", "right");
+    connect(elements, "不足資料提出", "受付", "right", "bottom");
+    connect(elements, "審査", "交付・通知", "bottom", "top");
 
     return {
       elements: elements,
@@ -924,7 +997,8 @@
     try {
       api.updateScene({
         elements: data.elements,
-        appState: data.appState
+        appState: data.appState,
+        captureUpdate: "IMMEDIATELY"
       });
 
       window.setTimeout(function () {
@@ -1157,6 +1231,11 @@
     });
   }
 
+
+  if (typeof module === "object" && module && module.exports) {
+    module.exports = { getSampleData: getSampleData };
+    return;
+  }
 
   if (document.readyState === "loading") {
     document.addEventListener(

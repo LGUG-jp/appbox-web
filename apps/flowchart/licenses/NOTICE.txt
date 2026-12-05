@@ -18,9 +18,9 @@ tools/flowchart-build/scripts/generate-licenses.mjs generates the package
 license inventory from the locked node_modules tree and places it in the
 deployed licenses folder during npm run sync.
 The inventory includes build tools and platform-specific optional packages;
-it is not a list of browser-runtime packages alone. The current generated
-inventory was produced on Linux x64 (2026-10-30, Issue #341). A rebuild on another OS can change
-the installed native-package rows even when package-lock.json is unchanged.
+it is not a list of browser-runtime packages alone. The current inventory
+reflects the locked Linux x64 package set for DOMPurify 3.5.0. A rebuild
+for another platform can change the installed native-package rows.
 
 Bundled font assets:
   Copyright notices, license mapping and full license texts for the bundled
@@ -56,3 +56,24 @@ Dependency rebuild review (2026-10-30, Issue #341):
   The build-only @napi-rs/lzma-linux-x64-gnu@1.5.1 has no upstream license text
   in the checked package/source; this gap and non-redistribution of its binary
   are documented in RUNTIME_LICENSE_SUPPLEMENT.txt. Runtime notices are retained.
+
+Dependency rebuild review (2026-11-24, Issue #433):
+  DOMPurify 3.4.18 is bundled for Mermaid. The bundle retains its Cure53 and
+  contributors attribution. DOMPurify offers Apache-2.0 or MPL-2.0.
+  The Apache license is in THIRD_PARTY_LICENSE_TEXTS.txt, and the original
+  MPL license is in DOMPurify_LICENSE-MPL.txt.
+  Source: https://github.com/cure53/DOMPurify/tree/3.4.18
+  npm package: https://registry.npmjs.org/dompurify/-/dompurify-3.4.18.tgz
+
+  Vite 6.4.6 is used to build the assets. Its complete MIT license and
+  embedded dependency notices are in THIRD_PARTY_LICENSE_TEXTS.txt.
+  Copyright (c) 2019-present, VoidZero Inc. and Vite contributors
+  Source: https://github.com/vitejs/vite/tree/v6.4.6/packages/vite
+  npm package: https://registry.npmjs.org/vite/-/vite-6.4.6.tgz
+
+Dependency rebuild review (GHSA-hrxw-jjj6-2g2j):
+  DOMPurify 3.5.0 replaces 3.4.18 in the Mermaid runtime. The generated
+  bundle retains upstream attribution. The Apache and MPL texts remain
+  in THIRD_PARTY_LICENSE_TEXTS.txt and DOMPurify_LICENSE-MPL.txt.
+  Source: https://github.com/cure53/DOMPurify/tree/3.5.0
+  npm package: https://registry.npmjs.org/dompurify/-/dompurify-3.5.0.tgz

@@ -49,7 +49,7 @@ body {
   display: grid;
   grid-template-columns: minmax(460px, 1.35fr) minmax(340px, 1fr);
   gap: 20px;
-  align-items: stretch;
+  align-items: start;
 }
 
 @media (max-width: 1024px) {
@@ -75,13 +75,8 @@ body {
 }
 
 .calc-grid-wrapper {
-  flex: 1;
   display: flex;
   flex-direction: column;
-}
-
-.calc-calendar-grid {
-  flex: 1;
 }
 
 .calc-cal-header {
@@ -91,14 +86,19 @@ body {
 .calc-cal-nav {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 8px 4px;
   flex-wrap: wrap;
 }
 
 .calc-cal-selects {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+}
+
+.calc-year-picker {
+  position: relative;
+  min-width: 0;
 }
 
 .calc-select-year {
@@ -107,19 +107,75 @@ body {
   padding: 6px 8px;
   font-weight: 600;
   font-size: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.calc-year-options {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+  min-width: 100%;
+  max-height: min(18rem, 50vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--appbox-panel-bg, #fff);
+  color: var(--appbox-text, #1f2937);
+  border: 1px solid var(--appbox-border, #d1d5db);
+  border-radius: 6px;
+  box-shadow: var(--appbox-shadow-sm, 0 2px 6px rgba(0, 0, 0, .15));
+}
+
+.calc-year-options[hidden] {
+  display: none;
+}
+
+.calc-year-option {
+  padding: 7px 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.calc-year-option[aria-selected="true"] {
+  font-weight: 700;
+  background: var(--appbox-primary-hover, #3f7652);
+  color: var(--appbox-on-primary, #fff);
+}
+
+.calc-year-option:hover,
+.calc-year-option.is-active {
+  outline: 2px solid var(--appbox-primary, #4d8961);
+  outline-offset: -2px;
+}
+
+.calc-year-option[aria-selected="true"].is-active,
+.calc-year-option[aria-selected="true"]:hover {
+  outline-color: currentColor;
+}
+
+@media (max-width: 420px) {
+  .calc-cal-selects {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
 }
 
 .calc-select-month {
-  width: 76px;
-  padding: 6px 8px;
+  width: 60px;
+  padding: 6px 4px;
   font-weight: 600;
   font-size: 14px;
 }
 
 .calc-btn-nav {
-  padding: 6px 12px;
+  padding: 6px 4px;
   min-height: 36px;
   font-size: 13px;
+  white-space: nowrap;
 }
 
 /* 月間サマリバー -------------------------------------------------- */

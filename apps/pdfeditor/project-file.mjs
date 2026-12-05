@@ -2,10 +2,12 @@
 // Pages are fixed at save time; only annotations, page numbers and watermarks stay editable.
 // Everything read here comes from an external file, so each field is checked and copied
 // into a new object instead of trusting the stored structure.
-import { PAGE_NUMBER_POSITIONS, PAGE_NUMBER_LAYOUTS, PAGE_NUMBER_FORMATS, PAGE_NUMBER_MARGIN_MM } from "./page-numbering.mjs?v=1843c8b1";
+import { PAGE_NUMBER_POSITIONS, PAGE_NUMBER_LAYOUTS, PAGE_NUMBER_FORMATS, PAGE_NUMBER_MARGIN_MM } from "./page-numbering.mjs?v=f265b177";
 import { WATERMARK_ANGLES } from "./watermark.mjs?v=ec817086";
 import { MAX_STROKE_POINTS, MAX_DOCUMENT_INK_POINTS } from "./ink.mjs?v=dcc7885c";
-import { redactionColor } from "./redaction.mjs?v=7deff76b";
+import { redactionColor } from "./redaction.mjs?v=0cc89641";
+import { ARROW_HEAD_SCALES, safeArrowHeadSize, FONT_SIZE_LIMITS, STROKE_WIDTH_LIMITS } from "./editor-core.mjs?v=ccb2bff0";
+import { DEFAULT_LINE_SPACING, DEFAULT_TEXT_ALIGN, TEXT_ALIGNMENTS, isLineSpacing } from "./text-layout.mjs?v=9ee6d015";
 import { MAX_BOOKMARKS, MAX_BOOKMARK_DEPTH, MAX_BOOKMARK_TITLE_LENGTH, cleanBookmarkTitle, bookmarksToProject } from "./bookmarks.mjs?v=67cf6357";
 import { PDFArray, PDFDict, PDFName, PDFNull, PDFNumber, PDFPageLeaf, PDFPageTree, PDFRawStream, PDFRef, PDFStream, decodePDFRawStream } from "./vendor/pdf-lib.esm.js?v=c1879c6d";
 
@@ -15,6 +17,9 @@ const ROTATED_TEXT_PROJECT_VERSION = 2;
 const REDACTION_PROJECT_VERSION = 3;
 const WHITE_REDACTION_PROJECT_VERSION = 4;
 const BOOKMARK_PROJECT_VERSION = 5;
+const ARROW_HEAD_PROJECT_VERSION = 7;
+const TEXT_LAYOUT_PROJECT_VERSION = 8;
+const PREVIOUS_ARROW_HEAD_PROJECT_VERSION = 6;
 export const PROJECT_EXTENSION = ".abpdf";
 export const MAX_PROJECT_JSON_BYTES = 20 * 1024 * 1024;
 export const MAX_PROJECT_PAGES = 300;
@@ -192,11 +197,13 @@ function list(value, max) {
  */
 export function normalizeProjectAnnotation(a, size, fontFamilies, imageCount) {
   if (!a || typeof a !== "object") throw new Error(INVALID_PROJECT);
+  if (a.type !== "text" && (a.textAlign !== undefined || a.lineSpacing !== undefined))
+    throw new Error(INVALID_PROJECT);
   const span = Math.max(size.width, size.height);
   const x = value => number(value, -span, span * 2);
   const length = value => number(value, 0, span * 2);
   const positive = value => number(value, 0.01, span * 2);
-  const stroke = value => number(value, 0.1, 50);
+  const stroke = value => number(value, STROKE_WIDTH_LIMITS.min, STROKE_WIDTH_LIMITS.max);
   switch (a.type) {
     case "redact":
       return { type: "redact", x: x(a.x), y: x(a.y), w: positive(a.w), h: positive(a.h),
@@ -206,17 +213,30 @@ export function normalizeProjectAnnotation(a, size, fontFamilies, imageCount) {
       return { type: a.type, x: x(a.x), y: x(a.y), w: length(a.w), h: length(a.h), color: color(a.color),
         strokeWidth: stroke(a.strokeWidth), fill: color(a.fill), fillNone: flag(a.fillNone) };
     case "line":
-    case "arrow":
-      return { type: a.type, x1: x(a.x1), y1: x(a.y1), x2: x(a.x2), y2: x(a.y2), color: color(a.color),
-        strokeWidth: stroke(a.strokeWidth), outline: flag(a.outline) };
+    case "arrow": {
+      if(a.type==="arrow" && a.arrowHeadSize!==undefined &&
+          (typeof a.arrowHeadSize!=="string" || !Object.hasOwn(ARROW_HEAD_SCALES,a.arrowHeadSize)))
+        throw new Error(INVALID_PROJECT);
+      const size = a.type === "arrow" ? safeArrowHeadSize(a.arrowHeadSize) : "medium";
+      // "medium" and unspecified keep the legacy v1-v5 JSON representation.
+      return {type:a.type,x1:x(a.x1),y1:x(a.y1),x2:x(a.x2),y2:x(a.y2),color:color(a.color),
+        strokeWidth:stroke(a.strokeWidth),outline:flag(a.outline),
+        ...(size!=="medium"?{arrowHeadSize:size}:{})};
+    }
     case "text": {
       if (typeof a.text !== "string" || a.text.length > MAX_TEXT_LENGTH) throw new Error(INVALID_PROJECT);
       if (!fontFamilies.includes(a.fontFamily)) throw new Error(INVALID_PROJECT);
       if (a.rotation !== undefined && ![0, 90, 180, 270].includes(a.rotation)) throw new Error(INVALID_PROJECT);
+      const textAlign = a.textAlign === undefined ? DEFAULT_TEXT_ALIGN : a.textAlign;
+      const lineSpacing = a.lineSpacing === undefined ? DEFAULT_LINE_SPACING : a.lineSpacing;
+      if (!TEXT_ALIGNMENTS.includes(textAlign) || !isLineSpacing(lineSpacing)) throw new Error(INVALID_PROJECT);
       return { type: "text", x: x(a.x), y: x(a.y), w: length(a.w), h: length(a.h), text: a.text,
-        fontSize: number(a.fontSize, 1, 200), fontFamily: a.fontFamily, color: color(a.color), bold: flag(a.bold),
+        fontSize: number(a.fontSize, FONT_SIZE_LIMITS.min, FONT_SIZE_LIMITS.max),
+        fontFamily: a.fontFamily, color: color(a.color), bold: flag(a.bold),
         outline: flag(a.outline), bgColor: color(a.bgColor), bgTransparent: flag(a.bgTransparent),
-        ...(a.rotation ? { rotation: a.rotation } : {}) };
+        ...(a.rotation ? { rotation: a.rotation } : {}),
+        ...(textAlign !== DEFAULT_TEXT_ALIGN ? { textAlign } : {}),
+        ...(lineSpacing !== DEFAULT_LINE_SPACING ? { lineSpacing } : {}) };
     }
     case "highlight": {
       const rects = list(a.rects, MAX_PROJECT_HIGHLIGHT_RECTS);
@@ -359,9 +379,15 @@ export function serializeProject({ name, pages, sizes, images, fontFamilies, boo
   });
   const projectBookmarks = normalizeProjectBookmarks(
     bookmarksToProject(bookmarks, new Map(pages.map((page, index) => [page.id, index]))), pages.length);
-  // Older readers must reject bookmarks (v5), white masks (v4), masks (v3) and rotated text (v2),
-  // rather than silently changing the saved edit. Keep older formats when possible.
-  const version = projectBookmarks.length ? BOOKMARK_PROJECT_VERSION : projectPages.some(page => page.annotations.some(a => a.type === "redact" && a.redactColor === "#ffffff"))
+  // Nondefault sizes require v7; v1-v5 retain the unsized legacy 1x head.
+  // v6's old size names are migrated only when reading older work files.
+  const hasCustomArrowHeads = projectPages.some(page =>
+    page.annotations.some(a => a.type === "arrow" && a.arrowHeadSize !== undefined));
+  const hasCustomTextLayout = projectPages.some(page =>
+    page.annotations.some(a => a.textAlign !== undefined || a.lineSpacing !== undefined));
+  const version = hasCustomTextLayout ? TEXT_LAYOUT_PROJECT_VERSION
+    : hasCustomArrowHeads ? ARROW_HEAD_PROJECT_VERSION
+    : projectBookmarks.length ? BOOKMARK_PROJECT_VERSION : projectPages.some(page => page.annotations.some(a => a.type === "redact" && a.redactColor === "#ffffff"))
     ? WHITE_REDACTION_PROJECT_VERSION : projectPages.some(page => page.annotations.some(a => a.type === "redact"))
     ? REDACTION_PROJECT_VERSION : projectPages.some(page => page.annotations.some(a => a.type === "text" && a.rotation))
     ? ROTATED_TEXT_PROJECT_VERSION : PROJECT_VERSION;
@@ -393,7 +419,9 @@ export function readProjectManifest(bytes, entries) {
     throw new Error(INVALID_PROJECT);
   }
   if (data?.format !== PROJECT_FORMAT) throw new Error(INVALID_ZIP);
-  if (![PROJECT_VERSION, ROTATED_TEXT_PROJECT_VERSION, REDACTION_PROJECT_VERSION, WHITE_REDACTION_PROJECT_VERSION, BOOKMARK_PROJECT_VERSION].includes(data.version))
+  if (![PROJECT_VERSION, ROTATED_TEXT_PROJECT_VERSION, REDACTION_PROJECT_VERSION, WHITE_REDACTION_PROJECT_VERSION,
+    BOOKMARK_PROJECT_VERSION, PREVIOUS_ARROW_HEAD_PROJECT_VERSION, ARROW_HEAD_PROJECT_VERSION,
+    TEXT_LAYOUT_PROJECT_VERSION].includes(data.version))
     throw new Error("このバージョンでは開けない作業ファイルです。PDFかんたん編集を最新版にしてください。");
   if (typeof data.name !== "string" || !data.name || Array.from(data.name).length > 255) throw new Error(INVALID_PROJECT);
   const pages = list(data.pages, MAX_PROJECT_PAGES), images = list(data.images, MAX_PROJECT_ANNOTATIONS);
@@ -404,7 +432,8 @@ export function readProjectManifest(bytes, entries) {
     if (!match || Number(match[1]) !== index + 1 || !entries.has(file)) throw new Error(INVALID_PROJECT);
   });
   if (entries.size !== images.length + 2) throw new Error(INVALID_PROJECT);
-  return { name: data.name, pages, images: images.map(file => ({ file, mime: file.endsWith(".jpg") ? "image/jpeg" : "image/png" })),
+  return { name: data.name, pages, version: data.version,
+    images: images.map(file => ({ file, mime: file.endsWith(".jpg") ? "image/jpeg" : "image/png" })),
     bookmarks: normalizeProjectBookmarks(data.bookmarks, pages.length) };
 }
 
@@ -415,7 +444,27 @@ export function normalizeProjectPages(manifest, sizes, fontFamilies) {
     try {
       if (!page || typeof page !== "object") throw new Error(INVALID_PROJECT);
       const annotations = list(page.annotations, MAX_PROJECT_ANNOTATIONS)
-        .map(a => normalizeProjectAnnotation(a, sizes[index], fontFamilies, manifest.images.length));
+        .map(a => {
+          if (manifest.version < TEXT_LAYOUT_PROJECT_VERSION && (a?.textAlign !== undefined || a?.lineSpacing !== undefined))
+            throw new Error(INVALID_PROJECT);
+          if (a?.type !== "arrow")
+            return normalizeProjectAnnotation(a, sizes[index], fontFamilies, manifest.images.length);
+          const value = a.arrowHeadSize;
+          if (manifest.version < PREVIOUS_ARROW_HEAD_PROJECT_VERSION) {
+            // Only missing/"large" (the old 1x head) existed in v1-v5.
+            if (value !== undefined && value !== "large") throw new Error(INVALID_PROJECT);
+            return normalizeProjectAnnotation({...a, arrowHeadSize:"medium"}, sizes[index], fontFamilies, manifest.images.length);
+          }
+          if (manifest.version === PREVIOUS_ARROW_HEAD_PROJECT_VERSION) {
+            // The previous v6 names meant 0.5x, 0.75x, and 1x.
+            if (value !== undefined && (typeof value !== "string" || !["small","medium","large"].includes(value)))
+              throw new Error(INVALID_PROJECT);
+            const migrated = value === "small" ? "legacy-small"
+              : value === "medium" ? "small" : "medium";
+            return normalizeProjectAnnotation({...a, arrowHeadSize:migrated}, sizes[index], fontFamilies, manifest.images.length);
+          }
+          return normalizeProjectAnnotation(a, sizes[index], fontFamilies, manifest.images.length);
+        });
       return { annotations, pageNumber: normalizeProjectPageNumber(page.pageNumber),
         watermark: normalizeProjectWatermark(page.watermark) };
     } catch (error) {

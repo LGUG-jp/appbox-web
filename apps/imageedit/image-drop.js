@@ -8,12 +8,30 @@
     return !!transfer && (Array.from(transfer.types||[]).includes("Files") ||
       Array.from(transfer.items||[]).some(item=>item.kind==="file") || !!transfer.files?.length);
   }
-  function initialize({doc,win,area,getState,checkFile,prepare,onAdd,onOpen,notify,onOpenDialog,onClose}){
+  function initialize({doc,win,area,isSupportedImage,getState,checkFile,prepare,onAdd,onOpen,notify,onOpenDialog,onClose}){
     const $=id=>doc.getElementById(id),dialog=$("imageDropDialog"),name=$("imageDropName");
-    const add=$("imageDropAdd"),open=$("imageDropOpen"),cancel=$("imageDropCancel");
-    if(!area||!dialog||!name||!add||!open||!cancel)return null;
+    const add=$("imageDropAdd"),open=$("imageDropOpen"),cancel=$("imageDropCancel"),replace=$("imageDropReplace");
+    if(!area||!dialog||!name||!add||!open||!cancel||!replace)return null;
     let pending=null,depth=0;
-    function clearDrag(){depth=0;area.classList.remove("has-file-drag");}
+    function clearDrag(){
+      depth=0;
+      area.classList.remove("has-file-drag");
+      replace.hidden=true;
+      replace.classList.remove("is-drag-over");
+    }
+    function showDrag(event){
+      const transfer=event.dataTransfer;
+      const files=transfer.files?.length ? Array.from(transfer.files) :
+        Array.from(transfer.items||[]).filter(item=>item.kind==="file");
+      // ドラッグ中は形式や枚数が取得できない場合がある。実ファイルはドロップ時に検査する。
+      const [file]=files;
+      const singleImage=files.length<=1 && (
+        !file?.type || file.type==="application/octet-stream" || isSupportedImage(file)
+      );
+      area.classList.add("has-file-drag");
+      replace.hidden=!singleImage;
+      replace.classList.toggle("is-drag-over",singleImage&&replace.contains(event.target));
+    }
     function available(){const state=getState();return state.loaded&&!state.blocked&&!pending;}
     function focusable(element){
       return element?.focus && element.isConnected!==false && !["BODY","HTML"].includes(element.tagName) &&
@@ -51,13 +69,13 @@
     for(const type of ["dragover","drop"])doc.addEventListener(type,event=>{
       if(!hasFiles(event.dataTransfer))return;
       event.preventDefault();
-      if(type==="drop")clearDrag();
+      if(!area.contains(event.target))clearDrag();
     },true);
     area.addEventListener("dragenter",event=>{
       if(!hasFiles(event.dataTransfer))return;
       if(!getState().loaded)return;
       event.preventDefault();
-      if(available()){depth++;area.classList.add("has-file-drag");}
+      if(available()){depth++;showDrag(event);}
     });
     area.addEventListener("dragover",event=>{
       if(!hasFiles(event.dataTransfer))return;
@@ -65,11 +83,12 @@
       event.preventDefault();
       const allowed=available();
       event.dataTransfer.dropEffect=allowed?"copy":"none";
-      if(allowed)area.classList.add("has-file-drag");else clearDrag();
+      if(allowed)showDrag(event);else clearDrag();
     });
     area.addEventListener("dragleave",()=>{if(--depth<=0)clearDrag();});
     area.addEventListener("drop",async event=>{
       if(!hasFiles(event.dataTransfer))return;
+      const replaceImage=!replace.hidden&&replace.contains(event.target);
       event.preventDefault();clearDrag();
       // 読込み前は既存の開始画面、一括処理は既存のドロップ先へ渡す。
       const state=getState();if(!state.loaded)return;
@@ -82,6 +101,7 @@
       if(kind==="project"){await run(onOpen,file);return;}
       prepare();
       const ready=getState();if(!ready.loaded||ready.blocked)return;
+      if(replaceImage){await run(onOpen,file);return;}
       const inert=[$("appMain"),...doc.querySelectorAll(".appbox-header")].map(element=>[element,!!element.inert]);
       pending={file,context:ready.context,focus:doc.activeElement,inert};
       name.textContent=file.name;

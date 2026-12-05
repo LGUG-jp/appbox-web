@@ -38,16 +38,17 @@
 
   <!-- 共通アセット。app.css より前に読み込むこと。 -->
   <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=ea34c3ad">
-  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=b8863548">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=1033ae83">
   <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
   <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
 
   <link rel="stylesheet" href="../../assets/appbox-components.css?v=a8515e56">
   <link rel="stylesheet" href="../../assets/appbox-icons.css?v=450e4ca4">
+  <link rel="stylesheet" href="../../assets/appbox-color-picker.css?v=cc39e7d2">
 
   <link
     rel="stylesheet"
-    href="./app.css?v=7dccbbc4"
+    href="./app.css?v=fa628a0e"
   >
 </head>
 
@@ -63,24 +64,24 @@
       </a>
       <div id="pdfHeaderActions" class="pdf-header-actions" role="group" aria-label="PDFの操作" hidden>
         <button id="appendPdfBtn" class="tool-action" type="button" aria-label="PDFを追加" aria-describedby="appendPdfDescription" title="PDFを末尾に追加（結合）" disabled>
-          <svg class="appbox-icon appbox-icon--action appbox-icon--open" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#open"></use></svg>
+          <svg class="appbox-icon appbox-icon--action appbox-icon--open" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#open"></use></svg>
           <span>PDFを追加</span>
         </button>
         <button id="closePdfBtn" class="tool-action" type="button" aria-label="PDFを閉じる" title="PDFを閉じる" disabled>
-          <svg class="appbox-icon appbox-icon--action appbox-icon--close" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#close"></use></svg>
+          <svg class="appbox-icon appbox-icon--action appbox-icon--close" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#close"></use></svg>
           <span>閉じる</span>
         </button>
         <div class="toolbar-group history-actions" role="group" aria-label="履歴操作">
           <button id="undoBtn" class="tool-action icon-button" type="button" aria-label="元に戻す" title="元に戻す" disabled>
-            <svg class="appbox-icon appbox-icon--action appbox-icon--history" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#undo"></use></svg>
+            <svg class="appbox-icon appbox-icon--action appbox-icon--history" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#undo"></use></svg>
           </button>
           <button id="redoBtn" class="tool-action icon-button" type="button" aria-label="やり直す" title="やり直す" disabled>
-            <svg class="appbox-icon appbox-icon--action appbox-icon--history" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#redo"></use></svg>
+            <svg class="appbox-icon appbox-icon--action appbox-icon--history" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#redo"></use></svg>
           </button>
         </div>
         <div id="saveMenuGroup" class="save-menu">
           <button id="saveBtn" class="tool-action primary save-menu-trigger" type="button" aria-label="保存" aria-haspopup="menu" aria-expanded="false" aria-controls="saveMenu" title="保存（PDF・作業ファイル）" disabled>
-            <svg class="appbox-icon appbox-icon--action appbox-icon--save" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#save"></use></svg>
+            <svg class="appbox-icon appbox-icon--action appbox-icon--save" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#save"></use></svg>
             <span>保存</span>
           </button>
           <!-- 開閉はsaveMenuPopupで行い、role="menu"には項目だけを置く。理由の注記はメニューの外に置き、aria-describedbyで項目へ関連付ける。 -->
@@ -241,34 +242,34 @@
         <div class="toolbar-controls">
           <div class="toolbar-group edit-only page-navigation" role="group" aria-label="ページ一覧">
             <button id="backToPagesBtn" class="tool-action back-to-pages" type="button" aria-label="ページ一覧へ戻る" title="ページ一覧へ戻る">
-              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#back"></use></svg>
+              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#back"></use></svg>
               <span>一覧へ戻る</span>
             </button>
             <button id="togglePagesBtn" class="tool-action icon-button" type="button" aria-label="ページ一覧を閉じる" title="ページ一覧を閉じる" aria-expanded="true" aria-controls="pagesPanel" disabled>
-              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#sidebar"></use></svg>
+              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#sidebar"></use></svg>
             </button>
           </div>
           <div class="toolbar-group selection-actions overview-only" role="group" aria-label="選択ページの操作">
             <span id="selectionCount" class="selection-count" role="status">0ページ選択</span>
             <div class="page-actions">
               <button id="rotateLeftBtn" class="tool-action icon-button" type="button" aria-label="選択ページを左へ90度回転" title="選択ページを左へ90度回転" disabled>
-                <svg class="appbox-icon appbox-icon--action appbox-icon--rotation" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#rotate-left"></use></svg>
+                <svg class="appbox-icon appbox-icon--action appbox-icon--rotation" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#rotate-left"></use></svg>
               </button>
               <button id="rotateRightBtn" class="tool-action icon-button" type="button" aria-label="選択ページを右へ90度回転" title="選択ページを右へ90度回転" disabled>
-                <svg class="appbox-icon appbox-icon--action appbox-icon--rotation" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#rotate-right"></use></svg>
+                <svg class="appbox-icon appbox-icon--action appbox-icon--rotation" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#rotate-right"></use></svg>
               </button>
               <button id="movePageUpBtn" class="tool-action icon-button" type="button" aria-label="選択ページを前へ移動" title="選択ページを前へ移動" disabled>
-                <svg class="appbox-icon appbox-icon--action appbox-icon--move" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#page-before"></use></svg>
+                <svg class="appbox-icon appbox-icon--action appbox-icon--move" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#page-before"></use></svg>
               </button>
               <button id="movePageDownBtn" class="tool-action icon-button" type="button" aria-label="選択ページを後ろへ移動" title="選択ページを後ろへ移動" disabled>
-                <svg class="appbox-icon appbox-icon--action appbox-icon--move" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#page-after"></use></svg>
+                <svg class="appbox-icon appbox-icon--action appbox-icon--move" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#page-after"></use></svg>
               </button>
               <button id="deletePageBtn" class="tool-action icon-button" type="button" aria-label="選択ページを削除" title="選択ページを削除" disabled>
-                <svg class="appbox-icon appbox-icon--action appbox-icon--delete" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#delete"></use></svg>
+                <svg class="appbox-icon appbox-icon--action appbox-icon--delete" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#delete"></use></svg>
               </button>
             </div>
             <button id="extractBtn" class="tool-action extract-action" type="button" aria-label="選択を保存" aria-describedby="extractPdfDescription" title="選択ページのみをPDFに保存" disabled>
-              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#download"></use></svg>
+              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#download"></use></svg>
               <span>選択を保存</span>
             </button>
           </div>
@@ -285,46 +286,46 @@
           </div>
           <div id="annotationToolsMenu" class="toolbar-group tools edit-only" role="group" aria-label="選択・図形の追加・重ね順">
             <button class="mode-btn icon-button" data-tool="select" type="button" aria-label="選択" title="選択" aria-pressed="false">
-              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#select"></use></svg>
+              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#select"></use></svg>
             </button>
             <button class="mode-btn icon-button" data-tool="text" type="button" aria-label="テキスト" title="テキスト" aria-pressed="false">
-              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#text"></use></svg>
+              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#text"></use></svg>
             </button>
             <button class="mode-btn icon-button" data-tool="rect" type="button" aria-label="四角" title="四角" aria-pressed="false">
-              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#rectangle"></use></svg>
+              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#rectangle"></use></svg>
             </button>
             <button class="mode-btn" data-tool="redact" type="button" aria-label="墨消し" title="黒・白の墨消し範囲を指定" aria-pressed="false">墨消し</button>
             <button class="mode-btn icon-button" data-tool="ellipse" type="button" aria-label="丸" title="丸" aria-pressed="false">
-              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#ellipse"></use></svg>
+              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#ellipse"></use></svg>
             </button>
             <button class="mode-btn icon-button" data-tool="arrow" type="button" aria-label="矢印" title="矢印" aria-pressed="false">
-              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#arrow"></use></svg>
+              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#arrow"></use></svg>
             </button>
             <button class="mode-btn icon-button" data-tool="line" type="button" aria-label="線" title="線" aria-pressed="false">
-              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#line"></use></svg>
+              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#line"></use></svg>
             </button>
             <button id="insertImageBtn" class="icon-button" type="button" aria-label="画像を挿入" title="画像を挿入" disabled>
-              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#image"></use></svg>
+              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#image"></use></svg>
             </button>
             <input id="imageInput" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
             <button id="stampBtn" class="icon-button" type="button" aria-label="スタンプ" title="スタンプ" aria-haspopup="dialog" aria-controls="stampDialog" disabled>
-              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#stamp"></use></svg>
+              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#stamp"></use></svg>
             </button>
             <button class="mode-btn icon-button" data-tool="ink" type="button" aria-label="手書き" title="手書き" aria-pressed="false">
-              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#pen"></use></svg>
+              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#pen"></use></svg>
             </button>
             <button class="mode-btn icon-button" data-tool="ink-eraser" type="button" aria-label="手書き消しゴム" title="手書き消しゴム" aria-pressed="false">
-              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#eraser"></use></svg>
+              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#eraser"></use></svg>
             </button>
             <button class="mode-btn icon-button" data-tool="highlight" type="button" aria-label="マーカー" title="マーカー" aria-pressed="false">
-              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#highlight"></use></svg>
+              <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#highlight"></use></svg>
             </button>
             <div id="figureOrderControls" class="figure-order-controls" role="group" aria-label="図形の重ね順">
               <button id="bringFiguresFrontBtn" class="tool-action icon-button" type="button" aria-label="最前面に移動" title="最前面に移動" disabled>
-                <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#bring-front"></use></svg>
+                <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#bring-front"></use></svg>
               </button>
               <button id="sendFiguresBackBtn" class="tool-action icon-button" type="button" aria-label="最背面に移動" title="最背面に移動" disabled>
-                <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#send-back"></use></svg>
+                <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#send-back"></use></svg>
               </button>
             </div>
           </div>
@@ -374,7 +375,7 @@
           ></div>
         </aside>
         <div class="workspace edit-only">
-          <div id="viewerArea" class="viewer-area">
+          <div id="viewerArea" class="viewer-area" role="region" tabindex="0" aria-label="PDFの紙面表示領域。Spaceキーを押しながらドラッグすると表示を移動できます">
             <div id="pageHost" class="page-host">
               <canvas id="pdfCanvas" aria-label="選択中のPDFページ"></canvas>
               <div
@@ -383,6 +384,7 @@
                 aria-label="マーカーで選択するPDFの文字"
               ></div>
               <div id="annotationLayer" class="annotation-layer" aria-label="追加した図形"></div>
+              <div id="textBoxSelectionLayer" class="text-box-selection-layer"></div>
             </div>
           </div>
           <section
@@ -409,22 +411,33 @@
               </select>
             </label>
             <div class="property-controls">
-              <label id="colorField" class="compact-field" title="図形の色">
-                <span id="colorFieldLabel">色</span>
+              <div id="colorField" class="compact-field appbox-color-field" title="図形の色">
+                <label id="colorFieldLabel" for="colorInput">色</label>
 
                 <input id="colorInput" type="color" value="#000000" aria-label="図形の色" />
-              </label>
+              </div>
 
-              <label id="strokeField" class="compact-field" title="線の太さ">
-                <span>線</span>
+              <div id="strokeField" class="compact-field hidden">
+                <label for="strokeInput">線幅（pt）</label>
+                <div class="format-number-controls">
+                  <input id="strokeWidthRange" type="range" min="0.1" max="50" step="0.1"
+                    value="2" aria-label="線幅（スライダー）" />
+                  <input id="strokeInput" type="number" min="0.1" max="50" step="any" inputmode="decimal"
+                    value="2" aria-label="線幅（pt）" />
+                </div>
+              </div>
 
-                <select id="strokeInput" aria-label="線の太さ">
-                  <option value="1">細</option>
-                  <option value="2" selected>標準</option>
-                  <option value="4">太</option>
-                  <option value="6">極太</option>
-                </select>
-              </label>
+              <fieldset id="arrowSizeField" class="arrow-size-field" hidden>
+                <legend>矢印のサイズ</legend>
+                <div class="arrow-size-options">
+                  <label><input id="arrowSizeSmall" type="radio" name="pdfArrowHeadSize" value="small">小</label>
+                  <label><input id="arrowSizeMedium" type="radio" name="pdfArrowHeadSize" value="medium" checked>中</label>
+                  <label><input id="arrowSizeLarge" type="radio" name="pdfArrowHeadSize" value="large">大</label>
+                </div>
+                <p id="legacyArrowSizeNote" class="arrow-size-legacy-note" hidden>
+                  旧サイズ（従来比50％）です。小・中・大から選ぶと変更できます。
+                </p>
+              </fieldset>
 
               <label id="inkStabilizationField" class="compact-field" hidden title="新しく描く線の手ぶれを抑えます。強いほど線の追従が遅くなり、角が丸くなります。">
                 <span>補正</span>
@@ -601,24 +614,15 @@
                 </div>
               </div>
 
-              <label id="fontField" class="compact-field" title="テキストの文字サイズ">
-                <span>サイズ</span>
-
-                <select id="fontSizeInput" aria-label="テキストの文字サイズ">
-                  <option value="8">8</option>
-                  <option value="9">9</option>
-                  <option value="10">10</option>
-                  <option value="10.5">10.5</option>
-                  <option value="12">12</option>
-                  <option value="14" selected>14</option>
-                  <option value="16">16</option>
-                  <option value="18">18</option>
-                  <option value="20">20</option>
-                  <option value="24">24</option>
-                  <option value="32">32</option>
-                  <option value="48">48</option>
-                </select>
-              </label>
+              <div id="fontField" class="compact-field hidden">
+                <label for="fontSizeInput">サイズ（pt）</label>
+                <div class="format-number-controls" role="group" aria-label="テキストの文字サイズ">
+                  <button id="decreaseFontSizeBtn" class="font-size-step" type="button" aria-label="文字を小さく" disabled>−</button>
+                  <input id="fontSizeInput" type="number" min="1" max="200" step="any" inputmode="decimal"
+                    value="14" aria-label="文字サイズ（pt）" />
+                  <button id="increaseFontSizeBtn" class="font-size-step" type="button" aria-label="文字を大きく" disabled>＋</button>
+                </div>
+              </div>
 
               <button
                 id="boldInput"
@@ -631,8 +635,27 @@
                 <strong>B</strong>
               </button>
 
-              <label id="bgColorField" class="compact-field" title="テキストの背景色">
-                <span>背景</span>
+              <label id="textAlignField" class="compact-field hidden">
+                <span>揃え</span>
+                <select id="textAlignInput" aria-label="テキストの文字揃え">
+                  <option value="left">左</option>
+                  <option value="center">中央</option>
+                  <option value="right">右</option>
+                </select>
+              </label>
+
+              <div id="textLineSpacingField" class="compact-field hidden">
+                <label for="textLineSpacingInput">行間（倍）</label>
+                <div class="format-number-controls">
+                  <input id="textLineSpacingRange" type="range" min="1" max="3" step="0.01"
+                    value="1.32" aria-label="テキストの行間（スライダー）" />
+                  <input id="textLineSpacingInput" type="number" min="1" max="3" step="0.01"
+                    value="1.32" aria-label="テキストの行間（倍）" />
+                </div>
+              </div>
+
+              <div id="bgColorField" class="compact-field appbox-color-field color-with-transparency" title="テキストの背景色">
+                <label for="textBgColorInput">背景</label>
 
                 <input
                   id="textBgColorInput"
@@ -640,9 +663,9 @@
                   value="#ffffff"
                   aria-label="テキストの背景色"
                 />
-              </label>
+              </div>
 
-              <label id="bgTransparentField" class="compact-check" title="テキストの背景を透明にする">
+              <label id="bgTransparentField" class="compact-check transparency-check" title="テキストの背景を透明にする">
                 <input id="textBgTransparentInput" type="checkbox" />
 
                 <span>透明</span>
@@ -652,11 +675,11 @@
                 <input id="outlineInput" type="checkbox" checked />
                 <span>白縁取り</span>
               </label>
-              <label id="fillField" class="compact-field">
-                <span>塗り</span>
+              <div id="fillField" class="compact-field appbox-color-field color-with-transparency">
+                <label for="fillInput">塗り</label>
                 <input id="fillInput" type="color" value="#fdecef" aria-label="図形の塗りつぶし色" />
-              </label>
-              <label id="fillNoneField" class="compact-check">
+              </div>
+              <label id="fillNoneField" class="compact-check transparency-check">
                 <input id="fillNoneInput" type="checkbox" checked />
                 <span>塗りなし</span>
               </label>
@@ -727,11 +750,11 @@
             </div>
             <div class="page-stepper" role="group" aria-label="ページ移動">
               <button id="prevPageBtn" class="tool-action icon-button" type="button" aria-label="前のページ" title="前のページ" disabled>
-                <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#chevron-left"></use></svg>
+                <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#chevron-left"></use></svg>
               </button>
               <span id="pageIndicator" aria-live="polite">0 / 0ページ</span>
               <button id="nextPageBtn" class="tool-action icon-button" type="button" aria-label="次のページ" title="次のページ" disabled>
-                <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=b70f4b9c#chevron-right"></use></svg>
+                <svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#chevron-right"></use></svg>
               </button>
             </div>
           </div>
@@ -747,7 +770,7 @@
       </div>
     </section>
     <footer class="appbox-footer pdfeditor-footer">
-      共創アプリBOX / PDFかんたん編集 Version 1.16.0
+      共創アプリBOX / PDFかんたん編集 Version 1.23.2
     </footer>
     </div>
   </main>
@@ -970,10 +993,11 @@
 
   <!-- 共通の折りたたみ処理。app.jsとは独立して動きます。 -->
   <script src="../../assets/appbox-collapse.js?v=f0c53091"></script>
+  <script src="../../assets/appbox-color-picker.js?v=f65d6c07"></script>
 
   <script
     type="module"
-    src="./app.js?v=e79d3704"
+    src="./app.js?v=bb3a5b6c"
   ></script>
 </body>
 </html>

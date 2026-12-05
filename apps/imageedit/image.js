@@ -1,11 +1,12 @@
 (() => {
   "use strict";
 
-  const MAX_DIMENSION = 8192;
-  const MAX_PIXELS = 36000000;
+  const {MAX_DIMENSION,MAX_PIXELS} = window.AppBoxImageInput;
   const MAX_FILE_BYTES = 25 * 1024 * 1024;
   const MAX_BATCH_FILES = 30;
   const MAX_BATCH_BYTES = 150 * 1024 * 1024;
+  const MAX_BATCH_TARGET_KB = 1048576;
+  const BATCH_ZIP_NAME = "images-batch.zip";
   const SUPPORTED_TYPES = ["image/jpeg","image/png","image/webp"];
   const RECT_TYPES = ["blackoutRect","mosaicRect","rect","ellipse"];
   const BRUSH_TYPES = ["blackoutBrush","mosaicBrush"];
@@ -69,8 +70,8 @@
     adding:false,
     cancelRequested:false,
     addVersion:0,
-    lastZip:null,
-    lastZipName:"images-batch.zip"
+    appliedPreset:null,
+    lastZip:null
   };
 
   const presets = {
@@ -180,7 +181,7 @@
       throw new Error(`画像の縦横は${MAX_DIMENSION}px以下にしてください。`);
     }
     if(width * height > MAX_PIXELS){
-      throw new Error("画像の総画素数が3,600万画素を超えています。");
+      throw new Error("画像の総画素数が6,000万画素を超えています。");
     }
   }
 
@@ -218,15 +219,21 @@
     });
   }
 
-  async function decodeImage(file){
-    // Reject invalid or huge dimensions before createImageBitmap / Image.src.
-    const header = await window.AppBoxSafeImage.readDimensions(file);
-    validateDimensions(header.width,header.height);
+  async function decodeImage(file,plan){
+    // Normal inputs carry a checked decode plan; project assets retain their own guard.
+    const header = plan ? null : await window.AppBoxSafeImage.readDimensions(file);
+    if(header) validateDimensions(header.width,header.height);
     function verify(image){
       const width = image.width || image.naturalWidth;
       const height = image.height || image.naturalHeight;
-      validateDimensions(width,height);
-      window.AppBoxSafeImage.assertDimensions(header,width,height);
+      if(plan){
+        if(width !== plan.sourceWidth || height !== plan.sourceHeight){
+          throw new Error("画像ヘッダーと実際の画像サイズが一致しません。");
+        }
+      }else{
+        validateDimensions(width,height);
+        window.AppBoxSafeImage.assertDimensions(header,width,height);
+      }
       return image;
     }
     if("createImageBitmap" in window){
@@ -234,11 +241,7 @@
       try{
         bitmap = await createImageBitmap(file,{imageOrientation:"from-image"});
       }catch(error){
-        try{
-          bitmap = await createImageBitmap(file);
-        }catch(secondError){
-          throw new Error("画像を読み込めませんでした。");
-        }
+        throw new Error("画像を読み込めませんでした。");
       }
       try{
         return verify(bitmap);
@@ -260,6 +263,61 @@
       };
       image.src = url;
     });
+  }
+
+  function drawInputCanvas(image,plan){
+    const width = plan?.width ?? (image.width || image.naturalWidth);
+    const height = plan?.height ?? (image.height || image.naturalHeight);
+    const canvas = createCanvas(width,height);
+    try{
+      const context = canvas.getContext("2d");
+      if(plan?.reduced){
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = "high";
+      }
+      context.drawImage(image,0,0,width,height);
+      return canvas;
+    }catch(error){
+      canvas.width = canvas.height = 0;
+      throw error;
+    }
+  }
+
+  function chooseImageImport(title,details,{batch=false}={}){
+    const dialog = $("imageImportDialog");
+    $("imageImportTitle").textContent = title;
+    $("imageImportDetails").textContent = details;
+    $("imageImportReduce").textContent = batch ? "縮小して追加" : "縮小して読み込む";
+    $("imageImportExclude").hidden = !batch;
+    $("imageImportExclude").classList.toggle("hidden",!batch);
+    dialog.returnValue = "";
+    return new Promise(resolve => {
+      dialog.showModal();
+      dialog.addEventListener("close",() => resolve(dialog.returnValue),{once:true});
+    });
+  }
+
+  function formatImageDimensions(width,height,size){
+    const pixels = width*height;
+    const pixelText = pixels >= 10000
+      ? `約${Math.round(pixels/10000).toLocaleString("ja")}万画素`
+      : `${pixels.toLocaleString("ja")}画素`;
+    const meta = size === undefined ? pixelText : `${pixelText} / ${bytes(size)}`;
+    return `${width.toLocaleString("ja")} × ${height.toLocaleString("ja")} px（${meta}）`;
+  }
+
+  async function confirmImageReduction(file,plan){
+    const reason = plan.edge && plan.area
+      ? "縦横（8,192 px）と総画素数（6,000万画素）の上限を超えています。"
+      : plan.edge
+        ? "縦または横が上限（8,192 px）を超えています。"
+        : "総画素数が上限（6,000万画素）を超えています。";
+    return await chooseImageImport("画像を縮小して読み込みますか？",[
+      reason,
+      "",
+      `元画像：${formatImageDimensions(plan.sourceWidth,plan.sourceHeight,file.size)}`,
+      `縮小後：${formatImageDimensions(plan.width,plan.height)}`
+    ].join("\n")) === "reduce";
   }
 
   function sanitizeBaseName(value){
@@ -508,12 +566,18 @@ function syncCanvas(){
     return !!state.sourceFile && !!state.originalCanvas && !$("singlePanel").hidden;
   }
 
+  function setSingleWorkspaceReady(ready){
+    $("singleEmpty").classList.toggle("hidden",ready);
+    const workspace = $("singleWorkspace");
+    workspace.classList.remove("hidden");
+    workspace.querySelectorAll(".left-panel, .editor-options, .right-panel")
+      .forEach(element => {element.inert = !ready;});
+  }
+
   function syncEditorChrome(){
     const active = editorChromeActive();
     const changed = document.body.classList.contains("image-editor-active") !== active;
     document.body.classList.toggle("image-editor-active",active);
-    const intro = $("imageIntro");
-    if(intro) intro.hidden = active;
     const actions = $("imageHeaderActions");
     if(actions){actions.hidden = !active;actions.inert = !active;}
     syncModeControls();
@@ -521,15 +585,28 @@ function syncCanvas(){
   }
 
   function syncModeControls(){
-    if(state.singleBusy || !editorChromeActive()){resetViewPan();hideBrushPreview();hideSelectionCursor();}
-    const loaded = editorChromeActive() || (!$("batchPanel").hidden && batchState.items.length > 0);
+    const singleActive = editorChromeActive();
+    const batchActive = !$("batchPanel").hidden && batchState.items.length > 0;
+    if(state.singleBusy || !singleActive){resetViewPan();hideBrushPreview();hideSelectionCursor();}
+    const loaded = singleActive || batchActive;
+    const intro = $("imageIntro");
+    if(intro) intro.hidden = loaded;
+    document.body.classList.toggle("image-batch-active",batchActive);
+    const batchActions = $("batchHeaderActions");
+    batchActions.hidden = !batchActive;
+    batchActions.inert = !batchActive;
+
     const tabs = $("processingModeTabs");
     const tabFocused = tabs.contains(document.activeElement);
     tabs.hidden = loaded && !modeChoicesOpen;
     tabs.inert = tabs.hidden;
     const change = $("changeProcessingMode");
     change.hidden = !loaded;
-    change.disabled = state.singleBusy || batchState.processing || batchState.adding;
+    const busy = state.singleBusy || batchState.processing || batchState.adding;
+    change.disabled = busy;
+    $("singleTab").disabled = busy;
+    $("batchTab").disabled = busy;
+    $("clearSingle").disabled = state.singleBusy;
     change.setAttribute("aria-expanded",String(!tabs.hidden));
     if(tabs.hidden && tabFocused){
       if(!$("singlePanel").hidden) editCanvas.focus({preventScroll:true});
@@ -1187,11 +1264,14 @@ function renderLayers(){
       layer.y = startLayer.y;
       const pad = startLayer.bgTransparent === false ? 8
         : startLayer.outline ? annotationStyle.TEXT_OUTLINE_WIDTH : 0;
-      const vertical = Math.abs(startLayer.rotation || 0)%180 === 90;
+      const vertical = annotationStyle.isVerticalWriting(startLayer) !== (Math.abs(startLayer.rotation || 0)%180 === 90);
       layer.textWidth = Math.max(2,(vertical ? newHeight : newWidth)-pad);
-      const nextBounds = textBounds(layer);
-      layer.x += startBounds.x-nextBounds.x;
-      layer.y += startBounds.y-nextBounds.y;
+      // Vertical columns grow left from a fixed first column, including after rotation/flip.
+      if(!annotationStyle.isVerticalWriting(startLayer)){
+        const nextBounds = textBounds(layer);
+        layer.x += startBounds.x-nextBounds.x;
+        layer.y += startBounds.y-nextBounds.y;
+      }
     }else if(drawing.isLine(layer)){
       layer.x1 = startBounds.x+(startLayer.x1-startBounds.x)*sx;
       layer.y1 = startBounds.y+(startLayer.y1-startBounds.y)*sy;
@@ -2430,7 +2510,8 @@ function renderLayers(){
       bold:$("boldText")?.checked ?? true,
       textWidth:300,
       ...(["text","select"].includes(state.tool)
-        ? {textAlign:annotationStyle.safeTextAlign($("textAlign").value),
+        ? {writingMode:annotationStyle.safeWritingMode($("writingMode")?.value),
+          textAlign:annotationStyle.safeTextAlign($("textAlign").value),
           lineSpacing:readNumber("lineSpacing",1,3,annotationStyle.DEFAULT_LINE_SPACING)} : {}),
       bgColor:$("textBgColor")?.value || "#ffffff",
       bgTransparent:$("textBgTransparent")?.checked ?? true,
@@ -2521,6 +2602,7 @@ function renderLayers(){
       textEditorHostRule = sheet.cssRules[hostIndex];
     }
     const box = annotationStyle.editingTextBox(editContext,layer);
+    const vertical = annotationStyle.isVerticalWriting(layer);
     const scale = 1/displayScale();
     const style = textEditorRule.style;
     const hostStyle = textEditorHostRule.style;
@@ -2529,11 +2611,15 @@ function renderLayers(){
     hostStyle.transform = `matrix(${a},${b},${c},${d},0,0)`;
     hostStyle.left = `${box.left*scale}px`;
     hostStyle.top = `${box.top*scale}px`;
-    hostStyle.width = `${(box.width+2)*scale}px`;
-    hostStyle.height = `${box.height*scale}px`;
+    hostStyle.width = `${(box.width+(vertical ? 0 : 2))*scale}px`;
+    hostStyle.height = `${(box.height+(vertical ? 2 : 0))*scale}px`;
     style.width = `${box.width}px`;
     style.height = `${box.height}px`;
     style.font = annotationStyle.fontFor(layer);
+    style.writingMode = vertical ? "vertical-rl" : "horizontal-tb";
+    style.textOrientation = "mixed";
+    style.paddingRight = vertical ? "0px" : "2px";
+    style.paddingBottom = vertical ? "2px" : "0px";
     style.textAlign = annotationStyle.safeTextAlign(layer.textAlign);
     style.lineHeight = String(annotationStyle.safeLineSpacing(layer.lineSpacing));
     style.transform = `scale(${scale})`;
@@ -3743,7 +3829,8 @@ function renderLayers(){
         layer.x *= scaleX;
         layer.y *= scaleY;
         layer.fontSize = clamp(layer.fontSize*average,8,300);
-        if(layer.textWidth > 0) layer.textWidth *= Math.abs((layer.rotation || 0)%180 ? scaleY : scaleX);
+        const inlineVertical = annotationStyle.isVerticalWriting(layer) !== (Math.abs(layer.rotation || 0)%180 === 90);
+        if(layer.textWidth > 0) layer.textWidth *= Math.abs(inlineVertical ? scaleY : scaleX);
       }else if(drawing.isLine(layer)){
         layer.x1 *= scaleX;
         layer.y1 *= scaleY;
@@ -3993,10 +4080,51 @@ function renderLayers(){
     annotationColor:"color",fontSize:"fontSize",
     arrowHeadSize:"arrowHeadSize",
     lineWidth:"lineWidth",brushSize:"brushSize",mosaicSize:"mosaicSize",
-    fontFamily:"fontFamily",boldText:"bold",textAlign:"textAlign",lineSpacing:"lineSpacing",
+    fontFamily:"fontFamily",boldText:"bold",writingMode:"writingMode",textAlign:"textAlign",lineSpacing:"lineSpacing",
     textBgColor:"bgColor",textBgTransparent:"bgTransparent",whiteOutline:"outline",
     shapeFill:"fill",shapeFillNone:"fillNone",imageOpacity:"opacity"
   };
+
+  const writingModeRadios = [["writingModeHorizontal","horizontal"],["writingModeVertical","vertical"]];
+  function syncWritingModeLabels(vertical){
+    const leftLabel = $("textAlignLeftLabel"), centerLabel = $("textAlignCenterLabel"),
+      rightLabel = $("textAlignRightLabel"), spacingLabel = $("lineSpacingLabel"),
+      spacingRange = $("lineSpacingRange"), spacingField = $("lineSpacing");
+    if(leftLabel) leftLabel.textContent = vertical ? "上" : "左";
+    if(centerLabel) centerLabel.textContent = "中央";
+    if(rightLabel) rightLabel.textContent = vertical ? "下" : "右";
+    if(spacingLabel) spacingLabel.textContent = vertical ? "列間" : "行間";
+    if(spacingRange) spacingRange.setAttribute("aria-label",vertical ? "文字の列間（スライダー）" : "文字の行間（スライダー）");
+    if(spacingField) spacingField.setAttribute("aria-label",vertical ? "文字の列間（倍）" : "文字の行間（倍）");
+  }
+  function syncWritingModeRadios(){
+    const field = $("writingMode");
+    if(!field) return;
+    for(const [id,mode] of writingModeRadios){
+      const radio = $(id);
+      if(radio) radio.checked = field.value === mode;
+    }
+    const mixed = $("writingModeMixed");
+    const message = field.dataset.mixed === "true" ? "複数の値" : "";
+    if(mixed && mixed.textContent !== message) mixed.textContent = message;
+    syncWritingModeLabels(field.value === "vertical");
+  }
+
+  for(const [id,mode] of writingModeRadios){
+    const radio = $(id);
+    if(!radio) continue;
+    radio.addEventListener("focus",() => {if(!state.composing) finishStyleEdit();});
+    radio.addEventListener("change",() => {
+      if(!radio.checked) return;
+      if(state.singleBusy || state.drag || state.composing){updateSelectedControls();return;}
+      finishStyleEdit();
+      const field = $("writingMode");
+      field.value = mode;
+      field.dataset.mixed = "false";
+      applySelectedField({target:field,type:"change"});
+      syncWritingModeRadios();
+    });
+  }
 
   const textAlignRadios = [["textAlignLeft","left"],["textAlignCenter","center"],["textAlignRight","right"]];
   function syncTextAlignRadios(){
@@ -4218,6 +4346,7 @@ function renderLayers(){
     if(brushPointer) scheduleBrushPreview();
     syncTransparencySwitches();
     syncArrowSizeRadios();
+    syncWritingModeRadios();
     syncTextAlignRadios();
     for(const [id,unit] of Object.entries(styleRangeUnits)){
       const field = $(id), range = $(id+"Range");
@@ -4320,6 +4449,7 @@ function renderLayers(){
 
   function validStyleField(field){
     if(field.id === "arrowHeadSize") return Object.hasOwn(annotationStyle.ARROW_HEAD_SCALES,field.value);
+    if(field.id === "writingMode") return annotationStyle.WRITING_MODES.includes(field.value);
     if(field.id === "textAlign") return annotationStyle.TEXT_ALIGNS.includes(field.value);
     return !["number","range"].includes(field.type) ||
       (field.value !== "" && Number.isFinite(Number(field.value)) && (!field.checkValidity || field.checkValidity()));
@@ -4454,12 +4584,13 @@ function renderLayers(){
     resolve(allowed);
   }
 
-  function confirmSwitchWithUnsavedChanges(){
+  function confirmSwitchWithUnsavedChanges(action="別の画像・作業ファイルを開く"){
     if(!hasUnsavedChanges()) return Promise.resolve(true);
     if(switchChoiceResolve) return Promise.resolve(false);
     return new Promise(resolve => {
       switchChoiceResolve = resolve;
       switchReturnFocus = document.activeElement;
+      $("switchAction").textContent = action;
       $("switchStatus").textContent = "";
       $("switchSave").textContent = "作業ファイルをダウンロードする";
       $("switchDiscard").hidden = false;
@@ -4553,7 +4684,7 @@ function renderLayers(){
   });
 
   async function loadSingleFile(file){
-    if(!file) return;
+    if(!file || state.singleBusy || switchChoiceResolve) return;
     if(/\.abimg$/i.test(file.name || "")){
       await loadProjectFile(file);
       return;
@@ -4569,30 +4700,27 @@ function renderLayers(){
     const version = ++state.loadVersion;
     state.singleBusy = true;
     syncModeControls();
-    setSingleStatus(
-        "画像を読み込んでいます。"
-    );
 
     let image = null;
     let preparedOriginal = null;
 
     try{
-        image = await decodeImage(file);
+        const plan = await window.AppBoxImageInput.inspect(file);
+        if(version !== state.loadVersion) return;
+        if(plan?.reduced && !(await confirmImageReduction(file,plan))) return;
+        if(version !== state.loadVersion) return;
+        setSingleStatus("画像を読み込んでいます。");
+        image = await decodeImage(file,plan);
 
         if(version !== state.loadVersion){
         return;
         }
 
-        const width =
-        image.width || image.naturalWidth;
-        const height =
-        image.height || image.naturalHeight;
-
-        validateDimensions(width,height);
-
         // Finish fallible decoding/drawing before replacing the current image.
-        preparedOriginal = createCanvas(width,height);
-        preparedOriginal.getContext("2d").drawImage(image,0,0,width,height);
+        preparedOriginal = drawInputCanvas(image,plan);
+        image.close?.();
+        image = null;
+        const {width,height} = preparedOriginal;
 
         baseCanvas.width = width;
         baseCanvas.height = height;
@@ -4629,27 +4757,22 @@ function renderLayers(){
         $("singleTargetEnabled").checked = false;
         $("singleTargetKB").disabled = true;
 
-        $("singleEmpty").classList.add(
-        "hidden"
-        );
-        $("singleWorkspace").classList.remove(
-        "hidden"
-        );
-        $("singleWorkspace")
-          .querySelectorAll(".left-panel, .editor-options, .right-panel")
-          .forEach(element => {
-            element.inert = false;
-          });
+        const focusWasInDropZone = $("singleEmpty").contains(document.activeElement);
+        setSingleWorkspaceReady(true);
 
         syncEditorChrome();
         updateSingleFormatUI();
         syncCanvas();
         setTool("select");
+        if(focusWasInDropZone) editCanvas.focus({preventScroll:true});
 
         setSingleStatus(
-        "加工できます。保存時に表示中のレイヤーを画像へ焼き込みます。",
+        plan?.reduced
+          ? "縮小して読み込みました。比較・すべて戻すの基準は縮小後の画像です。"
+          : "加工できます。保存時に表示中のレイヤーを画像へ焼き込みます。",
         "ok"
         );
+        if(plan?.reduced) toast(`画像を ${width} × ${height} px に縮小して読み込みました。`);
     }catch(error){
         if(version !== state.loadVersion){
         return;
@@ -4738,8 +4861,7 @@ function renderLayers(){
         $("singleSaveName").value=sanitizeBaseName(project.manifest.name)+"-edited";
         $("singleFormat").value="image/png";$("presetSelect").value="";
         singleSavePreset=null;$("singleTargetEnabled").checked=false;$("singleTargetKB").disabled=true;
-        $("singleEmpty").classList.add("hidden");$("singleWorkspace").classList.remove("hidden");
-        panels.forEach(({element}) => {element.inert=false;});
+        setSingleWorkspaceReady(true);
         invalidateBaseCaches();syncEditorChrome();updateSingleFormatUI();syncCanvas();setTool("select");
         editCanvas.focus();
         setSingleStatus("作業を再開しました。元画像・非表示の内容も含むため、配布時は加工済み画像を保存してください。","ok");
@@ -4819,18 +4941,21 @@ function renderLayers(){
     const revision = state.baseRevision;
     state.singleBusy = true;
     syncModeControls();
-    setSingleStatus("追加する画像を読み込んでいます。");
     let image = null;
     let imageCanvas = null;
     let expandedBase = null;
     let added = false;
 
     try{
-      image = await decodeImage(file);
+      const plan = await window.AppBoxImageInput.inspect(file);
       if(version !== state.loadVersion || revision !== state.baseRevision) return;
-      const width = image.width || image.naturalWidth;
-      const height = image.height || image.naturalHeight;
-      validateDimensions(width,height);
+      if(plan?.reduced && !(await confirmImageReduction(file,plan))) return;
+      if(version !== state.loadVersion || revision !== state.baseRevision) return;
+      setSingleStatus("追加する画像を読み込んでいます。");
+      image = await decodeImage(file,plan);
+      if(version !== state.loadVersion || revision !== state.baseRevision) return;
+      const width = plan?.width ?? (image.width || image.naturalWidth);
+      const height = plan?.height ?? (image.height || image.naturalHeight);
       const canvasWidth = expandCanvas ? Math.max(baseCanvas.width,width) : baseCanvas.width;
       const canvasHeight = expandCanvas ? Math.max(baseCanvas.height,height) : baseCanvas.height;
       validateDimensions(canvasWidth,canvasHeight);
@@ -4838,8 +4963,9 @@ function renderLayers(){
       // Prepare every bitmap before changing the base or creating history.
       // The existing image stays at its original pixel origin on transparent
       // padding; existing annotations therefore need no coordinate conversion.
-      imageCanvas = createCanvas(width,height);
-      imageCanvas.getContext("2d").drawImage(image,0,0,width,height);
+      imageCanvas = drawInputCanvas(image,plan);
+      image.close?.();
+      image = null;
       if(grows){
         expandedBase = createCanvas(canvasWidth,canvasHeight);
         expandedBase.getContext("2d").drawImage(baseCanvas,0,0);
@@ -4873,6 +4999,7 @@ function renderLayers(){
       else updateSelectedControls();
       editCanvas.focus();
       setSingleStatus("画像を追加しました。選択して移動・サイズ変更・透明度の調整ができます。","ok");
+      if(plan?.reduced) toast(`画像を ${width} × ${height} px に縮小して追加しました。`);
     }catch(error){
       if(version !== state.loadVersion || revision !== state.baseRevision) return;
       setSingleStatus(error.message || "追加画像の読込みに失敗しました。","warn");
@@ -4925,48 +5052,98 @@ function renderLayers(){
     singleInput.click();
   });
 
-  $("changeSingle").addEventListener("click",() => {
-    if(state.singleBusy || state.drag || viewState.pan) return;
+  $("clearSingle").addEventListener("click",async () => {
+    if(!editorChromeActive() || state.singleBusy || state.drag || viewState.pan || viewState.spacePan ||
+      state.composing || listDrag || $("appMain").inert) return;
+    finishPendingEdits();
+    if(!(await confirmSwitchWithUnsavedChanges("画像をクリアする"))) return;
+
+    state.loadVersion++;
+    state.sourceFile = null;
+    state.originalCanvas = null;
+    state.layers = [];
+    state.crop = null;
+    state.undo = [];
+    state.redo = [];
+    state.revision = state.savedRevision = ++state.revisionCounter;
+    invalidateBaseCaches();
+    for(const canvas of [baseCanvas,$("beforePreview"),$("afterPreview")]){
+      canvas.width = canvas.height = 0;
+    }
+
+    modeChoicesOpen = false;
+    viewState.mode = "fit";
+    viewState.scale = 1;
+    canvasViewport.scrollLeft = canvasViewport.scrollTop = 0;
     singleInput.value = "";
-    singleInput.click();
+    $("imageLayerInput").value = "";
+    $("singleSaveName").value = "";
+    setSingleStatus("");
+    setSingleWorkspaceReady(false);
+    setTool(null);
+    syncCanvas();
+    $("singleEmpty").focus();
   });
 
   singleInput.addEventListener("change",() => {
     loadSingleFile(singleInput.files?.[0]);
   });
 
+  function openFilePicker(input){
+    if(input.disabled) return;
+    input.value = "";
+    input.click();
+  }
+
   function bindDropZone(zone,input,handler){
     zone.addEventListener("click",event => {
       if(event.target.closest("button")) return;
-      input.value = "";
-      input.click();
+      openFilePicker(input);
     });
 
     zone.addEventListener("keydown",event => {
       if(event.key === "Enter" || event.key === " "){
         event.preventDefault();
-        input.value = "";
-        input.click();
+        openFilePicker(input);
       }
     });
 
+    bindFileDrop(zone,input,handler);
+  }
+
+  function bindFileDrop(zone,input,handler){
+    let dragDepth = 0;
+    const clearDrag = () => {
+      dragDepth = 0;
+      zone.classList.remove("drag");
+    };
+
     ["dragenter","dragover"].forEach(type => {
       zone.addEventListener(type,event => {
+        const transfer = event.dataTransfer;
+        if(!Array.from(transfer?.types || []).includes("Files")) return;
         event.preventDefault();
-        zone.classList.add("drag");
+        if(type === "dragenter") dragDepth++;
+        else transfer.dropEffect = input.disabled ? "none" : "copy";
+        zone.classList.toggle("drag",!input.disabled);
       });
     });
 
-    ["dragleave","drop"].forEach(type => {
-      zone.addEventListener(type,event => {
-        event.preventDefault();
-        zone.classList.remove("drag");
-      });
+    zone.addEventListener("dragleave",() => {
+      if(--dragDepth <= 0) clearDrag();
     });
 
     zone.addEventListener("drop",event => {
-      return handler(event.dataTransfer.files);
+      clearDrag();
+      const files = event.dataTransfer?.files;
+      if(!files?.length) return;
+      event.preventDefault();
+      if(!input.disabled) return handler(files);
     });
+
+    document.addEventListener("drop",clearDrag,true);
+    document.addEventListener("dragend",clearDrag);
+    window.addEventListener("blur",clearDrag);
   }
 
   bindDropZone(
@@ -5220,9 +5397,13 @@ function renderLayers(){
     targetKB,
     jpegBackground="white"
   ){
-    let work = type === "image/jpeg"
-        ? flattenForJpeg(source,jpegBackground)
-        : cloneCanvas(source);
+    let work = type === "image/jpeg" ? flattenForJpeg(source,jpegBackground) : source;
+    function reduce(longEdge){
+      const previous = work;
+      work = resizeToLongEdge(previous,longEdge,false);
+      if(previous !== source && previous !== work) previous.width = previous.height = 0;
+    }
+    try{
 
     if(!targetEnabled){
         const blob = await canvasToBlob(
@@ -5263,16 +5444,7 @@ function renderLayers(){
             .9
         );
 
-        work = resizeToLongEdge(
-            work,
-            Math.max(
-            64,
-            Math.round(
-                Math.max(work.width,work.height)*factor
-            )
-            ),
-            false
-        );
+        reduce(Math.max(64,Math.round(Math.max(work.width,work.height)*factor)));
         }
 
         const blob = await canvasToBlob(work,type);
@@ -5336,16 +5508,7 @@ function renderLayers(){
         .9
         );
 
-        work = resizeToLongEdge(
-        work,
-        Math.max(
-            64,
-            Math.round(
-            Math.max(work.width,work.height)*factor
-            )
-        ),
-        false
-        );
+        reduce(Math.max(64,Math.round(Math.max(work.width,work.height)*factor)));
     }
 
     const blob = await canvasToBlob(work,type,.12);
@@ -5356,6 +5519,9 @@ function renderLayers(){
         height:work.height,
         targetMet:blob.size <= target
     };
+    }finally{
+      if(work !== source) work.width = work.height = 0;
+    }
   }
 
 
@@ -5376,6 +5542,7 @@ function renderLayers(){
     finishPendingEdits();
     const version = state.loadVersion;
     const savedRevision = state.revision;
+    let output = null;
     try{
         const type = $("singleFormat").value;
         const targetEnabled =
@@ -5400,11 +5567,13 @@ function renderLayers(){
         "加工結果を書き出しています。"
         );
 
-        const composite = compositeCanvas();
-        const dimensions = singleSaveDimensions(composite.width,composite.height);
-        const output = dimensions.width === composite.width && dimensions.height === composite.height
-          ? composite
-          : resizeCanvasExact(composite,dimensions.width,dimensions.height);
+        output = compositeCanvas();
+        const dimensions = singleSaveDimensions(output.width,output.height);
+        if(dimensions.width !== output.width || dimensions.height !== output.height){
+          const composite = output;
+          output = resizeCanvasExact(composite,dimensions.width,dimensions.height);
+          composite.width = composite.height = 0;
+        }
         const fileName =
         `${sanitizeBaseName(
             $("singleSaveName").value
@@ -5448,6 +5617,7 @@ function renderLayers(){
         "warn"
         );
     }finally{
+        if(output) output.width = output.height = 0;
         if(version === state.loadVersion){state.singleBusy = false;syncModeControls();}
         $("singleSave").disabled = false;
     }
@@ -5459,27 +5629,23 @@ function renderLayers(){
         batchState.processing ||
         batchState.adding;
 
+    $("batchProcess").hidden = batchState.processing;
     $("batchProcess").disabled =
         busy || !batchState.items.length;
 
-    $("batchCancel").classList.toggle(
-        "hidden",
-        !batchState.processing
-    );
-
+    $("batchCancel").hidden = !batchState.processing;
     $("batchCancel").disabled =
         !batchState.processing ||
         batchState.cancelRequested;
 
+    $("batchInput").disabled = busy;
+    if(busy) $("batchFilesPanel").classList.remove("drag");
     $("batchAdd").disabled = busy;
     $("batchClear").disabled = busy;
     $("batchChoose").disabled = busy;
-    $("singleTab").disabled = busy;
-    $("batchTab").disabled = busy;
-    $("zipName").disabled = busy;
 
-    $("batchRedownload").disabled =
-        busy || !batchState.lastZip;
+    $("batchOutcome").hidden = !batchState.lastZip;
+    $("batchRedownload").disabled = busy || !batchState.lastZip;
     syncModeControls();
 
     $$("#batchSettingsPanel input," +
@@ -5501,20 +5667,20 @@ function renderLayers(){
 
   function renderBatch(){
     const list = $("batchList");
-    list.innerHTML = "";
-    $("batchCount").textContent = `${batchState.items.length}枚`;
+    const count = batchState.items.length;
+    const hasFiles = count > 0;
+    const totalSize = batchState.items.reduce((sum,item) => sum+item.file.size,0);
+    $("batchCount").textContent = `${count}枚 ・ 合計 ${bytes(totalSize)}`;
+    $("batchCount").hidden = !hasFiles;
+    $("batchAdd").hidden = !hasFiles;
+    $("batchClear").hidden = !hasFiles;
+    $("batchChoose").hidden = hasFiles;
+    $("batchDrop").classList.toggle("is-compact",hasFiles);
+    $("batchDropText").textContent = hasFiles ? "ここに画像をドロップして追加" : "ここに画像をドロップ";
+    list.hidden = !hasFiles;
 
-    if(!batchState.items.length){
-      const empty = document.createElement("div");
-      empty.className = "empty-message";
-      empty.textContent = "画像が追加されていません。";
-      list.appendChild(empty);
-      updateBatchControls();
-      return;
-    }
-
-    batchState.items.forEach((item,index) => {
-      const row = document.createElement("div");
+    const rows = batchState.items.map((item,index) => {
+      const row = document.createElement("li");
       row.className = "batch-item";
 
       const image = document.createElement("img");
@@ -5529,15 +5695,17 @@ function renderLayers(){
       name.textContent = item.file.name;
 
       const detail = document.createElement("span");
-      detail.textContent =
-        `${item.width} × ${item.height}px / ${bytes(item.file.size)}`;
+      const {sourceWidth,sourceHeight,width,height,reduced} = item.plan;
+      detail.textContent = reduced
+        ? `縮小：${sourceWidth} × ${sourceHeight} → ${width} × ${height} px / 元ファイル ${bytes(item.file.size)}`
+        : `${width} × ${height} px / ${bytes(item.file.size)}`;
 
-      const output = document.createElement("span");
-      output.textContent = item.outputName
-        ? `→ ${item.outputName} / ${bytes(item.outputSize)}`
-        : "";
-
-      meta.append(name,detail,output);
+      meta.append(name,detail);
+      if(item.outputName){
+        const output = document.createElement("span");
+        output.textContent = `→ ${item.outputName} / ${bytes(item.outputSize)}`;
+        meta.appendChild(output);
+      }
 
       if(item.error){
         const error = document.createElement("span");
@@ -5549,15 +5717,18 @@ function renderLayers(){
       const actions = document.createElement("div");
       actions.className = "batch-item-actions";
 
-      const tag = document.createElement("span");
-      tag.className = "tag" +
-        (item.statusClass ? ` ${item.statusClass}` : "");
-      tag.textContent = item.status || "待機中";
+      if(item.status && item.status !== "待機中"){
+        const tag = document.createElement("span");
+        tag.className = "tag" + (item.statusClass ? ` ${item.statusClass}` : "");
+        tag.textContent = item.status;
+        actions.appendChild(tag);
+      }
 
       const remove = document.createElement("button");
-      remove.className = "button plain";
+      remove.className = "button plain batch-remove";
       remove.type = "button";
       remove.textContent = "削除";
+      remove.setAttribute("aria-label",`${item.file.name} を削除`);
       remove.disabled = batchState.processing || batchState.adding;
 
       remove.addEventListener("click",() => {
@@ -5566,18 +5737,26 @@ function renderLayers(){
 
         if(!batchState.items.length){
           batchState.lastZip = null;
-          $("batchRedownload").disabled = true;
+          $("batchResult").textContent = "未処理";
+          setBatchStatus("");
         }
 
         renderBatch();
+        const nextRow = list.children[Math.min(index,list.children.length-1)];
+        (nextRow?.querySelector("button") || $("batchChoose")).focus();
       });
 
-      actions.append(tag,remove);
+      actions.appendChild(remove);
       row.append(image,meta,actions);
-      list.appendChild(row);
+      return row;
     });
 
+    list.replaceChildren(...rows);
+    $("batchProcess").querySelector("span").textContent = hasFiles
+      ? `${count}枚を一括処理してZIP保存`
+      : "一括処理してZIP保存";
     updateBatchControls();
+    updateBatchSummary();
   }
 
   async function createThumbnail(image){
@@ -5596,140 +5775,127 @@ function renderLayers(){
     context.imageSmoothingQuality = "high";
     context.drawImage(image,0,0,canvas.width,canvas.height);
 
-    const blob = await canvasToBlob(
-        canvas,
-        "image/jpeg",
-        .78,
-        false
-    );
-
-    return URL.createObjectURL(blob);
+    try{
+      return URL.createObjectURL(await canvasToBlob(canvas,"image/jpeg",.78,false));
+    }finally{
+      canvas.width = canvas.height = 0;
+    }
   }
 
 
   async function addBatchFiles(files){
-    if(batchState.processing || batchState.adding) return;
+    if(batchState.processing || batchState.adding || !files?.length) return;
+    // The drag data store is only readable during the drop event.
+    const candidates = [...files];
 
-    const candidates = [...(files || [])].filter(isSupportedImage);
-
-    if(!candidates.length){
-      toast("JPEG・PNG・WebP画像を選択してください。");
-      return;
-    }
-
+    const focusedPicker = document.activeElement;
+    const fromPicker = focusedPicker === $("batchChoose") || focusedPicker === $("batchAdd");
     batchState.adding = true;
     const version = ++batchState.addVersion;
     updateBatchControls();
+    setBatchStatus("画像を確認しています。");
 
-    let total = batchState.items.reduce(
-      (sum,item) => sum+item.file.size,
-      0
-    );
-
-    let added = 0;
-    let skippedCapacity = 0;
-    let skippedSize = 0;
-    let skippedInvalid = 0;
-
-    setBatchStatus("画像を追加しています。");
+    const existingBytes = batchState.items.reduce((sum,item) => sum+item.file.size,0);
+    const makeChoice = () => ({items:[],bytes:existingBytes,skipped:{}});
+    const withReduced = makeChoice(), withoutReduced = makeChoice();
+    const staged = [];
+    let selected = null;
+    const reasons = {count:"枚数上限",capacity:"合計容量上限",size:"1ファイルの容量超過",
+      format:"非対応形式",input:"入力寸法上限",invalid:"読込み失敗・破損",reduced:"編集上限超過"};
+    const skip = (choice,reason) => {choice.skipped[reason] = (choice.skipped[reason] || 0)+1;};
+    const capacityReason = (choice,file) => batchState.items.length+choice.items.length >= MAX_BATCH_FILES
+      ? "count" : file.size > MAX_FILE_BYTES ? "size" : choice.bytes+file.size > MAX_BATCH_BYTES ? "capacity" : "";
+    const skipSummary = choice => Object.keys(reasons).filter(key => choice.skipped[key])
+      .map(key => `${reasons[key]}${choice.skipped[key]}件`).join("、");
+    const addToChoice = (choice,item,reason) => {
+      if(reason){skip(choice,reason);return;}
+      choice.items.push(item);
+      choice.bytes += item.file.size;
+    };
 
     try{
       for(const file of candidates){
-        if(version !== batchState.addVersion) break;
-
-        if(batchState.items.length >= MAX_BATCH_FILES){
-          skippedCapacity++;
+        if(version !== batchState.addVersion) return;
+        const supported = isSupportedImage(file);
+        const a = supported ? capacityReason(withReduced,file) : "format";
+        const b = supported ? capacityReason(withoutReduced,file) : "format";
+        if(a && b){
+          skip(withReduced,a);
+          skip(withoutReduced,b);
           continue;
         }
-
-        if(
-          file.size > MAX_FILE_BYTES ||
-          total+file.size > MAX_BATCH_BYTES
-        ){
-          skippedSize++;
-          continue;
-        }
-
-        let image = null;
-
+        let image;
         try{
-          image = await decodeImage(file);
-
-          if(version !== batchState.addVersion) break;
-
-          const width = image.width || image.naturalWidth;
-          const height = image.height || image.naturalHeight;
-          validateDimensions(width,height);
-
+          const plan = await window.AppBoxImageInput.inspect(file);
+          if(plan.reduced && a){
+            skip(withReduced,a);
+            skip(withoutReduced,"reduced");
+            continue;
+          }
+          if(version !== batchState.addVersion) return;
+          image = await decodeImage(file,plan);
+          if(version !== batchState.addVersion) return;
           const thumbnail = await createThumbnail(image);
-
-          if(version !== batchState.addVersion){
-            URL.revokeObjectURL(thumbnail);
-            break;
-          }
-
-          batchState.items.push({
-            file,
-            width,
-            height,
-            thumbnail,
-            status:"待機中",
-            statusClass:"",
-            outputName:null,
-            outputSize:null,
-            error:null
-          });
-
-          total += file.size;
-          added++;
+          const item = {file,plan,thumbnail,status:"待機中",
+            statusClass:"",outputName:null,outputSize:null,error:null};
+          staged.push(item);
+          addToChoice(withReduced,item,a);
+          addToChoice(withoutReduced,item,plan.reduced ? "reduced" : b);
         }catch(error){
-          skippedInvalid++;
+          const reason = error.inputLimit ? "input" : "invalid";
+          skip(withReduced,a || reason);
+          skip(withoutReduced,b || reason);
         }finally{
-          if(image && typeof image.close === "function"){
-            image.close();
-          }
+          image?.close?.();
         }
       }
+      if(version !== batchState.addVersion) return;
+      const reducedCount = withReduced.items.filter(item => item.plan.reduced).length;
+      let result = "reduce";
+      if(reducedCount){
+        const preview = (title,choice) => {
+          const summary = skipSummary(choice);
+          return `・${title}：${choice.items.length}枚を追加${summary ? `（除外：${summary}）` : ""}`;
+        };
+        result = await chooseImageImport("一括処理に縮小して追加しますか？",[
+          `編集上限を超える画像が${reducedCount}枚あります。`,
+          "",
+          preview("縮小して追加",withReduced),
+          preview("上限超過画像を除いて追加",withoutReduced)
+        ].join("\n"),{batch:true});
+      }
+      if(version !== batchState.addVersion) return;
+      if(result !== "reduce" && result !== "exclude"){
+        setBatchStatus("追加をキャンセルしました。登録済みの画像は変更していません。");
+        return;
+      }
+      selected = result === "reduce" ? withReduced : withoutReduced;
+      batchState.items.push(...selected.items);
+      if(selected.items.length) modeChoicesOpen = false;
+      const reduced = result === "reduce" ? reducedCount : 0;
+      const skipped = candidates.length-selected.items.length;
+      setBatchStatus(`${selected.items.length}枚を追加しました。${reduced ? `（縮小${reduced}枚）` : ""}`+
+        (skipped ? ` ${skipped}枚を除外：${skipSummary(selected)}。` : ""),skipped ? "warn" : "ok");
     }finally{
+      for(const item of staged){
+        if(!selected?.items.includes(item)) URL.revokeObjectURL(item.thumbnail);
+      }
       if(version === batchState.addVersion){
         batchState.adding = false;
-        if(added) modeChoicesOpen = false;
         renderBatch();
-
-        const skipped = skippedCapacity+skippedSize+skippedInvalid;
-        const message =
-          `${added}枚を追加しました。` +
-          (skipped
-            ? ` スキップ: 枚数上限${skippedCapacity}件、容量超過${skippedSize}件、読込み失敗${skippedInvalid}件。`
-            : "");
-
-        setBatchStatus(message,skipped ? "warn" : "ok");
+        if(fromPicker && (document.activeElement === focusedPicker || document.activeElement === document.body)){
+          $(batchState.items.length ? "batchAdd" : "batchChoose").focus();
+        }
       }
     }
   }
 
   const batchInput = $("batchInput");
 
-  $("batchChoose").addEventListener("click",event => {
-    event.stopPropagation();
-    batchInput.value = "";
-    batchInput.click();
-  });
-
-  $("batchAdd").addEventListener("click",() => {
-    batchInput.value = "";
-    batchInput.click();
-  });
-
-  batchInput.addEventListener("change",() => {
-    addBatchFiles(batchInput.files);
-  });
-
-  bindDropZone(
-    $("batchDrop"),
-    batchInput,
-    files => addBatchFiles(files)
-  );
+  $("batchChoose").addEventListener("click",() => openFilePicker(batchInput));
+  $("batchAdd").addEventListener("click",() => openFilePicker(batchInput));
+  batchInput.addEventListener("change",() => addBatchFiles(batchInput.files));
+  bindFileDrop($("batchFilesPanel"),batchInput,addBatchFiles);
 
   $("batchClear").addEventListener("click",() => {
     if(batchState.processing || batchState.adding) return;
@@ -5741,14 +5907,14 @@ function renderLayers(){
 
     batchState.items = [];
     batchState.lastZip = null;
-    $("batchRedownload").disabled = true;
     $("batchResult").textContent = "未処理";
     renderBatch();
     setBatchStatus("一覧を消去しました。");
+    $("batchChoose").focus();
   });
 
   $("batchCancel").addEventListener("click",() => {
-    if(!batchState.processing) return;
+    if($("batchCancel").disabled) return;
 
     batchState.cancelRequested = true;
     $("batchCancel").disabled = true;
@@ -5758,11 +5924,30 @@ function renderLayers(){
     );
   });
 
+  function updateBatchPresetLabels(){
+    const formatLabels = {
+      "image/jpeg":"JPEG",
+      "image/png":"PNG",
+      "image/webp":"WebP",
+      original:"元の形式"
+    };
+    for(const option of $("batchPreset").options){
+      const preset = presets[option.value];
+      if(!preset) continue;
+      const capacity = preset.target
+        ? `${preset.kb.toLocaleString("ja-JP")} KB目標`
+        : "容量指定なし";
+      // label は選択肢の表示用。textContent は適用済みの見出し用に維持する。
+      option.label = `${option.textContent}（${formatLabels[preset.format]}・${capacity}）`;
+    }
+  }
+
   function applyBatchPreset(){
-    const preset = presets[$("batchPreset").value];
+    const choice = $("batchPreset");
+    const preset = presets[choice.value];
 
     if(!preset){
-        toast("プリセットを選択してください。");
+        setBatchStatus("プリセットを選択してください。","warn");
         return;
     }
 
@@ -5790,17 +5975,10 @@ function renderLayers(){
     updateBatchResizeUI();
     updateBatchFormatUI();
     $("batchTargetKB").disabled = !preset.target;
+    batchState.appliedPreset = choice.selectedOptions[0].textContent;
+    updateBatchSummary();
 
-    const formatLabel = {
-        original:"元画像と同じ形式",
-        "image/jpeg":"JPEG",
-        "image/png":"PNG",
-        "image/webp":"WebP"
-    }[$("batchFormat").value];
-
-    toast(
-        `プリセットを適用しました。出力形式は${formatLabel}です。`
-    );
+    setBatchStatus(`プリセットを適用しました。出力形式は${batchFormatLabel()}です。`,"ok");
   }
 
   $("applyBatchPreset").addEventListener("click",applyBatchPreset);
@@ -5839,32 +6017,82 @@ function renderLayers(){
     $("batchTargetKB").disabled = !$("batchTargetEnabled").checked;
   });
 
-  function readRequiredInteger(id,label,min,max){
+  function batchNumberValue(id,min,max){
     const text = $(id).value.trim();
     const value = Number(text);
+    return text && Number.isFinite(value) && value >= min && value <= max ? value : null;
+  }
 
-    if(
-      !text ||
-      !Number.isSafeInteger(value) ||
-      value < min ||
-      value > max
-    ){
+  function batchDimensionLabel(id){
+    const value = batchNumberValue(id,1,MAX_DIMENSION);
+    return Number.isSafeInteger(value) ? value.toLocaleString("ja-JP") : "";
+  }
+
+  function batchResizeLabel(){
+    const mode = $("batchResizeMode").value;
+    if(mode === "none") return "サイズ変更なし";
+    const width = batchDimensionLabel("batchW");
+    if(!width) return "サイズを確認";
+    if(mode === "fit"){
+      const height = batchDimensionLabel("batchH");
+      return height ? `${width} × ${height} px以内` : "サイズを確認";
+    }
+    const label = $("batchWLabel").textContent;
+    return `${label} ${width} px${mode === "longEdge" ? "以下" : ""}`;
+  }
+
+  function batchFormatLabel(){
+    const field = $("batchFormat");
+    return field.value === "original" ? "元の形式" : field.selectedOptions[0]?.textContent;
+  }
+
+  function updateBatchSummary(){
+    const resize = batchResizeLabel();
+    const rotationField = $("batchRotation");
+    const rotation = rotationField.value !== "0" && rotationField.selectedOptions[0]?.textContent;
+    const format = batchFormatLabel();
+    const target = batchNumberValue("batchTargetKB",10,MAX_BATCH_TARGET_KB);
+    const capacity = $("batchTargetEnabled").checked && (target === null
+      ? "目標容量を確認"
+      : `目標 ${target.toLocaleString("ja-JP")} KB`);
+    const watermarkEnabled = $("watermarkEnabled").checked;
+    const watermark = !watermarkEnabled ? "透かしなし"
+      : $("watermarkText").value.trim() ? "透かしあり" : "透かし文字を入力";
+    const fileNameParts = [
+      $("sequenceEnabled").checked ? "連番名" : $("replaceFrom").value && "文字列置換",
+      $("batchPrefix").value && "接頭辞あり",
+      $("batchSuffix").value && "接尾辞あり"
+    ].filter(Boolean);
+
+    $("batchPresetSummary").textContent = batchState.appliedPreset || "未適用";
+    $("batchResizeSummary").textContent = [resize,rotation].filter(Boolean).join("・");
+    $("batchFormatSummary").textContent = [format,capacity].filter(Boolean).join("・");
+    $("batchWatermarkSummary").textContent = watermark;
+    $("batchFileNameSummary").textContent = fileNameParts.join("・") || "元の名前";
+  }
+
+  function onBatchSettingsChanged(event){
+    const presetFields = ["batchResizeMode","batchW","batchH","batchFormat","batchTargetEnabled","batchTargetKB"];
+    if(batchState.appliedPreset && presetFields.includes(event.target.id)){
+      batchState.appliedPreset = "手動調整";
+    }
+    updateBatchSummary();
+  }
+
+  $("batchSettingsPanel").addEventListener("input",onBatchSettingsChanged);
+  $("batchSettingsPanel").addEventListener("change",onBatchSettingsChanged);
+
+  function readRequiredInteger(id,label,min,max){
+    const value = batchNumberValue(id,min,max);
+    if(!Number.isSafeInteger(value)){
       throw new Error(`${label}は${min}～${max}の整数で指定してください。`);
     }
-
     return value;
   }
 
   function readRequiredNumber(id,label,min,max){
-    const text = $(id).value.trim();
-    const value = Number(text);
-
-    if(
-      !text ||
-      !Number.isFinite(value) ||
-      value < min ||
-      value > max
-    ){
+    const value = batchNumberValue(id,min,max);
+    if(value === null){
       throw new Error(`${label}は${min}～${max}の範囲で指定してください。`);
     }
 
@@ -5922,11 +6150,7 @@ function renderLayers(){
         prefix:$("batchPrefix").value,
         suffix:$("batchSuffix").value,
         sequenceEnabled:
-        $("sequenceEnabled").checked,
-        zipName:
-        `${sanitizeBaseName(
-            $("zipName").value || "images-batch"
-        )}.zip`
+        $("sequenceEnabled").checked
     };
 
     if(mode === "longEdge"){
@@ -5971,7 +6195,7 @@ function renderLayers(){
         "batchTargetKB",
         "目標容量",
         10,
-        1048576
+        MAX_BATCH_TARGET_KB
         );
     }else{
         settings.targetKB = 0;
@@ -6153,23 +6377,12 @@ function renderLayers(){
     return name;
   }
 
-  async function fileToCanvas(file){
-    let image = null;
-
+  async function fileToCanvas({file,plan}){
+    const image = await decodeImage(file,plan);
     try{
-      image = await decodeImage(file);
-
-      const width = image.width || image.naturalWidth;
-      const height = image.height || image.naturalHeight;
-      validateDimensions(width,height);
-
-      const canvas = createCanvas(width,height);
-      canvas.getContext("2d").drawImage(image,0,0,width,height);
-      return canvas;
+      return drawInputCanvas(image,plan);
     }finally{
-      if(image && typeof image.close === "function"){
-        image.close();
-      }
+      image.close?.();
     }
   }
 
@@ -6194,7 +6407,8 @@ function renderLayers(){
         "出力高さ",
         "出力容量（byte）",
         "目標容量達成",
-        "エラー"
+        "エラー",
+        "元画像幅","元画像高さ","処理対象幅","処理対象高さ","追加時の縮小"
     ].map(csvCell).join(",")];
 
     results.forEach(result => {
@@ -6210,7 +6424,9 @@ function renderLayers(){
             : result.targetMet === false
             ? "未達"
             : "",
-        result.error || ""
+        result.error || "",
+        result.plan.sourceWidth,result.plan.sourceHeight,result.plan.width,result.plan.height,
+        result.plan.reduced ? "あり" : "なし"
         ].map(csvCell).join(","));
     });
 
@@ -6375,8 +6591,11 @@ function renderLayers(){
   }
 
 
-  $("batchProcess").addEventListener("click",async () => {
+  const batchProcess = $("batchProcess");
+  const batchCancel = $("batchCancel");
+  batchProcess.addEventListener("click",async () => {
     if(
+      $("batchPanel").hidden ||
       batchState.processing ||
       batchState.adding ||
       !batchState.items.length
@@ -6393,11 +6612,12 @@ function renderLayers(){
       return;
     }
 
+    const processWasFocused = document.activeElement === batchProcess;
     batchState.processing = true;
     batchState.cancelRequested = false;
     batchState.lastZip = null;
-    $("batchRedownload").disabled = true;
     updateBatchControls();
+    if(processWasFocused) batchCancel.focus({preventScroll:true});
 
     const outputs = [];
     const results = [];
@@ -6430,8 +6650,9 @@ function renderLayers(){
           `${index+1}/${batchState.items.length}枚目を処理しています。`
         );
 
+        let work;
         try{
-          let work = await fileToCanvas(item.file);
+          work = await fileToCanvas(item);
 
           if(batchState.cancelRequested){
             item.status = "未処理";
@@ -6450,11 +6671,9 @@ function renderLayers(){
             dimensions.width !== work.width ||
             dimensions.height !== work.height
           ){
-            work = resizeCanvasExact(
-              work,
-              dimensions.width,
-              dimensions.height
-            );
+            const previous = work;
+            work = resizeCanvasExact(previous,dimensions.width,dimensions.height);
+            previous.width = previous.height = 0;
           }
 
           if(batchState.cancelRequested){
@@ -6464,7 +6683,11 @@ function renderLayers(){
             break;
           }
 
-          work = rotateCanvas(work,settings.rotation);
+          if(settings.rotation){
+            const previous = work;
+            work = rotateCanvas(previous,settings.rotation);
+            previous.width = previous.height = 0;
+          }
           addWatermark(work,settings.watermark);
 
           const type = outputTypeFor(item.file,settings.format);
@@ -6510,6 +6733,7 @@ function renderLayers(){
 
           results.push({
             original:item.file.name,
+            plan:item.plan,
             status:
                 settings.targetEnabled && !encoded.targetMet
                 ? "成功（目標容量未達）"
@@ -6537,6 +6761,7 @@ function renderLayers(){
 
           results.push({
             original:item.file.name,
+            plan:item.plan,
             status:"失敗",
             output:"",
             width:"",
@@ -6545,6 +6770,8 @@ function renderLayers(){
             targetMet:null,
             error:item.error
           });
+        }finally{
+          if(work) work.width = work.height = 0;
 
         }
 
@@ -6565,6 +6792,7 @@ function renderLayers(){
 
           results.push({
             original:item.file.name,
+            plan:item.plan,
             status:"未処理",
             output:"",
             width:"",
@@ -6586,29 +6814,28 @@ function renderLayers(){
         blob:buildResultCsv(results)
       });
 
+      batchCancel.disabled = true;
       setBatchStatus("ZIPファイルを作成しています。");
 
       const zip = await buildZip(
         outputs,
-        (current,total,fileName) => {
+        (current,total) => {
             setBatchStatus(
             `ZIPを作成しています。` +
-            `${current}/${total}: ${fileName}`
+            `${current}/${total}件`
             );
         }
       );
 
       batchState.lastZip = zip;
-      batchState.lastZipName = settings.zipName;
-      saveBlob(zip,settings.zipName);
-      $("batchRedownload").disabled = false;
 
       const unprocessed = batchState.items.length-success-failed;
-          $("batchResult").textContent =
-            `成功: ${success}件 / ` +
-            `容量未達: ${targetMissed}件 / ` +
-            `失敗: ${failed}件 / ` +
-            `未処理: ${unprocessed}件`;
+      $("batchResult").textContent =
+        `成功: ${success}件 / ` +
+        `容量未達: ${targetMissed}件 / ` +
+        `失敗: ${failed}件 / ` +
+        `未処理: ${unprocessed}件`;
+      saveBlob(zip,BATCH_ZIP_NAME);
 
       if(cancelled){
           setBatchStatus(
@@ -6647,23 +6874,24 @@ function renderLayers(){
         "warn"
       );
     }finally{
+      const focused = document.activeElement;
       batchState.processing = false;
       batchState.cancelRequested = false;
       updateBatchControls();
+      if(focused === batchCancel || (processWasFocused && focused === document.body)){
+        batchProcess.focus({preventScroll:true});
+      }
     }
   });
 
   $("batchRedownload").addEventListener("click",() => {
     if(batchState.lastZip){
-      saveBlob(
-        batchState.lastZip,
-        batchState.lastZipName
-      );
+      saveBlob(batchState.lastZip,BATCH_ZIP_NAME);
     }
   });
 
   function activateTab(button){
-    if(batchState.processing || batchState.adding || state.drag || viewState.pan || state.composing) return;
+    if(state.singleBusy || batchState.processing || batchState.adding || state.drag || viewState.pan || state.composing) return;
     finishPendingEdits();
     modeChoicesOpen = false;
 
@@ -6743,7 +6971,7 @@ function renderLayers(){
       cancel:()=>{finishStyleEdit(true);updateSelectedControls();}
     }) || null;
 
-    colorPicker=window.AppBoxImageColorPicker?.initialize({
+    colorPicker=window.AppBoxColorPicker?.initialize({
       doc:document,win:window,fields:["annotationColor","textBgColor","shapeFill"].map($),
       blocked:()=>!state.sourceFile || state.singleBusy || !!state.drag || !!viewState.pan || viewState.spacePan || state.composing,
       context:()=>[state.loadVersion,state.tool,...selectedLayers().map(layer=>String(layer.id)).sort()].join("\n"),
@@ -6776,7 +7004,7 @@ function renderLayers(){
     })||null;
 
     imageDrop=window.AppBoxImageDrop?.initialize({
-      doc:document,win:window,area:canvasViewport,
+      doc:document,win:window,area:$("canvasWorkarea"),isSupportedImage,
       getState:()=>{
         const modalOpen=["previewDialog","saveDialog","switchDialog","stampDialog"]
           .some(id=>!$(id).classList.contains("hidden"));
@@ -6798,6 +7026,7 @@ function renderLayers(){
     })||null;
 
     updateSingleFormatUI();
+    updateBatchPresetLabels();
     updateBatchResizeUI();
     updateBatchFormatUI();
 

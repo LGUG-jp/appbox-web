@@ -29,8 +29,13 @@ label { display: block; margin-bottom: 7px; font-size: 14px; font-weight: 700; }
   .reference-layout { grid-template-columns: 1fr; }
   .reference-panel { width: min(100%, 50rem); margin-inline: auto; }
 }
-.reference-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px 0; }
+.reference-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px 0; }
 .reference-heading > div { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+/* 基準年の操作は見出し横で折り返し、一覧の幅を維持する。 */
+.reference-heading > .reference-year-controls { flex-direction: row; align-items: center; gap: 8px; }
+.reference-year-controls label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; }
+.reference-year-controls input { width: 6rem; }
+.reference-year-controls button { white-space: nowrap; }
 .reference-today { font-size: 14px; margin: 0; }
 .reference-note { margin: 6px 20px 10px; font-size: 14px; line-height: 1.6; }
 .reference-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 0 20px 12px; }

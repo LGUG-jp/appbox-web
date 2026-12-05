@@ -9,11 +9,11 @@
 <title>共創アプリBOX</title>
 <link rel="icon" href="./assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
 <link rel="icon" href="./assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
-<!-- 共創アプリBOX v2.4.0 -->
+<!-- 共創アプリBOX v2.5.0 -->
 
 <!-- 共通アセット。ポータル専用CSSより前に読み込むこと。 -->
 <link rel="stylesheet" href="./assets/appbox-tokens.css?v=ea34c3ad">
-<link rel="stylesheet" href="./assets/appbox-themes.css?v=b8863548">
+<link rel="stylesheet" href="./assets/appbox-themes.css?v=1033ae83">
 <link rel="stylesheet" href="./assets/appbox-base.css?v=df91469d">
 <link rel="stylesheet" href="./assets/appbox-chrome.css?v=75d95a65">
 
@@ -99,6 +99,23 @@
     </div>
   </a>
 
+  <a class="app-card" href="./apps/duty-roster/" data-app-id="duty-roster" data-color="orange" data-keywords="当番 当番表 割当 名簿 午前 午後 時間帯 Excel 印刷" aria-label="当番表自動作成を開く">
+    <div class="card-inner">
+      <div class="card-head">
+        <div class="app-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="5" width="18" height="16" rx="2"/>
+            <path d="M8 3v4m8-4v4M3 10h18m-13 5h3m2 0h3"/>
+          </svg>
+        </div>
+        <h2 class="app-title">当番表自動作成</h2>
+      </div>
+      <div class="app-content">
+        <p class="app-desc">職員と当番の時間帯を設定し、当番表を作成・調整します。</p>
+      </div>
+    </div>
+  </a>
+
   <a class="app-card" href="./apps/textdiff/" data-app-id="textdiff" data-color="blue" data-keywords="文章 差分 チェック 比較 word ワード テキスト 文書 改定 変更 新旧対照表" aria-label="文章差分チェッカーを開く">
     <div class="card-inner">
       <div class="card-head">
@@ -133,7 +150,7 @@
     </div>
   </a>
 
-  <a class="app-card" href="./apps/flowchart/" data-app-id="flowchart" data-color="purple" data-keywords="フロー図 構成図 図 作図 excalidraw mermaid ネットワーク 業務フロー システム構成 矢印" aria-label="フロー図メーカーを開く">
+  <a class="app-card" href="./apps/flowchart/" data-app-id="flowchart" data-color="purple" data-keywords="フロー図 構成図 図 作図 excalidraw mermaid ネットワーク 業務フロー システム構成 矢印 かんたん作成 スイムレーン To-Be As-Is 業務改善 窓口改革" aria-label="フロー図メーカーを開く">
     <div class="card-inner">
       <div class="card-head">
         <div class="app-icon" aria-hidden="true">
@@ -260,7 +277,7 @@
     </div>
   </a>
 
-  <a class="app-card" href="./apps/videoedit/" data-app-id="videoedit" data-color="red" data-keywords="動画 video mp4 トリム トリミング クロップ 切り出し 編集 BGM ナレーション 音声 試用" aria-label="動画かんたん編集を開く">
+  <a class="app-card" href="./apps/videoedit/" data-app-id="videoedit" data-color="red" data-keywords="動画 video mp4 トリム トリミング クロップ 切り出し 編集 BGM ナレーション 音声" aria-label="動画かんたん編集を開く">
     <div class="card-inner">
       <div class="card-head">
         <div class="app-icon" aria-hidden="true">
@@ -271,7 +288,7 @@
         </div>
         <h2 class="app-title">動画かんたん編集</h2>
       </div><div class="app-content">
-        <p class="app-desc">動画の切り出しや画面のトリミング、BGM・ナレーションの追加に。試用版・HTTPS等が必要です。</p>
+        <p class="app-desc">動画の切り出しや画面のトリミング、BGM・ナレーションの追加に。書き出しにはHTTPS等が必要です。</p>
       </div>
     </div>
   <a class="app-card" href="./apps/novachart/" data-app-id="novachart" data-color="blue" data-keywords="ガントチャート ガント 工程表 工程 wbs スケジュール 進捗 進捗管理 日程 計画 段取り プロジェクト 作業 テンプレート イベント 広報 契約 工事 教育委員会 excel pdf novachart" aria-label="ガントチャート作成アプリを開く">
@@ -302,7 +319,38 @@
         <h2 class="app-title">音声かんたん編集</h2>
       </div>
       <div class="app-content">
-        <p class="app-desc">録音の必要な範囲を切り出し、聴いて保存したいときに。一定時間ごとの分割にも対応（試用版）。</p>
+        <p class="app-desc">録音の必要な範囲を切り出して試聴・保存できます。一定時間ごとの分割にも対応しています。</p>
+      </div>
+    </div>
+  </a>
+
+  <a class="app-card" href="./apps/commboard/" data-app-id="commboard" data-color="yellow" data-keywords="コミュニケーション 支援 ボード 指さし 指差し 筆談 窓口 来庁者 障がい 聴覚 高齢者 外国人 外国語 英語 ふりがな 印刷 ラミネート テンプレート 図解 引っ越し 住民票 戸籍 証明書 国民年金 commboard" aria-label="コミュニケーション支援ボード作成を開く">
+    <div class="card-inner">
+      <div class="card-head">
+        <div class="app-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9M15 10v9"/></svg>
+        </div>
+        <h2 class="app-title">コミュニケーション支援ボード作成</h2>
+      </div>
+      <div class="app-content">
+        <p class="app-desc">窓口で指さして用件を伝えるボードを、テンプレートから作って印刷したいときに。</p>
+      </div>
+    </div>
+  </a>
+
+  <a class="app-card" href="./apps/mail-merge/" data-app-id="mail-merge" data-color="blue" data-keywords="差し込み 印刷 宛名 郵便番号 住所 カスタマバーコード 帳票 PDF CSV 通知書 mail merge" aria-label="かんたん差し込み印刷を開く">
+    <div class="card-inner">
+      <div class="card-head">
+        <div class="app-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+            <path d="M7 10h10M7 13h10M8 16v2m3-3v3m2-2v2m3-3v3"></path>
+          </svg>
+        </div>
+        <h2 class="app-title">かんたん差し込み印刷</h2>
+      </div>
+      <div class="app-content">
+        <p class="app-desc">帳票PDFに宛名とカスタマバーコードを差し込み、一括でPDFを作成。</p>
       </div>
     </div>
   </a>
@@ -319,13 +367,14 @@
     <ul class="info-list">
       <li>このページは庁内利用専用です。庁外からはアクセスできない構成となっています。また、各アプリはインターネット通信を行わず、アプリ内で入力・読込したデータは、各アプリ仕様に従って内部で処理されます。</li>
       <li>各アプリの使い方は、アプリ画面右上の「ヘルプ」ボタンから確認できます。</li>
+      <li>脆弱性は公開Issueに投稿せず、インターネット接続可能な端末から非公開報告窓口（github.com/LGUG-jp/appbox-web/security）をご利用ください。業務データや認証情報は送信しないでください。</li>
     </ul>
     <p class="qr-trademark" id="qrTrademark">「QRコード」は株式会社デンソーウェーブの登録商標です。</p>
   </div>
 </section>
 
 <footer class="appbox-footer">
-  共創アプリBOX v2.4.0
+  共創アプリBOX v2.5.0
 </footer>
 
 </main>

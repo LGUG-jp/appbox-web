@@ -72,6 +72,17 @@ export function referencedImageIds(pages, history, future, clipboard) {
   return ids;
 }
 
+// Return "image" only for a single PNG/JPEG. Leave PDFs and unrelated
+// drops to the existing PDF reader; mixed batches must not change the document.
+export function classifyPaperDropFiles(fileList) {
+  const files = Array.from(fileList || []);
+  const isImage = file => ["image/png", "image/jpeg"].includes(file.type) ||
+    /\.(png|jpe?g)$/i.test(file.name || "");
+  const isPdf = file => file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
+  if (!files.some(isImage)) return "other";
+  return files.length === 1 && !isPdf(files[0]) ? "image" : "mixed";
+}
+
 export function clipboardFiles(data) {
   const files = Array.from(data?.files || []);
   if (files.length) return files;

@@ -6,7 +6,7 @@
   else root.AppBoxImageProject = api;
 })(typeof globalThis === "object" ? globalThis : this,function(){
   "use strict";
-  const FORMAT = "appbox-imageedit-project", VERSION = 4, EXTENSION = ".abimg";
+  const FORMAT = "appbox-imageedit-project", VERSION = 5, EXTENSION = ".abimg";
   const MAGIC = [65,66,73,77,71,13,10,26];
   const MAX_FILE_BYTES = 200*1024*1024, MAX_JSON_BYTES = 4*1024*1024;
   const MAX_ASSET_BYTES = 64*1024*1024, MAX_TOTAL_PIXELS = 72000000;
@@ -14,12 +14,13 @@
   const TYPES = ["image","text","rect","ellipse","line","arrow","ink","blackoutRect","mosaicRect","blackoutBrush","mosaicBrush"];
   const NUMBERS = ["x","y","w","h","x1","y1","x2","y2","fontSize","textWidth","lineSpacing","lineWidth","brushSize","mosaicSize","opacity","rotation"];
   const BOOLEANS = ["visible","bold","bgTransparent","outline","fillNone","textFlipX"];
-  const STRINGS = ["color","bgColor","fill","fontFamily","inkStabilizer","name","text","arrowHeadSize","textAlign"];
+  const STRINGS = ["color","bgColor","fill","fontFamily","inkStabilizer","name","text","arrowHeadSize","textAlign","writingMode"];
   const KEYS = new Set(["id","type","points","asset",...NUMBERS,...BOOLEANS,...STRINGS]);
   const invalid = () => new Error("作業ファイルの形式・編集情報が不正か、上限を超えています。");
   const integer = (n,min,max) => Number.isSafeInteger(n) && n >= min && n <= max;
   function size(width,height){
-    if(!integer(width,1,8192) || !integer(height,1,8192) || width*height > 36000000) throw invalid();
+    if(!integer(width,1,8192) || !integer(height,1,8192)) throw invalid();
+    if(width*height > 36000000) throw new Error("作業ファイルは画像1枚につき3,600万画素までです。");
   }
   function normalizeLayers(layers,assetCount){
     if(!Array.isArray(layers) || layers.length > MAX_LAYERS) throw invalid();
@@ -55,6 +56,7 @@
         if(key === "inkStabilizer" && !["none","weak","medium","strong"].includes(raw[key])) throw invalid();
         if(key === "arrowHeadSize" && (layer.type !== "arrow" || !["small","medium","large"].includes(raw[key]))) throw invalid();
         if(key === "textAlign" && (layer.type !== "text" || !["left","center","right"].includes(raw[key]))) throw invalid();
+        if(key === "writingMode" && (layer.type !== "text" || !["horizontal","vertical"].includes(raw[key]))) throw invalid();
         layer[key] = raw[key];
       }
       text += layer.text?.length || 0;
@@ -81,7 +83,7 @@
     });
   }
   function normalizeManifest(raw){
-    if(!raw || raw.format !== FORMAT || ![1,2,3,VERSION].includes(raw.version)) throw new Error("この版で読める画像の作業ファイル（.abimg）を選択してください。");
+    if(!raw || raw.format !== FORMAT || ![1,2,3,4,VERSION].includes(raw.version)) throw new Error("この版で読める画像の作業ファイル（.abimg）を選択してください。");
     if(Object.keys(raw).some(key => !["format","version","name","sourceType","assets","layers"].includes(key))) throw invalid();
     if(typeof raw.name !== "string" || !raw.name || raw.name.length > 255 || /[\x00-\x1f\x7f]/.test(raw.name) || !["image/png","image/jpeg","image/webp"].includes(raw.sourceType)) throw invalid();
     if(!Array.isArray(raw.assets) || raw.assets.length < 2 || raw.assets.length > MAX_LAYERS+2) throw invalid();
@@ -91,13 +93,14 @@
       size(asset.width,asset.height);
       if(!integer(asset.bytes,1,MAX_ASSET_BYTES)) throw invalid();
       pixels += asset.width*asset.height;
-      if(pixels > MAX_TOTAL_PIXELS) throw invalid();
+      if(pixels > MAX_TOTAL_PIXELS) throw new Error("作業ファイルは元画像・加工中の画像・画像レイヤーの合計7,200万画素までです。");
       return {width:asset.width,height:asset.height,bytes:asset.bytes};
     });
     const layers = normalizeLayers(raw.layers,assets.length);
     if(raw.version === 1 && layers.some(layer => layer.arrowHeadSize !== undefined)) throw invalid();
     if(raw.version < 3 && layers.some(layer => layer.textAlign !== undefined)) throw invalid();
     if(raw.version < 4 && layers.some(layer => layer.lineSpacing !== undefined)) throw invalid();
+    if(raw.version < 5 && layers.some(layer => layer.writingMode !== undefined)) throw invalid();
     const used = new Set([0,1,...layers.filter(layer => layer.type === "image").map(layer => layer.asset)]);
     if(used.size !== assets.length) throw invalid();
     return {format:FORMAT,version:raw.version,name:raw.name,sourceType:raw.sourceType,assets,layers};
@@ -113,6 +116,7 @@
       if(record.type === "arrow" && record.arrowHeadSize === "large") delete record.arrowHeadSize;
       if(record.type === "text" && record.textAlign === "left") delete record.textAlign;
       if(record.type === "text" && record.lineSpacing === 1.32) delete record.lineSpacing;
+      if(record.type === "text" && record.writingMode === "horizontal") delete record.writingMode;
       if(layer.type === "image"){
         let index = canvases.indexOf(layer.imageCanvas);
         if(index < 0){index=canvases.length;canvases.push(layer.imageCanvas);}
@@ -121,7 +125,8 @@
       for(const key of Object.keys(record)) if(record[key] === undefined) delete record[key];
       return record;
     });
-    const version = records.some(layer => layer.lineSpacing !== undefined) ? VERSION
+    const version = records.some(layer => layer.writingMode !== undefined) ? VERSION
+      : records.some(layer => layer.lineSpacing !== undefined) ? 4
       : records.some(layer => layer.textAlign !== undefined) ? 3
       : records.some(layer => layer.arrowHeadSize !== undefined) ? 2 : 1;
     const raw = {format:FORMAT,version,name,sourceType,layers:records,

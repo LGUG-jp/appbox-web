@@ -10,7 +10,7 @@
   <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
   <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=ea34c3ad">
-  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=b8863548">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=1033ae83">
   <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
   <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
   <link rel="stylesheet" href="../../assets/appbox-help.css?v=c3c10a33">
@@ -47,7 +47,7 @@
         </div>
         <p class="appbox-help-header-desc">カレンダーをクリックして直感的に操作。初日不算入や開庁日を考慮して、期限日や期間日数を計算します。</p>
       </div>
-      <span class="version-badge">Version 1.4.5</span>
+      <span class="version-badge">Version 1.5.0</span>
 
       <div class="help-callout help-callout-warning">
         <strong>計算結果と法的効果についてのご注意</strong>
@@ -94,7 +94,8 @@
           <ol class="help-steps">
             <li>
               <strong>カレンダーで基準日を選択</strong>
-              <p class="appbox-help-step-desc">カレンダー上の日付をクリックして「基準日」を選択します（初期値は今日）。別の月はカレンダー上部の年月操作で表示し、「今日にする」で今日へ戻せます。</p>
+              <p class="appbox-help-step-desc">カレンダー上の日付をクリックして「基準日」を選択します（初期値は今日）。前年・翌年（表示月を維持）、前月・翌月、年月の選択で表示を移動できます。年の選択欄を開くと表示中の年が中央付近に表示されます。「今月」は表示だけを今月に戻し、「今日にする」は基準日を今日に変更します。</p>
+              <p class="appbox-help-step-desc">年の選択欄では、西暦を数字キーで続けて入力すると候補に移動し、Enter キーで確定できます。</p>
             </li>
             <li>
               <strong>日数を指定・加算減算</strong>
@@ -212,7 +213,7 @@
 
           <h3 class="appbox-help-subheading" id="limitations">利用上の注意・制限事項</h3>
           <ul>
-            <li>月カレンダーは1900年1月〜2099年12月まで表示できます。1900年1月では「前月」、2099年12月では「翌月」を選べず、範囲外の余白の日付も選択できません。年の選択欄と年間早見表で選べる範囲は1955年〜2050年です。旧暦には対応していません。</li>
+            <li>月カレンダーは1900年1月〜2099年12月まで表示できます。1900年1月では「前月」、2099年12月では「翌月」を選べず、範囲外の余白の日付も選択できません。月カレンダーの年の選択欄も1900年〜2099年で、前年・翌年は上下限で操作できません。年間早見表で選べる範囲は1955年〜2050年です。旧暦には対応していません。</li>
             <li>国民の祝日データは内閣府公表データ（1955年1月1日〜2027年12月31日・2027年末まで対応・データ取得日: 2026年2月2日）を収録しています。収録範囲外の日付を指定した場合は、祝日判定が行われない旨の注記が表示されます。</li>
             <li>時刻単位の計算（「○時間後」「○日後の17時まで」等）には対応していません。</li>
           </ul>
@@ -232,7 +233,7 @@
     </div>
 
     <footer class="appbox-footer">
-      共創アプリBOX / 期限・日数かんたん計算 Version 1.4.5
+      共創アプリBOX / 期限・日数かんたん計算 Version 1.5.0
     </footer>
   </main>
 

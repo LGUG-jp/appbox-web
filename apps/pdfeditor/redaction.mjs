@@ -27,27 +27,42 @@ export function redactionRasterSize(width, height) {
   return { width: w, height: h, scale };
 }
 
-export function redactionPixelRects(annotations, width, height, scale) {
-  if (![width, height].every(n => Number.isInteger(n) && n > 0) || !Number.isFinite(scale) || scale <= 0)
+// Match both visible page edges to the raster, even when each axis rounds differently.
+export function viewportRasterTransform(viewport, raster) {
+  return [raster.width / viewport.width, 0, 0, raster.height / viewport.height, 0, 0];
+}
+
+export function redactionPixelRects(annotations, raster, page) {
+  const { width, height } = raster;
+  if (![width, height].every(n => Number.isInteger(n) && n > 0) ||
+      ![page.width, page.height].every(n => Number.isFinite(n) && n > 0))
+    throw new Error("墨消し画像の寸法が正しくありません。");
+  const [scaleX, , , scaleY] = viewportRasterTransform(page, raster);
+  if (![scaleX, scaleY].every(n => Number.isFinite(n) && n > 0))
     throw new Error("墨消し画像の寸法が正しくありません。");
   return annotations.filter(a => a.type === "redact").map(a => {
     if (![a.x, a.y, a.w, a.h].every(Number.isFinite) || a.w <= 0 || a.h <= 0)
       throw new Error("墨消し範囲が正しくありません。範囲を指定し直してください。");
-    // Cover intersecting pixels plus one guard pixel; no antialiased edges or transparency.
-    const left = Math.max(0, Math.floor(a.x * scale) - 1);
-    const top = Math.max(0, Math.floor(a.y * scale) - 1);
-    const right = Math.min(width, Math.ceil((a.x + a.w) * scale) + 1);
-    const bottom = Math.min(height, Math.ceil((a.y + a.h) * scale) + 1);
-    if (left >= right || top >= bottom)
-      throw new Error("ページ外の墨消し範囲があります。範囲をページ内へ移動するか削除してください。");
+    const endX = a.x + a.w, endY = a.y + a.h;
+    if (![endX, endY].every(Number.isFinite))
+      throw new Error("墨消し範囲が正しくありません。範囲を指定し直してください。");
+    const pageLeft = Math.max(0, a.x), pageTop = Math.max(0, a.y);
+    const pageRight = Math.min(page.width, endX), pageBottom = Math.min(page.height, endY);
+    // Validate the overlap before expanding the boundary to cover neighboring pixels.
+    if (pageLeft >= pageRight || pageTop >= pageBottom)
+      throw new Error("ページ内にかからない墨消し範囲があります。ページ内へ移動するか削除してください。");
+    const left = Math.max(0, Math.floor(pageLeft * scaleX) - 1);
+    const top = Math.max(0, Math.floor(pageTop * scaleY) - 1);
+    const right = Math.min(width, Math.ceil(pageRight * scaleX) + 1);
+    const bottom = Math.min(height, Math.ceil(pageBottom * scaleY) + 1);
     return { x: left, y: top, w: right - left, h: bottom - top };
   });
 }
 
-export function paintRedactions(canvas, annotations, scale) {
+export function paintRedactions(canvas, annotations, page) {
   const context = canvas.getContext("2d");
   if (!context) throw new Error("墨消し画像を作成できませんでした。");
-  const rects = redactionPixelRects(annotations, canvas.width, canvas.height, scale);
+  const rects = redactionPixelRects(annotations, canvas, page);
   const colors = annotations.filter(a => a.type === "redact").map(redactionColor);
   context.save();
   try {
@@ -118,7 +133,12 @@ export async function createRedactedPdf(pages, renderPage, onProgress = () => {}
       const size = redactionRasterSize(width, height);
       if (canvas.width !== size.width || canvas.height !== size.height)
         throw new Error("ページ画像の寸法が一致しないため、保存を中止しました。");
-      paintRedactions(canvas, annotations, size.scale);
+      try {
+        paintRedactions(canvas, annotations, raster);
+      } catch (error) {
+        const pageNumber = reference.documentPageNumber ?? index + 1;
+        throw new Error(`${pageNumber}ページ目：${error.message}`, { cause: error });
+      }
       const png = await canvasPng(canvas);
       totalImageBytes += png.size;
       if (totalImageBytes > MAX_REDACTION_IMAGE_BYTES)

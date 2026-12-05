@@ -10,11 +10,11 @@
   <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
   <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=ea34c3ad">
-  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=b8863548">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=1033ae83">
   <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
   <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
   <link rel="stylesheet" href="../../assets/appbox-components.css?v=a8515e56">
-  <link rel="stylesheet" href="./app.css?v=3c955c38">
+  <link rel="stylesheet" href="./app.css?v=d9716cda">
 </head>
 <body>
   <header class="appbox-header">
@@ -111,17 +111,28 @@
       <section class="calc-calendar-column appbox-panel--accent" aria-label="月間カレンダー">
         <div class="calc-cal-header appbox-print-hidden">
           <div class="calc-cal-nav">
+            <button class="appbox-button appbox-button--secondary calc-btn-nav" type="button" id="btn-prev-year" aria-label="前年へ">
+              &lt;&lt; 前年
+            </button>
             <button class="appbox-button appbox-button--secondary calc-btn-nav" type="button" id="btn-prev-month" aria-label="前月へ">
               &lt; 前月
             </button>
             <div class="calc-cal-selects">
-              <select class="appbox-input calc-select-year" id="select-cal-year" aria-label="年を選択"></select>
+              <div class="calc-year-picker" id="calc-year-picker">
+                <button class="appbox-button appbox-button--secondary calc-select-year" id="btn-cal-year" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="select-cal-year">
+                  <span id="cal-year-label"></span><span aria-hidden="true">▾</span>
+                </button>
+                <div class="calc-year-options" id="select-cal-year" role="listbox" aria-label="年を選択" tabindex="-1" hidden></div>
+              </div>
               <select class="appbox-input calc-select-month" id="select-cal-month" aria-label="月を選択"></select>
             </div>
             <button class="appbox-button appbox-button--secondary calc-btn-nav" type="button" id="btn-next-month" aria-label="翌月へ">
               翌月 &gt;
             </button>
-            <button class="appbox-button appbox-button--secondary" type="button" id="btn-cal-today">今月</button>
+            <button class="appbox-button appbox-button--secondary calc-btn-nav" type="button" id="btn-next-year" aria-label="翌年へ">
+              翌年 &gt;&gt;
+            </button>
+            <button class="appbox-button appbox-button--secondary calc-btn-nav" type="button" id="btn-cal-today">今月</button>
           </div>
         </div>
 
@@ -472,7 +483,7 @@
     <div class="calc-toast" id="copy-toast" role="status" aria-live="polite" hidden></div>
 
     <footer class="appbox-footer">
-      共創アプリBOX / 期限・日数かんたん計算 Version 1.4.5
+      共創アプリBOX / 期限・日数かんたん計算 Version 1.5.0
     </footer>
     </div>
   </main>
@@ -482,6 +493,6 @@
   <script src="custom-closed-days.js?v=b2e9681f"></script>
   <script src="holidays.js?v=d051ca21"></script>
   <script src="calc-core.js?v=671488c6"></script>
-  <script src="app.js?v=247757ea"></script>
+  <script src="app.js?v=54742a53"></script>
 </body>
 </html>

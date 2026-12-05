@@ -1,6 +1,50 @@
 // Geometry is stored in displayed page points (top-left origin), independent of zoom.
 import { inkBounds } from "./ink.mjs?v=dcc7885c";
+import { TEXT_PADDING_X } from "./text-layout.mjs?v=9ee6d015";
 export const isLine = (a) => a.type === "arrow" || a.type === "line";
+export const hasStrokeWidth = type => ["rect", "ellipse", "arrow", "line", "ink"].includes(type);
+
+export const FONT_SIZE_LIMITS = Object.freeze({ min: 1, max: 200 });
+export const STROKE_WIDTH_LIMITS = Object.freeze({ min: 0.1, max: 50 });
+const inRange = (value, { min, max }) => Number.isFinite(value) && value >= min && value <= max;
+export const isFontSize = value => inRange(value, FONT_SIZE_LIMITS);
+export const isStrokeWidth = value => inRange(value, STROKE_WIDTH_LIMITS);
+
+// Match the image editor's steps from 8 to 200 and add 1 pt steps from 1 to 7.
+const FONT_SIZE_STEPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72,
+  ...Array.from({ length: 13 }, (_, index) => 80 + index * 10)];
+export function stepFontSize(size, direction) {
+  if (direction > 0) return FONT_SIZE_STEPS.find(step => step > size) ?? FONT_SIZE_LIMITS.max;
+  return FONT_SIZE_STEPS.findLast(step => step < size) ?? FONT_SIZE_LIMITS.min;
+}
+
+// An unsized arrow is exactly the old 1x head, now labeled "medium".
+// "legacy-small" preserves 0.5x arrows saved by the in-development v6 format.
+export const ARROW_HEAD_SCALES = Object.freeze({
+  small: 0.75, medium: 1, large: 1.25, "legacy-small": 0.5,
+});
+export const safeArrowHeadSize = value =>
+  typeof value === "string" && Object.hasOwn(ARROW_HEAD_SCALES, value) ? value : "medium";
+export const arrowHeadLength = a => {
+  const size = safeArrowHeadSize(a.arrowHeadSize);
+  const head = (7 + a.strokeWidth * 2.2) * ARROW_HEAD_SCALES[size];
+  // Preserve old medium geometry for short arrows. The new large must stay
+  // larger than medium; only small and the migrated v6 small are shaft-capped.
+  return size === "small" || size === "legacy-small"
+    ? Math.min(head, Math.hypot(a.x2 - a.x1, a.y2 - a.y1)) : head;
+};
+// The same line segments are used by the SVG preview and the saved PDF.
+export function arrowSegments(a) {
+  const segments = [[a.x1, a.y1, a.x2, a.y2]];
+  if (a.type !== "arrow") return segments;
+  const angle = Math.atan2(a.y2 - a.y1, a.x2 - a.x1);
+  const head = arrowHeadLength(a);
+  for (const offset of [-Math.PI / 6, Math.PI / 6])
+    segments.push([a.x2, a.y2, a.x2 - head * Math.cos(angle + offset),
+      a.y2 - head * Math.sin(angle + offset)]);
+  return segments;
+}
+
 export function bounds(a) {
   if (a.type === "ink") return inkBounds(a.points);
   if (isLine(a))
@@ -205,6 +249,84 @@ export function resizeBox(original, dx, dy, size, constrained = false, minWidth 
     w: original.w * scale,
     h: original.h * scale,
   };
+}
+
+export function resizeTextBox({ x, y, w, h, rotation }, corner, dx, dy, size) {
+  const fromLeft = corner.endsWith("left");
+  const fromTop = corner.startsWith("top");
+  const anchorX = fromLeft ? x + w : x;
+  const anchorY = fromTop ? y + h : y;
+  const vertical = rotation === 90 || rotation === 270;
+  const minWidth = Math.min(w, vertical ? 30 : 70);
+  const minHeight = Math.min(h, vertical ? 70 : 30);
+  // A page rotation swaps the two dimensions. Keep both within the page's
+  // span on their axis while retaining larger dimensions from saved projects.
+  const widthLimit = Math.max(w, size.width);
+  const heightLimit = Math.max(h, size.height);
+  const maxWidth = fromLeft ? Math.min(widthLimit, anchorX - Math.min(x, 0)) : widthLimit;
+  const maxHeight = Math.min(heightLimit,
+    fromTop ? anchorY - Math.min(y, 0) : Math.max(h, size.height - anchorY));
+  const width = Math.min(maxWidth, Math.max(minWidth, w + (fromLeft ? -dx : dx)));
+  const height = Math.min(maxHeight, Math.max(minHeight, h + (fromTop ? -dy : dy)));
+  return {
+    x: fromLeft && width !== w ? anchorX - width : x,
+    y: fromTop && height !== h ? anchorY - height : y,
+    w: width,
+    h: height,
+  };
+}
+
+// Keep enough of the box on the paper to grab it, even when zoomed out.
+export function textBoxGripLimits({ w, h }, { width, height }, scale = 1) {
+  const grip = 12 / scale;
+  const overlapX = Math.min(w, width, grip);
+  const overlapY = Math.min(h, height, grip);
+  return {
+    minX: overlapX - w,
+    maxX: width - overlapX,
+    minY: overlapY - h,
+    maxY: height - overlapY,
+  };
+}
+
+export function textBoxRightLimit({ w, fontSize }, { width }) {
+  // Reserve the left padding and one em for a left-aligned character in page points.
+  const visibleWidth = TEXT_PADDING_X + Math.max(8, fontSize ?? 0);
+  return width - Math.min(w, width, visibleWidth);
+}
+
+export function annotationMoveLimits(annotation, size, scale) {
+  const box = bounds(annotation);
+  const { x, y, w, h } = box;
+  let left = 0, right = size.width - w, top = 0, bottom = size.height - h;
+  if (annotation.type === "text") {
+    const grip = textBoxGripLimits(box, size, scale);
+    right = textBoxRightLimit(annotation, size);
+    // A rotated or loaded box can already overhang another edge. Let it move back
+    // gradually while keeping a grabbable part in the paper.
+    left = Math.max(grip.minX, Math.min(left, x));
+    top = Math.max(grip.minY, Math.min(top, y));
+    bottom = Math.min(grip.maxY, Math.max(bottom, y));
+    // Zooming out can leave a smaller grip on a box that is still visible.
+    // Allow its current position so dragging along the other axis cannot shift it.
+    if (Math.min(x + w, size.width) > Math.max(x, 0)) {
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+    }
+    if (Math.min(y + h, size.height) > Math.max(y, 0)) {
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+    // A quarter turn can turn an overhanging edge into the box origin.
+    // Leave room for floating-point rounding at the project file's -span bound.
+    const span = Math.max(size.width, size.height);
+    const overhang = span * (1 - 8 * Number.EPSILON);
+    left = Math.max(left, Math.min(x, -overhang));
+    right = Math.min(right, Math.max(x, size.width + overhang - w));
+    top = Math.max(top, Math.min(y, -overhang));
+    bottom = Math.min(bottom, Math.max(y, size.height + overhang - h));
+  }
+  return { minDx: left - x, maxDx: right - x, minDy: top - y, maxDy: bottom - y };
 }
 
 

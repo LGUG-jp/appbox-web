@@ -62,14 +62,19 @@ are part of the distribution.
       and Glyph & Cog, LLC (1996-2003), describing their Apache 2.0 terms.
       Full Apache 2.0 text: licenses/PDF.js_LICENSE.txt
 
-2) PDF.js / pdfjs-dist 5.3.31
-   Bundle: vendor/pdf.min.mjs and vendor/pdf.worker.min.mjs
-   Project: https://github.com/mozilla/pdf.js/tree/v5.3.31
+2) PDF.js / pdfjs-dist 6.5.438
+   Bundle: vendor/pdf.min.mjs and vendor/pdf.worker.min.mjs (upstream legacy build)
+   Project: https://github.com/mozilla/pdf.js/tree/v6.5.438
    License: Apache License 2.0
    Text: licenses/PDF.js_LICENSE.txt
 
+   The legacy build embeds core-js 3.51.0 polyfills:
+   Project: https://github.com/zloirock/core-js/tree/v3.51.0
+   License: MIT License
+   Text: licenses/core-js_LICENSE.txt
+
    JPEG 2000 / JPXDecode image decoding uses the OpenJPEG runtime shipped
-   with PDF.js 5.3.31:
+   with PDF.js 6.5.438:
    - vendor/wasm/openjpeg.wasm
    - vendor/wasm/openjpeg_nowasm_fallback.js
 
@@ -82,8 +87,21 @@ are part of the distribution.
    License: BSD 2-Clause
    Text: licenses/pdfjs-openjpeg_LICENSE.txt
 
-   ICC color profile conversion uses the qcms runtime shipped with PDF.js
-   5.3.31:
+   JBIG2 image decoding uses the PDFium-based runtime shipped with PDF.js 6.5.438:
+   - vendor/wasm/jbig2.wasm
+   - vendor/wasm/jbig2_nowasm_fallback.js
+
+   JBIG2 decoder:
+   Copyright 2014 The PDFium Authors
+   Text: licenses/jbig2_LICENSE.txt (BSD terms and bundled notices)
+
+   PDF.js JBIG2 wrapper:
+   Copyright 2026 Mozilla Foundation
+   License: Apache License 2.0
+   Text: licenses/pdfjs-jbig2_LICENSE.txt and licenses/PDF.js_LICENSE.txt
+
+   The qcms runtime for ICC color profile conversion is shipped with PDF.js
+   6.5.438:
    - vendor/wasm/qcms_bg.wasm
 
    qcms:
@@ -91,8 +109,7 @@ are part of the distribution.
    Text: licenses/qcms_LICENSE.txt
 
    PDF.js qcms wrapper:
-   Copyright (c) 2025, Mozilla Foundation
-   License: BSD 2-Clause
+   License: MIT License
    Text: licenses/pdfjs-qcms_LICENSE.txt
 
 3) Adobe CMap resources

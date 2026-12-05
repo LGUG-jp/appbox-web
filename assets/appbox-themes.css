@@ -44,11 +44,11 @@
   --appbox-bg: #fff7f2;
   --appbox-page-bg: var(--appbox-bg);
 
-  --appbox-primary: #d97745;
-  --appbox-primary-rgb: 217, 119, 69;
-  --appbox-primary-hover: #c76535;
+  --appbox-primary: #b45b32;
+  --appbox-primary-rgb: 180, 91, 50;
+  --appbox-primary-hover: #a5502b;
   --appbox-primary-soft: #f9d8c7;
-  --appbox-primary-shadow: 0 8px 18px rgba(217, 119, 69, 0.2);
+  --appbox-primary-shadow: 0 8px 18px rgba(180, 91, 50, 0.2);
 
   --appbox-surface: #ffffff;
   --appbox-surface-soft: #fff1e8;
@@ -113,8 +113,8 @@
   --appbox-bg: #f8fcf9;
   --appbox-page-bg: var(--appbox-bg);
 
-  --appbox-primary: #4d8961;
-  --appbox-primary-rgb: 77, 137, 97;
+  --appbox-primary: #458059;
+  --appbox-primary-rgb: 69, 128, 89;
   --appbox-primary-hover: #3f7652;
 
   /* apps/csvdiff/index.html:70。"Yu Gothic" を含む唯一のツール。 */
@@ -122,7 +122,7 @@
     -apple-system, BlinkMacSystemFont, "Segoe UI",
     "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
   --appbox-primary-soft: #e4f4e8;
-  --appbox-primary-shadow: 0 7px 18px rgba(77, 137, 97, 0.18);
+  --appbox-primary-shadow: 0 7px 18px rgba(69, 128, 89, 0.18);
 
   --appbox-surface: #ffffff;
   --appbox-surface-soft: #eef8f2;
@@ -257,11 +257,11 @@
   --appbox-bg: #fffdf7;
   --appbox-page-bg: var(--appbox-bg);
 
-  --appbox-primary: #9a721b;
-  --appbox-primary-rgb: 154, 114, 27;
+  --appbox-primary: #956d1a;
+  --appbox-primary-rgb: 149, 109, 26;
   --appbox-primary-hover: #856014;
   --appbox-primary-soft: #fff5d8;
-  --appbox-primary-shadow: 0 8px 18px rgba(154, 114, 27, 0.18);
+  --appbox-primary-shadow: 0 8px 18px rgba(149, 109, 26, 0.18);
 
   --appbox-surface: #ffffff;
   --appbox-surface-soft: #fffbf0;

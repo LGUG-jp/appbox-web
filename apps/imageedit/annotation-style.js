@@ -12,6 +12,9 @@
   const TEXT_ALIGNS = Object.freeze(["left","center","right"]);
   const safeTextAlign = value => TEXT_ALIGNS.includes(value) ? value : "left";
   const textLineOffset = (width,lineWidth,align) => (width-lineWidth)*(align === "center" ? .5 : align === "right" ? 1 : 0);
+  const WRITING_MODES = Object.freeze(["horizontal","vertical"]);
+  const safeWritingMode = value => WRITING_MODES.includes(value) ? value : "horizontal";
+  const isVerticalWriting = layer => safeWritingMode(layer?.writingMode) === "vertical";
 
   // PDFかんたん編集と同じ端末内フォントを使用する。Webフォント通信は行わない。
   const FONT_STACKS = Object.freeze({
@@ -38,6 +41,42 @@
       return [...new Intl.Segmenter("ja",{granularity:"grapheme"}).segment(text)].map(part => part.segment);
     }
     return Array.from(text);
+  }
+
+  const TOP_RIGHT_PUNCTUATION = new Set(["、","。","，","．"]);
+  const ROTATED_CJK_SYMBOLS = new Set([
+    "ー","〜","～","—","―","‐","‑","‒","–","−","－","＝","─","━","│","┃",
+    "…","‥","「","」","『","』","（","）","［","］","｛","｝","【","】",
+    "〈","〉","《","》","〔","〕","〖","〗","〘","〙","〚","〛","≪","≫","＜","＞"
+  ]);
+  const UPRIGHT_LATIN_SYMBOLS = new Set(["×","÷","±","°","§","¶"]);
+
+  function verticalGlyphSpec(context,character,fontSize){
+    if(character === " " || character === "\u00A0"){
+      return {type:"space",rotated:true,dx:0,dy:0,advance:Math.max(0,context.measureText(character).width)};
+    }
+    if(character === "\u3000"){
+      return {type:"space",rotated:false,dx:0,dy:0,advance:fontSize};
+    }
+    if(TOP_RIGHT_PUNCTUATION.has(character)){
+      return {type:"punctuation",rotated:false,dx:fontSize*.48,dy:-fontSize*.48,advance:fontSize};
+    }
+    if(ROTATED_CJK_SYMBOLS.has(character)){
+      return {type:"glyph",rotated:true,dx:0,dy:0,advance:fontSize};
+    }
+    if(!UPRIGHT_LATIN_SYMBOLS.has(character) && /^[\u0021-\u007E\u00A1-\u024F\uFF61-\uFF9F]/.test(character)){
+      return {type:"glyph",rotated:true,dx:0,dy:0,advance:Math.max(0,context.measureText(character).width)};
+    }
+    return {type:"glyph",rotated:false,dx:0,dy:0,advance:fontSize};
+  }
+
+  function verticalFontMetrics(context,fontSize){
+    const metrics = context.measureText("Ｍgj");
+    const ascent = Number.isFinite(metrics.fontBoundingBoxAscent) && metrics.fontBoundingBoxAscent > 0
+      ? metrics.fontBoundingBoxAscent : fontSize*.8;
+    const descent = Number.isFinite(metrics.fontBoundingBoxDescent) && metrics.fontBoundingBoxDescent >= 0
+      ? metrics.fontBoundingBoxDescent : fontSize*.2;
+    return {ascent,descent};
   }
 
   function tabbedTextRuns(context,text){
@@ -101,6 +140,48 @@
     return lines;
   }
 
+  function wrappedVerticalRanges(context,text,height,fontSize){
+    const tabWidth = Math.max(1,context.measureText(" ").width)*8;
+    const minimumAdvance = Math.max(0,context.measureText("0").width)/2;
+    const tabStop = advance => {
+      let stop = (Math.floor(advance/tabWidth)+1)*tabWidth;
+      if(stop-advance < minimumAdvance) stop += tabWidth;
+      return stop;
+    };
+    // Segment and measure each grapheme once; retain its UTF-16 index for caret lookup.
+    const paragraphs = String(text ?? "").replace(/\r\n?/g,"\n").split("\n").map(paragraph =>
+      textSegments(paragraph).map(character => ({
+        character,spec:character === "\t" ? null : verticalGlyphSpec(context,character,fontSize)
+      })));
+    const wraps = Number.isFinite(height) && height > 0;
+    if(wraps){
+      for(const paragraph of paragraphs) for(const item of paragraph){
+        height = Math.max(height,item.spec ? item.spec.advance : tabStop(0));
+      }
+    }
+    const lines = [];
+    let index = 0;
+    for(const paragraph of paragraphs){
+      let line = {text:"",start:index,end:index,items:[],advance:0};
+      for(const item of paragraph){
+        let next = item.spec ? line.advance+item.spec.advance : tabStop(line.advance);
+        if(wraps && line.items.length && next > height){
+          lines.push(line);
+          line = {text:"",start:index,end:index,items:[],advance:0};
+          next = item.spec ? item.spec.advance : tabStop(0);
+        }
+        line.items.push({...item,index,y:line.advance,endY:next});
+        line.text += item.character;
+        index += item.character.length;
+        line.end = index;
+        line.advance = next;
+      }
+      lines.push(line);
+      index++;
+    }
+    return {columns:lines,height:wraps ? height : Math.max(1,...lines.map(line => line.advance))};
+  }
+
   function wrapText(context,text,width){
     return wrappedTextRanges(context,text,width).map(line => line.text);
   }
@@ -133,20 +214,34 @@
   }
 
   function layoutText(context,layer){
+    const fontSize = Number.isFinite(layer.fontSize) && layer.fontSize > 0 ? layer.fontSize : 42;
+    const lineHeight = fontSize*safeLineSpacing(layer.lineSpacing);
+    const align = safeTextAlign(layer.textAlign);
+    const pad = Math.max(layer.bgTransparent === false ? 4 : 0,layer.outline ? TEXT_OUTLINE_WIDTH/2 : 0);
     context.save();
-    context.font = fontFor(layer);
+    context.font = fontFor({...layer,fontSize});
+    if(isVerticalWriting(layer)){
+      const {columns,height} = wrappedVerticalRanges(context,layer.text,layer.textWidth,fontSize);
+      const lines = columns.map(line => line.text);
+      const offsets = columns.map(line => textLineOffset(height,line.advance,align));
+      const {ascent,descent} = verticalFontMetrics(context,fontSize);
+      const topEdge = layer.y-ascent;
+      const bounds = {
+        x:layer.x-(lines.length-1)*lineHeight-pad,y:topEdge-pad,
+        w:Math.max(1,(lines.length-1)*lineHeight+fontSize+pad*2),h:Math.max(1,height+pad*2)
+      };
+      context.restore();
+      return {lines,columns,height,offsets,lineHeight,ascent,descent,localBounds:bounds,bounds:transformedTextBounds(layer,bounds)};
+    }
     // A whole grapheme must fit both Canvas and the native caret, even when a
     // numeric width is smaller than the glyph. Preserve that requested value.
     const wrapWidth = effectiveWrapWidth(context,layer);
     const lines = wrapText(context,layer.text,wrapWidth);
     const metrics = lines.map(line => context.measureText(line || "Ｍ"));
-    const ascent = Math.max(1,...metrics.map(item => Number.isFinite(item.actualBoundingBoxAscent) && item.actualBoundingBoxAscent > 0 ? item.actualBoundingBoxAscent : layer.fontSize));
-    const descent = Math.max(0,...metrics.map(item => Number.isFinite(item.actualBoundingBoxDescent) ? item.actualBoundingBoxDescent : layer.fontSize*.25));
-    const lineHeight = layer.fontSize*safeLineSpacing(layer.lineSpacing);
+    const ascent = Math.max(1,...metrics.map(item => Number.isFinite(item.actualBoundingBoxAscent) && item.actualBoundingBoxAscent > 0 ? item.actualBoundingBoxAscent : fontSize));
+    const descent = Math.max(0,...metrics.map(item => Number.isFinite(item.actualBoundingBoxDescent) ? item.actualBoundingBoxDescent : fontSize*.25));
     const width = wrapWidth ?? Math.max(1,...lines.map(line => textAdvance(context,line)));
-    const align = safeTextAlign(layer.textAlign);
     const offsets = lines.map(line => align === "left" ? 0 : textLineOffset(width,textAdvance(context,line),align));
-    const pad = Math.max(layer.bgTransparent === false ? 4 : 0,layer.outline ? TEXT_OUTLINE_WIDTH/2 : 0);
     const bounds = {
       x:layer.x-pad,y:layer.y-ascent-pad,
       w:Math.max(1,width+pad*2),h:Math.max(1,(lines.length-1)*lineHeight+ascent+descent+pad*2)
@@ -162,11 +257,23 @@
     context.font = fontFor({...layer,fontSize});
     // Font-wide metrics keep the input baseline still while its glyphs change.
     // Older Canvas implementations use a fixed font-size ratio instead.
-    const metrics = context.measureText("Ｍgj");
-    const ascent = Number.isFinite(metrics.fontBoundingBoxAscent) && metrics.fontBoundingBoxAscent > 0
-      ? metrics.fontBoundingBoxAscent : fontSize*.8;
-    const descent = Number.isFinite(metrics.fontBoundingBoxDescent) && metrics.fontBoundingBoxDescent >= 0
-      ? metrics.fontBoundingBoxDescent : fontSize*.2;
+    const {ascent,descent} = verticalFontMetrics(context,fontSize);
+    if(isVerticalWriting(layer)){
+      const layout = layoutText(context,layer);
+      const height = !String(layer.text ?? "") && !(layer.textWidth > 0)
+        ? (safeTextAlign(layer.textAlign) === "left" ? 300 : fontSize) : layout.height;
+      context.restore();
+      const topEdge = layer.y-ascent;
+      const colPad = (lineHeight-fontSize)/2;
+      const origin = transformTextPoint(layer,{x:layer.x-(layout.lines.length-1)*lineHeight-colPad,y:topEdge});
+      return {
+        left:origin.x,
+        top:origin.y,
+        width:layout.lines.length*lineHeight,
+        height,
+        lineHeight
+      };
+    }
     const wrapWidth = effectiveWrapWidth(context,layer);
     const lines = wrapText(context,layer.text,wrapWidth);
     // 旧来の左揃えの入力幅は維持し、中央・右揃えではCanvasと同じ枠幅を使う。
@@ -186,8 +293,24 @@
   function textCaretIndex(context,layer,point){
     point = transformTextPoint(layer,point,true);
     const box = editingTextBox(context,{...layer,rotation:0,textFlipX:false});
+    const fontSize = Number.isFinite(layer.fontSize) && layer.fontSize > 0 ? layer.fontSize : 42;
     context.save();
-    context.font = fontFor(layer);
+    context.font = fontFor({...layer,fontSize});
+    if(isVerticalWriting(layer)){
+      const layout = layoutText(context,layer);
+      const col = Math.max(0,Math.min(layout.columns.length-1,
+        (layout.columns.length-1)-Math.floor((point.x-box.left)/box.lineHeight)));
+      const line = layout.columns[col];
+      const y = point.y-box.top-layout.offsets[col];
+      for(const item of line.items){
+        if(y <= (item.y+item.endY)/2){
+          context.restore();
+          return item.index;
+        }
+      }
+      context.restore();
+      return line.end;
+    }
     const width = effectiveWrapWidth(context,layer);
     const lines = wrappedTextRanges(context,layer.text,width);
     const row = Math.max(0,Math.min(lines.length-1,Math.floor((point.y-box.top)/box.lineHeight)));
@@ -219,8 +342,6 @@
       context.transform(a,b,c,d,layer.x-a*layer.x-c*layer.y,layer.y-b*layer.x-d*layer.y);
     }
     context.font = fontFor(layer);
-    context.textAlign = "left";
-    context.textBaseline = "alphabetic";
     if(layer.bgTransparent === false){
       context.fillStyle = layer.bgColor || "#ffffff";
       const box = layout.localBounds;
@@ -230,6 +351,39 @@
     context.strokeStyle = "#ffffff";
     context.lineWidth = TEXT_OUTLINE_WIDTH;
     context.lineJoin = "round";
+    if(isVerticalWriting(layer)){
+      const fontSize = Number.isFinite(layer.fontSize) && layer.fontSize > 0 ? layer.fontSize : 42;
+      const topEdge = layer.y-layout.ascent;
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      const runs = layout.columns.map((line,index) => ({
+        colCx:layer.x-index*layout.lineHeight+fontSize/2,
+        startY:topEdge+layout.offsets[index],
+        items:line.items
+      }));
+      // 各文字の白縁が前の文字の塗りを覆わないよう、縁取りを先に描いてから塗りを重ねる。
+      for(const method of layer.outline ? ["strokeText","fillText"] : ["fillText"]){
+        for(const run of runs){
+          for(const item of run.items){
+            if(!item.spec || item.spec.type === "space") continue;
+            const cx = run.colCx+item.spec.dx;
+            const cy = run.startY+item.y+item.spec.advance/2+item.spec.dy;
+            if(item.spec.rotated){
+              context.save();
+              context.transform(0,1,-1,0,cx,cy);
+              context[method](item.character,0,0);
+              context.restore();
+            }else{
+              context[method](item.character,cx,cy);
+            }
+          }
+        }
+      }
+      context.restore();
+      return layout;
+    }
+    context.textAlign = "left";
+    context.textBaseline = "alphabetic";
     layout.lines.forEach((line,index) => {
       const x = layer.x+layout.offsets[index];
       const y = layer.y+index*layout.lineHeight;
@@ -337,7 +491,7 @@
   function eligibleForField(layer,property){
     if(property === "arrowHeadSize") return layer.type === "arrow";
     if(property === "opacity") return layer.type === "image";
-    if(["text","fontSize","fontFamily","bold","textWidth","textAlign","lineSpacing","bgColor","bgTransparent"].includes(property)) return layer.type === "text";
+    if(["text","fontSize","fontFamily","bold","textWidth","textAlign","lineSpacing","writingMode","bgColor","bgTransparent"].includes(property)) return layer.type === "text";
     if(property === "outline") return ["text","arrow","line","rect","ellipse"].includes(layer.type);
     if(["fill","fillNone"].includes(property)) return ["rect","ellipse"].includes(layer.type);
     if(property === "color") return ["text","rect","ellipse","arrow","line","ink"].includes(layer.type);
@@ -350,7 +504,7 @@
   const STYLE_DEFAULTS = Object.freeze({
     opacity:100,
     arrowHeadSize:"large",
-    fontFamily:DEFAULT_FONT_FAMILY,bold:true,textWidth:300,textAlign:"left",lineSpacing:DEFAULT_LINE_SPACING,bgColor:"#ffffff",bgTransparent:true,
+    fontFamily:DEFAULT_FONT_FAMILY,bold:true,textWidth:300,textAlign:"left",lineSpacing:DEFAULT_LINE_SPACING,writingMode:"horizontal",bgColor:"#ffffff",bgTransparent:true,
     outline:false,fill:"#ffffff",fillNone:true
   });
   function valueForField(layer,property){
@@ -363,5 +517,5 @@
     return {eligible,mixed:eligible.some(layer => valueForField(layer,property) !== value),value};
   }
 
-  return Object.freeze({TEXT_OUTLINE_WIDTH,SHAPE_OUTLINE_EXTRA,DEFAULT_LINE_SPACING,safeLineSpacing,TEXT_ALIGNS,safeTextAlign,ARROW_HEAD_SCALES,FONT_STACKS,DEFAULT_FONT_FAMILY,textTransform,transformTextPoint,safeFontFamily,safeArrowHeadSize,fontStackFor,fontFor,wrapText,layoutText,editingTextBox,textCaretIndex,drawText,arrowGeometry,drawArrow,drawShape,eligibleForField,valueForField,commonFieldValue});
+  return Object.freeze({TEXT_OUTLINE_WIDTH,SHAPE_OUTLINE_EXTRA,DEFAULT_LINE_SPACING,safeLineSpacing,TEXT_ALIGNS,safeTextAlign,WRITING_MODES,safeWritingMode,isVerticalWriting,verticalGlyphSpec,ARROW_HEAD_SCALES,FONT_STACKS,DEFAULT_FONT_FAMILY,textTransform,transformTextPoint,safeFontFamily,safeArrowHeadSize,fontStackFor,fontFor,wrapText,layoutText,editingTextBox,textCaretIndex,drawText,arrowGeometry,drawArrow,drawShape,eligibleForField,valueForField,commonFieldValue});
 });

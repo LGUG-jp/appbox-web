@@ -4,6 +4,15 @@
     "audioedit": {
       "status": "hidden"
     },
+    "commboard": {
+      "status": "hidden"
+    },
+    "duty-roster": {
+      "status": "hidden"
+    },
+    "mail-merge": {
+      "status": "hidden"
+    },
     "schedule": {
       "status": "hidden"
     },

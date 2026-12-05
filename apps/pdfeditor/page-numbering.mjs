@@ -9,7 +9,7 @@ export const PAGE_NUMBER_FORMATS = ["number", "number-last", "dash"];
 // Explicit margins are millimetres from the paper edge to the text box; omitted means the automatic margin.
 export const PAGE_NUMBER_MARGIN_MM = { min: 3, max: 50, step: 0.5, initial: 10 };
 export const PAGE_NUMBER_FONT = "arial";
-const PADDING = 4;
+export const PAGE_NUMBER_PADDING = 4;
 const MM_TO_PT = 72 / 25.4;
 
 export function resolvePageNumberPosition(position, layout = "same", number = 1) {
@@ -34,13 +34,14 @@ export function pageNumberAnnotation(page, measureText) {
     ? [page.height, page.width] : [page.width, page.height];
   const text = pageNumberText(page.pageNumber);
   const measuredWidth = measureText(text, fontSize);
-  const w = Math.ceil(measuredWidth) + PADDING * 2 + 1;
-  const h = Math.ceil(fontSize * 1.32) + PADDING * 2;
+  const padding = PAGE_NUMBER_PADDING;
+  const w = Math.ceil(measuredWidth) + padding * 2 + 1;
+  const h = Math.ceil(fontSize * 1.32) + padding * 2;
   // The automatic margin reaches the padded box and shrinks on small paper; explicit margins never shrink.
   const explicit = marginX !== undefined;
   const auto = Math.min(72 / 2.54, width / 10, height / 10);
-  const mx = explicit ? marginX * MM_TO_PT - PADDING : auto;
-  const my = explicit ? marginY * MM_TO_PT - PADDING : auto;
+  const mx = explicit ? marginX * MM_TO_PT - padding : auto;
+  const my = explicit ? marginY * MM_TO_PT - padding : auto;
   if (![width, height, measuredWidth].every(Number.isFinite) ||
       measuredWidth < 0 || width <= 0 || height <= 0 ||
       w + mx * 2 > width || h + my * 2 > height) {

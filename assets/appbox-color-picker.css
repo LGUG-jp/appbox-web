@@ -1,0 +1,81 @@
+/* 自由色の調整と定番48色を表示する共通パネル。 */
+@layer appbox {
+  .appbox-color-field{position:relative}
+  .appbox-color-native-field{position:absolute;right:0;top:50%;transform:translateY(-50%);opacity:0;pointer-events:none}
+  .appbox-color-trigger{
+    flex:0 0 auto;width:var(--appbox-color-trigger-width,34px);height:32px;min-height:32px;padding:0;
+    border:1px solid var(--appbox-border);border-radius:var(--appbox-color-trigger-radius,5px);box-shadow:inset 0 0 0 3px var(--appbox-surface);cursor:pointer;
+  }
+  .appbox-color-trigger:disabled{opacity:.55;cursor:not-allowed}
+  .appbox-color-panel{
+    position:fixed;z-index:70;display:flex;flex-direction:column;width:min(288px,calc(100vw - 24px));
+    max-height:calc(100dvh - 24px);min-height:0;overflow:hidden;
+    border:1px solid var(--appbox-border);border-radius:6px;background:var(--appbox-surface);color:var(--appbox-text);box-shadow:var(--appbox-shadow);
+  }
+  .appbox-color-trigger[hidden],.appbox-color-panel[hidden],.appbox-color-recent-group[hidden],.appbox-color-swatch[hidden],.appbox-color-mixed[hidden],.appbox-color-status[hidden],.appbox-color-fallback[hidden]{display:none!important}
+  .appbox-color-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px 6px;font-size:13px;line-height:1.5}
+  .appbox-color-mixed{font-size:11px;color:var(--appbox-muted);font-weight:400}
+  .appbox-color-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 10px 10px}
+  .appbox-color-area{
+    position:relative;height:136px;border:1px solid var(--appbox-border);cursor:crosshair;touch-action:none;
+    background-image:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent);
+  }
+  .appbox-color-marker{position:absolute;width:10px;height:10px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #111;transform:translate(-50%,-50%);pointer-events:none}
+  .appbox-color-axis-hint{display:none;position:absolute;top:5px;left:5px;max-width:calc(100% - 10px);padding:2px 6px;border-radius:3px;background:rgba(0,0,0,.78);color:#fff;font-size:11px;line-height:1.5;white-space:nowrap;pointer-events:none}
+  .appbox-color-area:has(.appbox-color-axis:focus-visible) .appbox-color-axis-hint{display:block}
+  .appbox-color-panel .appbox-color-hue{
+    display:block;width:100%;height:16px;min-height:16px;margin:10px 0;padding:0;appearance:none;
+    border:1px solid var(--appbox-border);border-radius:8px;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);cursor:pointer;
+  }
+  .appbox-color-hue::-webkit-slider-thumb{appearance:none;width:14px;height:20px;border:2px solid #fff;border-radius:4px;background:transparent;box-shadow:0 0 0 1px #111}
+  .appbox-color-hue::-moz-range-thumb{width:10px;height:16px;border:2px solid #fff;border-radius:4px;background:transparent;box-shadow:0 0 0 1px #111}
+  .appbox-color-code-row{display:grid;grid-template-columns:32px 32px minmax(0,1fr);gap:6px;align-items:center}
+  .appbox-color-current{width:32px;height:32px;border:1px solid var(--appbox-border);border-radius:50%}
+  .appbox-color-eyedropper{display:grid;place-items:center;width:32px;height:32px;min-height:32px;padding:5px;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--appbox-text);cursor:pointer}
+  .appbox-color-eyedropper:hover{background:var(--appbox-surface-soft,var(--appbox-surface));border-color:var(--appbox-border)}
+  .appbox-color-eyedropper:disabled{opacity:.55;cursor:wait}
+  .appbox-color-eyedropper svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .appbox-color-status{margin-top:8px;font-size:12px;line-height:1.5}
+  .appbox-color-fallback{max-width:100%;min-height:30px;margin-top:6px;padding:4px 8px;border:1px solid var(--appbox-border);border-radius:4px;background:var(--appbox-surface);color:var(--appbox-text);font:inherit;font-size:12px;line-height:1.5;cursor:pointer}
+  .appbox-color-panel input[type="text"],.appbox-color-panel input[type="number"]{
+    min-width:0;width:100%;height:28px;min-height:28px;padding:3px 5px;border:1px solid var(--appbox-border);border-radius:3px;
+    background:var(--appbox-surface);color:var(--appbox-text);font-size:12px;line-height:1.4;
+  }
+  .appbox-color-hex{font-family:monospace}
+  .appbox-color-rgb{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .appbox-color-rgb > label{display:flex;align-items:center;gap:4px;margin:0;font-size:11px;line-height:1.5}
+  .appbox-color-panel input[aria-invalid="true"]{border-color:#c53030;outline:1px solid #c53030}
+  .appbox-color-section-label{margin:8px 0 4px;font-size:11px;line-height:1.5}
+  .appbox-color-presets,.appbox-color-recent{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
+  .appbox-color-presets{margin-top:8px}
+  .appbox-color-swatch{
+    position:relative;display:grid;place-items:stretch;width:100%;min-width:0;aspect-ratio:1;padding:1px;
+    border:1px solid transparent;border-radius:2px;background:var(--appbox-surface);cursor:pointer;
+  }
+  .appbox-color-swatch-fill{display:block;min-width:0;min-height:0;outline:1px solid rgba(0,0,0,.16);outline-offset:-1px}
+  .appbox-color-swatch[aria-pressed="true"]{border-color:var(--appbox-text)}
+  .appbox-color-swatch[aria-pressed="true"]::after{content:"✓" / "";position:absolute;inset:0;display:grid;place-items:center;color:#111;font-size:13px;font-weight:700;text-shadow:0 0 2px #fff,0 0 2px #fff;pointer-events:none}
+  .appbox-color-footer{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:6px;padding:7px 10px;border-top:1px solid var(--appbox-border)}
+  .appbox-color-footer button{min-height:30px;padding:4px 8px;border:1px solid var(--appbox-border);border-radius:4px;background:var(--appbox-surface);color:var(--appbox-text);font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
+  .appbox-color-footer .appbox-color-apply{background:var(--appbox-primary-soft,#fff6bd);font-weight:700}
+  .appbox-color-trigger:focus-visible,.appbox-color-panel button:focus-visible,.appbox-color-panel input:focus-visible{outline:2px solid #0099cc;outline-offset:1px}
+  .appbox-color-panel .appbox-color-swatch:focus-visible{outline-offset:-1px;z-index:1}
+  @media(pointer:coarse){
+    .appbox-color-trigger{width:44px;height:44px;min-height:44px}
+    .appbox-color-panel{width:min(360px,calc(100vw - 24px))}
+    .appbox-color-code-row{grid-template-columns:44px 32px minmax(0,1fr)}
+    .appbox-color-eyedropper{width:44px;height:44px;min-height:44px}
+    .appbox-color-fallback{min-height:44px;font-size:16px}
+    .appbox-color-presets,.appbox-color-recent{gap:4px}
+    .appbox-color-panel input[type="text"],.appbox-color-panel input[type="number"],.appbox-color-footer button{height:36px;min-height:36px;font-size:16px}
+    .appbox-color-panel .appbox-color-hue{height:24px;min-height:24px}
+  }
+  @media(forced-colors:active){
+    .appbox-color-panel,.appbox-color-footer button,.appbox-color-eyedropper,.appbox-color-fallback{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
+    .appbox-color-trigger,.appbox-color-current,.appbox-color-area,.appbox-color-hue,.appbox-color-swatch-fill{forced-color-adjust:none}
+    .appbox-color-panel .appbox-color-apply{background:Highlight;color:HighlightText}
+    .appbox-color-trigger:focus-visible,.appbox-color-panel button:focus-visible,.appbox-color-panel input:focus-visible{outline-color:Highlight}
+    .appbox-color-swatch[aria-pressed="true"]{border-color:CanvasText}
+    .appbox-color-axis-hint{forced-color-adjust:auto;background:CanvasText;color:Canvas}
+  }
+}

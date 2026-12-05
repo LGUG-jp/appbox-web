@@ -31,6 +31,7 @@
 
   let allReferenceRows = [], referenceDate = "", midnightTimer;
   let referenceFollowsToday = true;
+  let selectedReferenceYear = null, yearFollowsToday = true;
   function renderReference() {
     const rows = allReferenceRows;
     const includePrevious = Boolean(byId("reference-previous-era")?.checked);
@@ -41,9 +42,9 @@
       if (!group.length) continue;
       const table = made("table", undefined, "reference-table");
       table.setAttribute("aria-describedby", "reference-note reference-range");
-      const ages = `${first}〜${last}歳`;
+      const ages = `${group[0].age}〜${group.at(-1).age}歳`;
       const caption = made("caption", ages), head = made("thead"), headings = made("tr"), body = made("tbody");
-      for (const [label, detail] of [["西暦", "西暦（生年）"], ["和暦", "和暦（生年）"], ["年齢", "今年の誕生日に迎える年齢"]]) {
+      for (const [label, detail] of [["西暦", "西暦（生年）"], ["和暦", "和暦（生年）"], ["年齢", `${allReferenceRows[0].year}年の誕生日に迎える年齢`]]) {
         const th = made("th", label); th.scope = "col"; th.setAttribute("aria-label", detail); headings.append(th);
       }
       head.append(headings);
@@ -60,19 +61,31 @@
     }
     byId("reference-rows").replaceChildren(fragment);
   }
+  function referenceNote(id, year) {
+    byId(id).replaceChildren("年齢は", made("strong", `${year}年の誕生日に迎える年齢`), "です。その年の誕生日前は1歳引いてください。");
+  }
   function refreshReference() {
     try {
       const now = C.today(), stamp = C.iso(now);
-      if (stamp === referenceDate) return;
-      allReferenceRows = C.referenceRows(now);
-      referenceDate = stamp;
-      byId("reference-title").textContent = `${now.year}年版`;
       byId("reference-today").textContent = C.western(now);
       byId("reference-today").dateTime = stamp;
-      byId("reference-caption").textContent = `${now.year}年版 西暦・和暦・年齢早見表。各表を上から下へ、左の表から右の表へ読みます。`;
-      byId("reference-range").textContent = `${allReferenceRows.at(-1).year}年〜${now.year}年生まれを表示。改元した年は新元号の「元年」を表示します。「改元年の旧元号も表示」で併記できます。生年月日から年齢を調べる場合は「生年月日から年齢計算」をご利用ください。`;
-      byId("error-reference").textContent = "";
+      const year = yearFollowsToday ? now.year : selectedReferenceYear;
+      if (yearFollowsToday) {
+        byId("reference-base-year").value = String(year);
+        byId("reference-base-year").removeAttribute("aria-invalid");
+        byId("error-reference").textContent = "";
+      }
+      byId("reference-year-mode").textContent = yearFollowsToday ? "今年に自動追従中"
+        : byId("reference-base-year").getAttribute("aria-invalid") === "true" ? "基準年の入力を確認" : "指定年を表示中";
+      if (stamp === referenceDate && year === allReferenceRows[0]?.year) return;
+      allReferenceRows = C.referenceRows(C.date(year, 1, 1));
+      referenceDate = stamp;
+      byId("reference-title").textContent = `${year}年版`;
+      byId("reference-caption").textContent = `${year}年版 西暦・和暦・年齢早見表。各表を上から下へ、左の表から右の表へ読みます。`;
+      byId("reference-range").textContent = `${allReferenceRows.at(-1).year}年〜${year}年生まれを表示。改元した年は新元号の「元年」を表示します。「改元年の旧元号も表示」で併記できます。生年月日から年齢を調べる場合は「生年月日から年齢計算」をご利用ください。`;
+      referenceNote("reference-note", year);
       renderReference();
+      if (printDialog.open) renderPrintSheet();
     } catch (error) {
       referenceDate = ""; allReferenceRows = []; renderReference();
       byId("reference-title").textContent = "早見表";
@@ -81,6 +94,25 @@
       byId("error-reference").textContent = "端末の日付を確認してください。" + error.message;
     }
   }
+  byId("reference-base-year").addEventListener("input", () => {
+    yearFollowsToday = false;
+    try {
+      selectedReferenceYear = C.date(byId("reference-base-year").value, 1, 1).year;
+      byId("reference-base-year").removeAttribute("aria-invalid");
+      byId("error-reference").textContent = "";
+      refreshReference();
+    } catch (_) {
+      // 未完成・不正な入力では直前の有効な表を維持し、印刷も同じ年を使う。
+      selectedReferenceYear = allReferenceRows[0]?.year ?? null;
+      byId("reference-base-year").setAttribute("aria-invalid", "true");
+      byId("reference-year-mode").textContent = "基準年の入力を確認";
+      byId("error-reference").textContent = `基準年は西暦${C.MIN_YEAR}〜${C.MAX_YEAR}年の整数で入力してください。表示・印刷は${selectedReferenceYear}年版のままです。`;
+    }
+  });
+  byId("reference-current-year").addEventListener("click", () => {
+    yearFollowsToday = true;
+    refreshReference();
+  });
   function scheduleDateRefresh() {
     window.clearTimeout(midnightTimer);
     const now = new Date(), next = new Date(now);
@@ -319,8 +351,9 @@
     if (!allReferenceRows.length) return false;
     const current = C.today();
     const includePrevious = Boolean(byId("reference-previous-era")?.checked);
-    byId("print-year").textContent = `${current.year}年版`;
+    byId("print-year").textContent = `${allReferenceRows[0].year}年版`;
     byId("print-date").textContent = "作成日：" + C.western(current);
+    referenceNote("print-sheet-note", allReferenceRows[0].year);
     const fragment = document.createDocumentFragment();
     for (const [first, last] of C.REFERENCE_GROUPS) {
       const group = allReferenceRows.filter(row => row.age >= first && row.age <= last);
@@ -328,9 +361,9 @@
       const block = made("section", undefined, "print-block");
       const heading = made("h3", `${group[0].age}〜${group.at(-1).age}歳`);
       const table = made("table", undefined, "print-table"), head = made("thead"), tr = made("tr"), body = made("tbody");
-      table.setAttribute("aria-label", `${current.year}年版・${heading.textContent}の早見表`);
+      table.setAttribute("aria-label", `${allReferenceRows[0].year}年版・${heading.textContent}の早見表`);
       table.setAttribute("aria-describedby", "print-sheet-note");
-      for (const [label, detail] of [["西暦", "西暦（生年）"], ["和暦", "和暦（生年）"], ["年齢", "今年の誕生日に迎える年齢"]]) {
+      for (const [label, detail] of [["西暦", "西暦（生年）"], ["和暦", "和暦（生年）"], ["年齢", `${allReferenceRows[0].year}年の誕生日に迎える年齢`]]) {
         const th = made("th", label); th.scope = "col"; th.setAttribute("aria-label", detail); tr.append(th);
       }
       head.append(tr);

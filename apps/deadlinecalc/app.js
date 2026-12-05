@@ -64,7 +64,16 @@
   // カレンダー操作部
   var btnPrevMonth = document.getElementById("btn-prev-month");
   var btnNextMonth = document.getElementById("btn-next-month");
+  var btnPrevYear = document.getElementById("btn-prev-year");
+  var btnNextYear = document.getElementById("btn-next-year");
+  var yearPicker = document.getElementById("calc-year-picker");
+  var btnCalYear = document.getElementById("btn-cal-year");
+  var calYearLabel = document.getElementById("cal-year-label");
   var selectCalYear = document.getElementById("select-cal-year");
+  var yearOptions = [];
+  var activePickerYear = state.currentYear;
+  var pickerYearPrefix = "";
+  var lastPickerDigitAt = 0;
   var selectCalMonth = document.getElementById("select-cal-month");
   var btnCalToday = document.getElementById("btn-cal-today");
   var calendarGrid = document.getElementById("calendar-grid");
@@ -139,15 +148,26 @@
   function initYearMonthSelects() {
     selectCalYear.innerHTML = "";
     yearlySelectYear.innerHTML = "";
-    for (var y = 1955; y <= 2050; y++) {
-      var opt = document.createElement("option");
-      opt.value = y;
-      opt.textContent = y + "年（" + getEraShortName(y) + "）";
-      if (y === state.currentYear) opt.selected = true;
+    yearOptions = [];
+    for (var y = MIN_CALENDAR_YEAR; y <= MAX_CALENDAR_YEAR; y++) {
+      var opt = document.createElement("div");
+      opt.id = "cal-year-option-" + y;
+      opt.className = "calc-year-option";
+      opt.dataset.year = String(y);
+      opt.textContent = formatPickerYear(y);
+      opt.setAttribute("role", "option");
+      opt.setAttribute("aria-selected", String(y === state.currentYear));
+      opt.addEventListener("click", function () {
+        choosePickerYear(Number(this.dataset.year));
+      });
       selectCalYear.appendChild(opt);
-
-      var optY = opt.cloneNode(true);
-      if (y === state.currentYear) optY.selected = true;
+      yearOptions.push(opt);
+    }
+    for (var yy = 1955; yy <= 2050; yy++) {
+      var optY = document.createElement("option");
+      optY.value = yy;
+      optY.textContent = formatPickerYear(yy);
+      if (yy === state.currentYear) optY.selected = true;
       yearlySelectYear.appendChild(optY);
     }
 
@@ -167,7 +187,60 @@
     if (year >= 2019) return "令和" + (year === 2019 ? "元" : year - 2018) + "年";
     if (year >= 1989) return "平成" + (year === 1989 ? "元" : year - 1988) + "年";
     if (year >= 1926) return "昭和" + (year === 1926 ? "元" : year - 1925) + "年";
+    if (year >= 1912) return "大正" + (year === 1912 ? "元" : year - 1911) + "年";
+    if (year >= 1868) return "明治" + (year === 1868 ? "元" : year - 1867) + "年";
     return "";
+  }
+
+  function formatPickerYear(year) {
+    return year + "年（" + getEraShortName(year) + "）";
+  }
+
+  function syncPickerYear() {
+    calYearLabel.textContent = formatPickerYear(state.currentYear);
+    btnCalYear.setAttribute("aria-label", "年を選択: " + calYearLabel.textContent);
+    yearOptions.forEach(function (opt) {
+      opt.setAttribute("aria-selected", String(Number(opt.dataset.year) === state.currentYear));
+    });
+  }
+
+  function focusPickerYear(year) {
+    activePickerYear = Math.max(MIN_CALENDAR_YEAR, Math.min(MAX_CALENDAR_YEAR, year));
+    var opt = yearOptions[activePickerYear - MIN_CALENDAR_YEAR];
+    yearOptions.forEach(function (item) { item.classList.toggle("is-active", item === opt); });
+    selectCalYear.setAttribute("aria-activedescendant", opt.id);
+    // リストの中だけをスクロールし、ページ位置は変えない。
+    selectCalYear.scrollTop = opt.offsetTop - (selectCalYear.clientHeight - opt.offsetHeight) / 2;
+  }
+
+  function openYearPicker() {
+    pickerYearPrefix = "";
+    selectCalYear.hidden = false;
+    btnCalYear.setAttribute("aria-expanded", "true");
+    selectCalYear.focus({ preventScroll: true });
+    focusPickerYear(state.currentYear);
+  }
+
+  function closeYearPicker(restoreFocus) {
+    if (selectCalYear.hidden) return;
+    selectCalYear.hidden = true;
+    btnCalYear.setAttribute("aria-expanded", "false");
+    selectCalYear.removeAttribute("aria-activedescendant");
+    if (restoreFocus) btnCalYear.focus({ preventScroll: true });
+  }
+
+  function choosePickerYear(year) {
+    if (!Number.isInteger(year) || !isSupportedCalendarYear(year)) return;
+    state.currentYear = year;
+    closeYearPicker(true);
+    renderCalendar();
+  }
+
+  function moveCalendarYear(delta) {
+    var year = state.currentYear + delta;
+    if (!isSupportedCalendarYear(year)) return;
+    state.currentYear = year;
+    renderCalendar();
   }
 
   // ==========================================
@@ -178,8 +251,10 @@
   }
 
   function renderCalendar() {
-    selectCalYear.value = state.currentYear;
+    syncPickerYear();
     selectCalMonth.value = state.currentMonth;
+    btnPrevYear.disabled = state.currentYear === MIN_CALENDAR_YEAR;
+    btnNextYear.disabled = state.currentYear === MAX_CALENDAR_YEAR;
     btnPrevMonth.disabled = state.currentYear === MIN_CALENDAR_YEAR && state.currentMonth === 1;
     btnNextMonth.disabled = state.currentYear === MAX_CALENDAR_YEAR && state.currentMonth === 12;
 
@@ -559,9 +634,63 @@
     renderCalendar();
   });
 
-  selectCalYear.addEventListener("change", function () {
-    state.currentYear = Number(this.value);
-    renderCalendar();
+  btnPrevYear.addEventListener("click", function () { moveCalendarYear(-1); });
+  btnNextYear.addEventListener("click", function () { moveCalendarYear(1); });
+
+  btnCalYear.addEventListener("click", function () {
+    if (selectCalYear.hidden) openYearPicker();
+    else closeYearPicker(true);
+  });
+  btnCalYear.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      openYearPicker();
+    }
+  });
+  selectCalYear.addEventListener("keydown", function (e) {
+    if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (/^[0-9]$/.test(e.key)) {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (e.timeStamp - lastPickerDigitAt > 1000 || pickerYearPrefix.length === 4) {
+        pickerYearPrefix = "";
+      }
+      lastPickerDigitAt = e.timeStamp;
+      pickerYearPrefix += e.key;
+      var match = yearOptions.find(function (option) { return option.dataset.year.startsWith(pickerYearPrefix); });
+      if (match) focusPickerYear(Number(match.dataset.year));
+      return;
+    }
+    var year = activePickerYear;
+    if (e.key === "ArrowUp") year--;
+    else if (e.key === "ArrowDown") year++;
+    else if (e.key === "PageUp") year -= 9;
+    else if (e.key === "PageDown") year += 9;
+    else if (e.key === "Home") year = MIN_CALENDAR_YEAR;
+    else if (e.key === "End") year = MAX_CALENDAR_YEAR;
+    else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      choosePickerYear(year);
+      return;
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      closeYearPicker(true);
+      return;
+    } else if (e.key === "Tab") {
+      // フォーカスをトリガーへ戻して通常のTab順に委ねる。
+      closeYearPicker(true);
+      return;
+    } else return;
+    pickerYearPrefix = "";
+    e.preventDefault();
+    focusPickerYear(year);
+  });
+  // 外側クリックやフォーカス移動で閉じる。リスト内クリックは選択処理に任せる。
+  document.addEventListener("click", function (e) {
+    if (!selectCalYear.hidden && !yearPicker.contains(e.target)) closeYearPicker(false);
+  });
+  yearPicker.addEventListener("focusout", function (e) {
+    if (e.relatedTarget && !yearPicker.contains(e.relatedTarget)) closeYearPicker(false);
   });
 
   selectCalMonth.addEventListener("change", function () {
