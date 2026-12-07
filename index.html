@@ -12,14 +12,14 @@
 <!-- 共創アプリBOX v2.5.0 -->
 
 <!-- 共通アセット。ポータル専用CSSより前に読み込むこと。 -->
-<link rel="stylesheet" href="./assets/appbox-tokens.css?v=ea34c3ad">
-<link rel="stylesheet" href="./assets/appbox-themes.css?v=1033ae83">
+<link rel="stylesheet" href="./assets/appbox-tokens.css?v=d9f4915c">
+<link rel="stylesheet" href="./assets/appbox-themes.css?v=a072d00d">
 <link rel="stylesheet" href="./assets/appbox-base.css?v=df91469d">
 <link rel="stylesheet" href="./assets/appbox-chrome.css?v=75d95a65">
 
 <script src="./assets/portal/config-init.js?v=1ce76827"></script>
 
-<link rel="stylesheet" href="./assets/portal/portal.css?v=2cdcca35">
+<link rel="stylesheet" href="./assets/portal/portal.css?v=40856007">
 </head>
 
 <body>
@@ -60,302 +60,351 @@
 
 <div class="config-notice" id="configNotice" role="status" aria-live="polite" hidden></div>
 
-<section class="apps-grid" id="appsGrid">
-
-  <a class="app-card" href="./apps/qrcode/" data-app-id="qrcode" data-color="purple" data-keywords="qr qrcode qrコード 二次元コード url 文字列 画像 svg png" aria-label="QRコード作成を開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="7" height="7" rx="1"/>
-            <rect x="14" y="3" width="7" height="7" rx="1"/>
-            <rect x="3" y="14" width="7" height="7" rx="1"/>
-            <path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 19v2"/>
-          </svg>
+<div class="app-sections" id="appSections">
+<section class="app-section" aria-labelledby="schedule-apps-title">
+  <h2 class="app-section-title" id="schedule-apps-title">日付・スケジュール</h2>
+  <div class="apps-grid">
+    <a class="app-card" href="./apps/schedule/" data-app-id="schedule" data-color="orange" data-keywords="日程 調整 日程調整 スケジュール 会議 出欠 予定 ○ △ ×" aria-label="庁内日程調整を開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="5" width="18" height="16" rx="2"/>
+              <path d="M16 3v4M8 3v4M3 10h18"/>
+              <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>
+            </svg>
+          </div>
+          <h3 class="app-title">庁内日程調整</h3>
         </div>
-        <h2 class="app-title">QRコード作成</h2>
-      </div>
-      <div class="app-content">
-        <p class="app-desc">URLや案内文などを、QRコードで手軽に共有したいときに。</p>
-      </div>
-    </div>
-  </a>
-
-  <a class="app-card" href="./apps/schedule/" data-app-id="schedule" data-color="orange" data-keywords="日程 調整 日程調整 スケジュール 会議 出欠 予定 ○ △ ×" aria-label="庁内日程調整を開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="5" width="18" height="16" rx="2"/>
-            <path d="M16 3v4M8 3v4M3 10h18"/>
-            <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>
-          </svg>
+        <div class="app-content">
+          <p class="app-desc">会議や打合せの候補日を集めて、みんなの予定を調整したいときに。</p>
         </div>
-        <h2 class="app-title">庁内日程調整</h2>
       </div>
-      <div class="app-content">
-        <p class="app-desc">会議や打合せの候補日を集めて、みんなの予定を調整したいときに。</p>
-      </div>
-    </div>
-  </a>
+    </a>
 
-  <a class="app-card" href="./apps/duty-roster/" data-app-id="duty-roster" data-color="orange" data-keywords="当番 当番表 割当 名簿 午前 午後 時間帯 Excel 印刷" aria-label="当番表自動作成を開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="5" width="18" height="16" rx="2"/>
-            <path d="M8 3v4m8-4v4M3 10h18m-13 5h3m2 0h3"/>
-          </svg>
+    <a class="app-card" href="./apps/attendance/" data-app-id="attendance" data-color="cyan" data-keywords="勤怠 打刻 出勤 退勤 職員番号 履歴 CSV" aria-label="勤怠かんたん打刻を開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 7v5l3 2"/>
+            </svg>
+          </div>
+          <h3 class="app-title">勤怠かんたん打刻</h3>
         </div>
-        <h2 class="app-title">当番表自動作成</h2>
+        <div class="app-content">
+          <p class="app-desc">自分の出勤・退勤を記録し、履歴の確認やCSV保存をしたいときに。</p>
+        </div>
       </div>
-      <div class="app-content">
-        <p class="app-desc">職員と当番の時間帯を設定し、当番表を作成・調整します。</p>
-      </div>
-    </div>
-  </a>
+    </a>
 
-  <a class="app-card" href="./apps/textdiff/" data-app-id="textdiff" data-color="blue" data-keywords="文章 差分 チェック 比較 word ワード テキスト 文書 改定 変更 新旧対照表" aria-label="文章差分チェッカーを開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M6 3h9l3 3v15H6z"/>
-            <path d="M14 3v4h4M9 11h6M9 15h6M9 19h4"/>
-          </svg>
+    <a class="app-card" href="./apps/duty-roster/" data-app-id="duty-roster" data-color="orange" data-keywords="当番 当番表 割当 名簿 午前 午後 時間帯 Excel 印刷" aria-label="当番表自動作成を開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="5" width="18" height="16" rx="2"/>
+              <path d="M8 3v4m8-4v4M3 10h18m-13 5h3m2 0h3"/>
+            </svg>
+          </div>
+          <h3 class="app-title">当番表自動作成</h3>
         </div>
-        <h2 class="app-title">文章差分チェッカー</h2>
+        <div class="app-content">
+          <p class="app-desc">職員と当番の時間帯を設定し、当番表を作成・調整します。</p>
+        </div>
       </div>
-      <div class="app-content">
-        <p class="app-desc">新旧の文書を比べて、変更箇所の確認や新旧対照表の作成をしたいときに。</p>
-      </div>
-    </div>
-  </a>
+    </a>
 
-  <a class="app-card" href="./apps/csvdiff/" data-app-id="csvdiff" data-color="green" data-keywords="csv 差分 チェック 比較 データ 表 行 セル 変更 追加 削除" aria-label="CSV差分チェッカーを開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="4" y="3" width="16" height="18" rx="2"/>
-            <path d="M4 8h16M9 8v13M15 8v13M4 14h16"/>
-          </svg>
+    <a class="app-card" href="./apps/datetools/" data-app-id="datetools" data-color="blue" data-keywords="早見表 一覧表 生年 対応表 日付 和暦 西暦 元号 明治 大正 昭和 平成 令和 年齢 満年齢 生年月日 誕生日 年度末 計算 印刷" aria-label="西暦・和暦・年齢早見表を開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="5" width="18" height="16" rx="2"/>
+              <path d="M16 3v4M8 3v4M3 10h18"/>
+              <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>
+            </svg>
+          </div>
+          <h3 class="app-title">西暦・和暦・年齢早見表</h3>
         </div>
-        <h2 class="app-title">CSV差分チェッカー</h2>
+        <div class="app-content">
+          <p class="app-desc">西暦・和暦・年齢の対応を調べたり、生年月日から年齢を確認したいときに。</p>
+        </div>
       </div>
-      <div class="app-content">
-        <p class="app-desc">更新前後のCSVを比べて、追加・変更・削除されたデータを確認したいときに。</p>
-      </div>
-    </div>
-  </a>
+    </a>
 
-  <a class="app-card" href="./apps/flowchart/" data-app-id="flowchart" data-color="purple" data-keywords="フロー図 構成図 図 作図 excalidraw mermaid ネットワーク 業務フロー システム構成 矢印 かんたん作成 スイムレーン To-Be As-Is 業務改善 窓口改革" aria-label="フロー図メーカーを開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="7" height="5" rx="1"/>
-            <rect x="14" y="4" width="7" height="5" rx="1"/>
-            <rect x="8.5" y="15" width="7" height="5" rx="1"/>
-            <path d="M6.5 9v2.5H12M17.5 9v2.5H12M12 11.5V15"/>
-          </svg>
+    <a class="app-card" href="./apps/deadlinecalc/" data-app-id="deadlinecalc" data-color="green" data-keywords="期限 日数 開庁日 祝日 営業日 期間 締め切り 計算 初日不算入 休日 翌開庁日 前開庁日" aria-label="期限・日数かんたん計算を開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2"/>
+              <path d="M16 2v4M8 2v4M3 10h18"/>
+              <path d="m9 16 2 2 4-4"/>
+            </svg>
+          </div>
+          <h3 class="app-title">期限・日数かんたん計算</h3>
         </div>
-        <h2 class="app-title">フロー図メーカー</h2>
+        <div class="app-content">
+          <p class="app-desc">「○日後はいつ？」「この期限は何日？」を、休日や開庁日も含めて確認したいときに。</p>
+        </div>
       </div>
-      <div class="app-content">
-        <p class="app-desc">業務の流れやシステム構成を、図で分かりやすく整理したいときに。</p>
-      </div>
-    </div>
-  </a>
+    </a>
 
-  <a class="app-card" href="./apps/pdfeditor/" data-app-id="pdfeditor" data-color="red" data-keywords="pdf 編集 しおり アウトライン 目次 結合 回転 並べ替え コメント テキスト 四角 枠 矢印 ページ 番号 連番 画像 PNG JPEG 貼り付け 手書き ペン フリーハンド 消しゴム 墨消し マスキング 黒塗り 白塗り" aria-label="PDFかんたん編集を開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M6 2h8l4 4v16H6z"/>
-            <path d="M14 2v5h5"/>
-            <path d="M9 12h6M9 16h4"/>
-            <rect x="13.5" y="13.5" width="6.5" height="5.5" rx="1"/>
-          </svg>
+    <a class="app-card" href="./apps/novachart/" data-app-id="novachart" data-color="blue" data-keywords="ガントチャート ガント 工程表 工程 wbs スケジュール 進捗 進捗管理 日程 計画 段取り プロジェクト 作業 テンプレート イベント 広報 契約 工事 教育委員会 excel pdf novachart" aria-label="ガントチャート作成アプリを開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 4v16h16"/>
+              <path d="M7 8h6"/>
+              <path d="M10 12h7"/>
+              <path d="M8 16h5"/>
+            </svg>
+          </div>
+          <h3 class="app-title">ガントチャート作成アプリ</h3>
         </div>
-        <h2 class="app-title">PDFかんたん編集</h2>
-      </div>
-      <div class="app-content">
-        <p class="app-desc">PDFのページをまとめたり並べ替えたり、墨消しや手書き・画像・スタンプ・ページ番号・透かしを加えたいときに。</p>
-      </div>
-    </div>
-  </a>
-
-  <a class="app-card" href="./apps/imageedit/" data-app-id="imageedit" data-color="yellow" data-keywords="作業ファイル 編集再開 画像 加工 編集 トリミング 切り抜き リサイズ 圧縮 容量 jpeg jpg png webp 変換 モザイク 黒塗り 回転 反転 exif 注釈 合成 レイヤー ズーム 貼り付け 複数選択" aria-label="画像かんたん加工を開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="16" rx="2"/>
-            <circle cx="8.5" cy="9" r="1.5"/>
-            <path d="m4 17 4.7-4.7 3.2 3.2 2.1-2.1 6 6"/>
-            <path d="M18 2v4M16 4h4"/>
-          </svg>
+        <div class="app-content">
+          <p class="app-desc">作業の段取りと日程を工程表（ガントチャート）にまとめ、Excel・PDFで共有したいときに。</p>
         </div>
-        <h2 class="app-title">画像かんたん加工</h2>
       </div>
-      <div class="app-content">
-        <p class="app-desc">画像の切り抜きやモザイク、文字・図形・手書き・スタンプの追加をサッと済ませたいときに。作業の保存・再開にも対応。</p>
-      </div>
-    </div>
-  </a>
-
-  <a class="app-card" href="./apps/kakeizu/" data-app-id="kakeizu" data-color="purple" data-keywords="相続 相続関係図 法定相続人 相続人 被相続人 家系図 親族関係図 ジェノグラム 親族 家族 戸籍 系譜" aria-label="相続関係図（ジェノグラム）作成ツールを開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24"
-               fill="none"
-               stroke="currentColor"
-               stroke-width="1.8"
-               stroke-linecap="round"
-               stroke-linejoin="round">
-            <circle cx="7.5" cy="5" r="2.5"/>
-            <rect x="14" y="2.5" width="5" height="5" rx=".5"/>
-            <path d="M10 5h4"/>
-            <path d="M12 5v5"/>
-            <path d="M6 10h12"/>
-            <path d="M6 10v3.5"/>
-            <path d="M12 10v3.5"/>
-            <path d="M18 10v3.5"/>
-            <circle cx="6" cy="16.5" r="2.5"/>
-            <rect x="9.5" y="14" width="5" height="5" rx=".5"/>
-            <circle cx="18" cy="16.5" r="2.5"/>
-            <path d="M6 19v2"/>
-            <path d="M12 19v2"/>
-            <path d="M18 19v2"/>
-          </svg>
-        </div>
-        <h2 class="app-title">相続関係図（ジェノグラム）作成ツール</h2>
-      </div>
-      <div class="app-content">
-        <p class="app-desc">人物や親族の関係を図上で作成し、詳細モードで相続相談に必要な情報も整理したいときに。</p>
-      </div>
-    </div>
-  </a>
-
-  <a class="app-card" href="./apps/datetools/" data-app-id="datetools" data-color="blue" data-keywords="早見表 一覧表 生年 対応表 日付 和暦 西暦 元号 明治 大正 昭和 平成 令和 年齢 満年齢 生年月日 誕生日 年度末 計算 印刷" aria-label="西暦・和暦・年齢早見表を開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="5" width="18" height="16" rx="2"/>
-            <path d="M16 3v4M8 3v4M3 10h18"/>
-            <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>
-          </svg>
-        </div>
-        <h2 class="app-title">西暦・和暦・年齢早見表</h2>
-      </div>
-      <div class="app-content">
-        <p class="app-desc">西暦・和暦・年齢の対応を調べたり、生年月日から年齢を確認したいときに。</p>
-      </div>
-    </div>
-  </a>
-
-  <a class="app-card" href="./apps/deadlinecalc/" data-app-id="deadlinecalc" data-color="green" data-keywords="期限 日数 開庁日 祝日 営業日 期間 締め切り 計算 初日不算入 休日 翌開庁日 前開庁日" aria-label="期限・日数かんたん計算を開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2"/>
-            <path d="M16 2v4M8 2v4M3 10h18"/>
-            <path d="m9 16 2 2 4-4"/>
-          </svg>
-        </div>
-        <h2 class="app-title">期限・日数かんたん計算</h2>
-      </div>
-      <div class="app-content">
-        <p class="app-desc">「○日後はいつ？」「この期限は何日？」を、休日や開庁日も含めて確認したいときに。</p>
-      </div>
-    </div>
-  </a>
-
-  <a class="app-card" href="./apps/videoedit/" data-app-id="videoedit" data-color="red" data-keywords="動画 video mp4 トリム トリミング クロップ 切り出し 編集 BGM ナレーション 音声" aria-label="動画かんたん編集を開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="5" width="18" height="14" rx="2"/>
-            <path d="m10 9 5 3-5 3z"/>
-          </svg>
-        </div>
-        <h2 class="app-title">動画かんたん編集</h2>
-      </div><div class="app-content">
-        <p class="app-desc">動画の切り出しや画面のトリミング、BGM・ナレーションの追加に。書き出しにはHTTPS等が必要です。</p>
-      </div>
-    </div>
-  <a class="app-card" href="./apps/novachart/" data-app-id="novachart" data-color="blue" data-keywords="ガントチャート ガント 工程表 工程 wbs スケジュール 進捗 進捗管理 日程 計画 段取り プロジェクト 作業 テンプレート イベント 広報 契約 工事 教育委員会 excel pdf novachart" aria-label="ガントチャート作成アプリを開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M4 4v16h16"/>
-            <path d="M7 8h6"/>
-            <path d="M10 12h7"/>
-            <path d="M8 16h5"/>
-          </svg>
-        </div>
-        <h2 class="app-title">ガントチャート作成アプリ</h2>
-      </div>
-      <div class="app-content">
-        <p class="app-desc">作業の段取りと日程を工程表（ガントチャート）にまとめ、Excel・PDFで共有したいときに。</p>
-      </div>
-    </div>
-  </a>
-
-  <a class="app-card" href="./apps/audioedit/" data-app-id="audioedit" data-color="cyan" data-keywords="音声 録音 会議 研修 トリム トリミング 切り出し 分割 試聴 MP3 M4A WAV audioedit" aria-label="音声かんたん編集を開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"/></svg>
-        </div>
-        <h2 class="app-title">音声かんたん編集</h2>
-      </div>
-      <div class="app-content">
-        <p class="app-desc">録音の必要な範囲を切り出して試聴・保存できます。一定時間ごとの分割にも対応しています。</p>
-      </div>
-    </div>
-  </a>
-
-  <a class="app-card" href="./apps/commboard/" data-app-id="commboard" data-color="yellow" data-keywords="コミュニケーション 支援 ボード 指さし 指差し 筆談 窓口 来庁者 障がい 聴覚 高齢者 外国人 外国語 英語 ふりがな 印刷 ラミネート テンプレート 図解 引っ越し 住民票 戸籍 証明書 国民年金 commboard" aria-label="コミュニケーション支援ボード作成を開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9M15 10v9"/></svg>
-        </div>
-        <h2 class="app-title">コミュニケーション支援ボード作成</h2>
-      </div>
-      <div class="app-content">
-        <p class="app-desc">窓口で指さして用件を伝えるボードを、テンプレートから作って印刷したいときに。</p>
-      </div>
-    </div>
-  </a>
-
-  <a class="app-card" href="./apps/mail-merge/" data-app-id="mail-merge" data-color="blue" data-keywords="差し込み 印刷 宛名 郵便番号 住所 カスタマバーコード 帳票 PDF CSV 通知書 mail merge" aria-label="かんたん差し込み印刷を開く">
-    <div class="card-inner">
-      <div class="card-head">
-        <div class="app-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
-            <path d="M7 10h10M7 13h10M8 16v2m3-3v3m2-2v2m3-3v3"></path>
-          </svg>
-        </div>
-        <h2 class="app-title">かんたん差し込み印刷</h2>
-      </div>
-      <div class="app-content">
-        <p class="app-desc">帳票PDFに宛名とカスタマバーコードを差し込み、一括でPDFを作成。</p>
-      </div>
-    </div>
-  </a>
-
+    </a>
+  </div>
 </section>
+
+<section class="app-section" aria-labelledby="documents-apps-title">
+  <h2 class="app-section-title" id="documents-apps-title">文書・データ</h2>
+  <div class="apps-grid">
+    <a class="app-card" href="./apps/textdiff/" data-app-id="textdiff" data-color="blue" data-keywords="文章 差分 チェック 比較 word ワード テキスト 文書 改定 変更 新旧対照表" aria-label="文章差分チェッカーを開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 3h9l3 3v15H6z"/>
+              <path d="M14 3v4h4M9 11h6M9 15h6M9 19h4"/>
+            </svg>
+          </div>
+          <h3 class="app-title">文章差分チェッカー</h3>
+        </div>
+        <div class="app-content">
+          <p class="app-desc">新旧の文書を比べて、変更箇所の確認や新旧対照表の作成をしたいときに。</p>
+        </div>
+      </div>
+    </a>
+
+    <a class="app-card" href="./apps/csvdiff/" data-app-id="csvdiff" data-color="green" data-keywords="csv 差分 チェック 比較 データ 表 行 セル 変更 追加 削除" aria-label="CSV差分チェッカーを開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="4" y="3" width="16" height="18" rx="2"/>
+              <path d="M4 8h16M9 8v13M15 8v13M4 14h16"/>
+            </svg>
+          </div>
+          <h3 class="app-title">CSV差分チェッカー</h3>
+        </div>
+        <div class="app-content">
+          <p class="app-desc">更新前後のCSVを比べて、追加・変更・削除されたデータを確認したいときに。</p>
+        </div>
+      </div>
+    </a>
+
+    <a class="app-card" href="./apps/mail-merge/" data-app-id="mail-merge" data-color="blue" data-keywords="差し込み 印刷 宛名 郵便番号 住所 カスタマバーコード 帳票 PDF CSV 通知書 mail merge" aria-label="かんたん差し込み印刷を開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+              <path d="M7 10h10M7 13h10M8 16v2m3-3v3m2-2v2m3-3v3"></path>
+            </svg>
+          </div>
+          <h3 class="app-title">かんたん差し込み印刷</h3>
+        </div>
+        <div class="app-content">
+          <p class="app-desc">帳票PDFに宛名とカスタマバーコードを差し込み、一括でPDFを作成。</p>
+        </div>
+      </div>
+    </a>
+  </div>
+</section>
+
+<section class="app-section" aria-labelledby="editing-apps-title">
+  <h2 class="app-section-title" id="editing-apps-title">編集・加工</h2>
+  <div class="apps-grid">
+    <a class="app-card" href="./apps/pdfeditor/" data-app-id="pdfeditor" data-color="red" data-keywords="pdf 編集 しおり アウトライン 目次 結合 回転 並べ替え コメント テキスト 四角 枠 矢印 ページ 番号 連番 画像 PNG JPEG 貼り付け 手書き ペン フリーハンド 消しゴム 墨消し マスキング 黒塗り 白塗り" aria-label="PDFかんたん編集を開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 2h8l4 4v16H6z"/>
+              <path d="M14 2v5h5"/>
+              <path d="M9 12h6M9 16h4"/>
+              <rect x="13.5" y="13.5" width="6.5" height="5.5" rx="1"/>
+            </svg>
+          </div>
+          <h3 class="app-title">PDFかんたん編集</h3>
+        </div>
+        <div class="app-content">
+          <p class="app-desc">PDFのページをまとめたり並べ替えたり、墨消しや手書き・画像・スタンプ・ページ番号・透かしを加えたいときに。</p>
+        </div>
+      </div>
+    </a>
+
+    <a class="app-card" href="./apps/imageedit/" data-app-id="imageedit" data-color="yellow" data-keywords="作業ファイル 編集再開 画像 加工 編集 トリミング 切り抜き リサイズ 圧縮 容量 jpeg jpg png webp 変換 モザイク 黒塗り 回転 反転 exif 注釈 合成 レイヤー ズーム 貼り付け 複数選択" aria-label="画像かんたん加工を開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="16" rx="2"/>
+              <circle cx="8.5" cy="9" r="1.5"/>
+              <path d="m4 17 4.7-4.7 3.2 3.2 2.1-2.1 6 6"/>
+              <path d="M18 2v4M16 4h4"/>
+            </svg>
+          </div>
+          <h3 class="app-title">画像かんたん加工</h3>
+        </div>
+        <div class="app-content">
+          <p class="app-desc">画像の切り抜きやモザイク、文字・図形・手書き・スタンプの追加をサッと済ませたいときに。作業の保存・再開にも対応。</p>
+        </div>
+      </div>
+    </a>
+
+    <a class="app-card" href="./apps/videoedit/" data-app-id="videoedit" data-color="red" data-keywords="動画 video mp4 トリム トリミング クロップ 切り出し 編集 BGM ナレーション 音声" aria-label="動画かんたん編集を開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="5" width="18" height="14" rx="2"/>
+              <path d="m10 9 5 3-5 3z"/>
+            </svg>
+          </div>
+          <h3 class="app-title">動画かんたん編集</h3>
+        </div>
+        <div class="app-content">
+          <p class="app-desc">動画の切り出しや画面のトリミング、BGM・ナレーションの追加に。書き出しにはHTTPS等が必要です。</p>
+        </div>
+      </div>
+    </a>
+
+    <a class="app-card" href="./apps/audioedit/" data-app-id="audioedit" data-color="cyan" data-keywords="音声 録音 会議 研修 トリム トリミング 切り出し 分割 試聴 MP3 M4A WAV audioedit" aria-label="音声かんたん編集を開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"/></svg>
+          </div>
+          <h3 class="app-title">音声かんたん編集</h3>
+        </div>
+        <div class="app-content">
+          <p class="app-desc">録音の必要な範囲を切り出して試聴・保存できます。一定時間ごとの分割にも対応しています。</p>
+        </div>
+      </div>
+    </a>
+  </div>
+</section>
+
+<section class="app-section" aria-labelledby="creation-apps-title">
+  <h2 class="app-section-title" id="creation-apps-title">作図・生成</h2>
+  <div class="apps-grid">
+    <a class="app-card" href="./apps/qrcode/" data-app-id="qrcode" data-color="purple" data-keywords="qr qrcode qrコード 二次元コード url 文字列 画像 svg png" aria-label="QRコード作成を開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7" rx="1"/>
+              <rect x="14" y="3" width="7" height="7" rx="1"/>
+              <rect x="3" y="14" width="7" height="7" rx="1"/>
+              <path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 19v2"/>
+            </svg>
+          </div>
+          <h3 class="app-title">QRコード作成</h3>
+        </div>
+        <div class="app-content">
+          <p class="app-desc">URLや案内文などを、QRコードで手軽に共有したいときに。</p>
+        </div>
+      </div>
+    </a>
+
+    <a class="app-card" href="./apps/flowchart/" data-app-id="flowchart" data-color="purple" data-keywords="フロー図 構成図 図 作図 excalidraw mermaid ネットワーク 業務フロー システム構成 矢印 かんたん作成 スイムレーン To-Be As-Is 業務改善 窓口改革" aria-label="フロー図メーカーを開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="7" height="5" rx="1"/>
+              <rect x="14" y="4" width="7" height="5" rx="1"/>
+              <rect x="8.5" y="15" width="7" height="5" rx="1"/>
+              <path d="M6.5 9v2.5H12M17.5 9v2.5H12M12 11.5V15"/>
+            </svg>
+          </div>
+          <h3 class="app-title">フロー図メーカー</h3>
+        </div>
+        <div class="app-content">
+          <p class="app-desc">業務の流れやシステム構成を、図で分かりやすく整理したいときに。</p>
+        </div>
+      </div>
+    </a>
+  </div>
+</section>
+
+<section class="app-section" aria-labelledby="office-apps-title">
+  <h2 class="app-section-title" id="office-apps-title">窓口・業務支援</h2>
+  <div class="apps-grid">
+    <a class="app-card" href="./apps/kakeizu/" data-app-id="kakeizu" data-color="purple" data-keywords="相続 相続関係図 法定相続人 相続人 被相続人 家系図 親族関係図 ジェノグラム 親族 家族 戸籍 系譜" aria-label="相続関係図（ジェノグラム）作成ツールを開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+              <circle cx="7.5" cy="5" r="2.5"/>
+              <rect x="14" y="2.5" width="5" height="5" rx=".5"/>
+              <path d="M10 5h4"/>
+              <path d="M12 5v5"/>
+              <path d="M6 10h12"/>
+              <path d="M6 10v3.5"/>
+              <path d="M12 10v3.5"/>
+              <path d="M18 10v3.5"/>
+              <circle cx="6" cy="16.5" r="2.5"/>
+              <rect x="9.5" y="14" width="5" height="5" rx=".5"/>
+              <circle cx="18" cy="16.5" r="2.5"/>
+              <path d="M6 19v2"/>
+              <path d="M12 19v2"/>
+              <path d="M18 19v2"/>
+            </svg>
+          </div>
+          <h3 class="app-title">相続関係図（ジェノグラム）作成ツール</h3>
+        </div>
+        <div class="app-content">
+          <p class="app-desc">人物や親族の関係を図上で作成し、詳細モードで相続相談に必要な情報も整理したいときに。</p>
+        </div>
+      </div>
+    </a>
+
+    <a class="app-card" href="./apps/commboard/" data-app-id="commboard" data-color="yellow" data-keywords="コミュニケーション 支援 ボード 指さし 指差し 筆談 窓口 来庁者 障がい 聴覚 高齢者 外国人 外国語 英語 ふりがな 印刷 ラミネート テンプレート 図解 引っ越し 住民票 戸籍 証明書 国民年金 commboard" aria-label="コミュニケーション支援ボード作成を開く">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9M15 10v9"/></svg>
+          </div>
+          <h3 class="app-title">コミュニケーション支援ボード作成</h3>
+        </div>
+        <div class="app-content">
+          <p class="app-desc">窓口で指さして用件を伝えるボードを、テンプレートから作って印刷したいときに。</p>
+        </div>
+      </div>
+    </a>
+  </div>
+</section>
+
+<section class="app-section" aria-labelledby="additional-apps-title" hidden>
+  <h2 class="app-section-title" id="additional-apps-title">追加アプリ</h2>
+  <div class="apps-grid" id="additionalApps">
+  </div>
+</section>
+</div>
 
 <div class="empty-search" id="emptySearch" role="status" aria-live="polite">
   該当するアプリが見つかりませんでした。
@@ -365,11 +414,11 @@
   <div class="info-panel" id="guide">
     <h2>このページについて</h2>
     <ul class="info-list">
-      <li>このページは庁内利用専用です。庁外からはアクセスできない構成となっています。また、各アプリはインターネット通信を行わず、アプリ内で入力・読込したデータは、各アプリ仕様に従って内部で処理されます。</li>
+      <li>このページは庁内利用専用です。各アプリはインターネット通信を行わず、データを内部で処理します。</li>
       <li>各アプリの使い方は、アプリ画面右上の「ヘルプ」ボタンから確認できます。</li>
-      <li>脆弱性は公開Issueに投稿せず、インターネット接続可能な端末から非公開報告窓口（github.com/LGUG-jp/appbox-web/security）をご利用ください。業務データや認証情報は送信しないでください。</li>
+      <li>脆弱性は公開Issueに投稿せず、非公開報告窓口（github.com/LGUG-jp/appbox-web/security）をご利用ください。業務データや認証情報は送信しないでください。</li>
+      <li id="qrTrademark">「QRコード」は株式会社デンソーウェーブの登録商標です。</li>
     </ul>
-    <p class="qr-trademark" id="qrTrademark">「QRコード」は株式会社デンソーウェーブの登録商標です。</p>
   </div>
 </section>
 
@@ -379,7 +428,7 @@
 
 </main>
 
-<script src="./assets/portal/portal.js?v=4723c167"></script>
+<script src="./assets/portal/portal.js?v=bb71ca97"></script>
 
 </body>
 </html>

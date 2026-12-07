@@ -5,7 +5,7 @@
 import { PAGE_NUMBER_POSITIONS, PAGE_NUMBER_LAYOUTS, PAGE_NUMBER_FORMATS, PAGE_NUMBER_MARGIN_MM } from "./page-numbering.mjs?v=f265b177";
 import { WATERMARK_ANGLES } from "./watermark.mjs?v=ec817086";
 import { MAX_STROKE_POINTS, MAX_DOCUMENT_INK_POINTS } from "./ink.mjs?v=dcc7885c";
-import { redactionColor } from "./redaction.mjs?v=0cc89641";
+import { redactionColor } from "./redaction.mjs?v=6b88aa44";
 import { ARROW_HEAD_SCALES, safeArrowHeadSize, FONT_SIZE_LIMITS, STROKE_WIDTH_LIMITS } from "./editor-core.mjs?v=ccb2bff0";
 import { DEFAULT_LINE_SPACING, DEFAULT_TEXT_ALIGN, TEXT_ALIGNMENTS, isLineSpacing } from "./text-layout.mjs?v=9ee6d015";
 import { MAX_BOOKMARKS, MAX_BOOKMARK_DEPTH, MAX_BOOKMARK_TITLE_LENGTH, cleanBookmarkTitle, bookmarksToProject } from "./bookmarks.mjs?v=67cf6357";

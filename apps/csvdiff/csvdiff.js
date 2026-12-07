@@ -5,6 +5,15 @@
   const MAX_ROWS = 200000;
   const MAX_CELLS = 2000000;
   const MAX_FILE_SIZE = 20 * 1024 * 1024;
+  // Excelの1セルの上限と同じ。長いセルを組み立て続けて応答が止まるのを防ぐ。
+  const MAX_CELL_CHARS = 32767;
+  // 差分CSVの1ファイルあたりのセル数（状態・キー・行番号を含む）。
+  const MAX_EXPORT_CELLS = 10000000;
+  // 差分CSVの1ファイルあたりのバイト数（BOM・区切り・改行を含むUTF-8）。
+  const MAX_EXPORT_BYTES = 100 * 1024 * 1024;
+  // 差分CSVを組み立てるときに、1つの部品へまとめる行数と文字数の目安。
+  const EXPORT_CHUNK_ROWS = 1000;
+  const EXPORT_CHUNK_CHARS = 1000000;
 
   const $ = id => document.getElementById(id);
 
@@ -214,7 +223,10 @@
     text = text.replace(/^\uFEFF/, "");
 
     const delimiter = forcedDelimiter || detectDelimiter(text);
+    // データ行だけを入れる。見出しは最初の非空行で確定し、headers に置く。
     const rows = [];
+    let headers = null;
+    let cellCount = 0;
 
     let row = [];
     let field = "";
@@ -231,6 +243,63 @@
       }
     };
 
+    const checkCellLength = () => {
+      if(field.length > MAX_CELL_CHARS){
+        // 行番号は列数の不一致や結果表と同じく、空行を除いたレコードの位置。
+        const rowLabel = headers ? rows.length + 2 : 1;
+
+        throw new Error(
+          `【${filename}】${rowLabel}行目に、1セルの上限` +
+          `（${MAX_CELL_CHARS.toLocaleString()}文字）を超えるセルがあるため読み込めません。` +
+          "元のCSVで該当セルの文字数を減らしてから読み直してください。"
+        );
+      }
+    };
+
+    const acceptHeaders = rawHeaders => {
+      if(rawHeaders.length > MAX_COLUMNS){
+        throw new Error(
+          `【${filename}】列数が上限の${MAX_COLUMNS}列を超えています。`
+        );
+      }
+
+      const emptyCols = [];
+
+      rawHeaders.forEach((header, index) => {
+        if(String(header).trim() === ""){
+          emptyCols.push(index + 1);
+        }
+      });
+
+      if(emptyCols.length){
+        throw new Error(
+          `【${filename}】見出しが空の列があります` +
+          `（${emptyCols.join("、")}列目）。`
+        );
+      }
+
+      const trimmed = rawHeaders.map(header => String(header).trim());
+      const seen = new Set();
+      const duplicates = [];
+
+      trimmed.forEach(header => {
+        if(seen.has(header)){
+          duplicates.push(header);
+        }else{
+          seen.add(header);
+        }
+      });
+
+      if(duplicates.length){
+        throw new Error(
+          `【${filename}】見出し列名が重複しています: ` +
+          unique(duplicates).join("、")
+        );
+      }
+
+      return trimmed;
+    };
+
     const pushField = () => {
       row.push(field);
       field = "";
@@ -244,13 +313,38 @@
        * 行番号はCSV上の論理レコード位置として扱う。
        */
       if(row.length > 1 || (row.length === 1 && row[0] !== "")){
-        rows.push(row);
+        if(!headers){
+          headers = acceptHeaders(row);
+        }else{
+          /*
+           * 列数とセル数は格納する前に検査し、上限を超える行を
+           * メモリへ溜め込まない。
+           */
+          if(row.length !== headers.length){
+            throw new Error(
+              `【${filename}】${rows.length + 2}行目の列数が不正です` +
+              `（見出し: ${headers.length}列 / ` +
+              `データ: ${row.length}列）。`
+            );
+          }
 
-        if(rows.length > MAX_ROWS + 1){
-          throw new Error(
-            `【${filename}】行数が上限の` +
-            `${MAX_ROWS.toLocaleString()}行を超えています。`
-          );
+          if(rows.length + 1 > MAX_ROWS){
+            throw new Error(
+              `【${filename}】行数が上限の` +
+              `${MAX_ROWS.toLocaleString()}行を超えています。`
+            );
+          }
+
+          cellCount += row.length;
+
+          if(cellCount > MAX_CELLS){
+            throw new Error(
+              `【${filename}】総セル数が上限の` +
+              `${MAX_CELLS.toLocaleString()}を超えています。`
+            );
+          }
+
+          rows.push(row);
         }
       }
 
@@ -265,6 +359,7 @@
         if(c === '"'){
           if(text[i + 1] === '"'){
             field += '"';
+            checkCellLength();
             i++;
           }else{
             inQuotes = false;
@@ -272,6 +367,7 @@
           }
         }else{
           field += c;
+          checkCellLength();
         }
 
         continue;
@@ -317,6 +413,7 @@
         pushRow();
       }else{
         field += c;
+        checkCellLength();
       }
     }
 
@@ -335,67 +432,8 @@
       pushRow();
     }
 
-    if(!rows.length){
+    if(!headers){
       throw new Error(`【${filename}】データが存在しません。`);
-    }
-
-    const rawHeaders = rows.shift();
-
-    if(rawHeaders.length > MAX_COLUMNS){
-      throw new Error(
-        `【${filename}】列数が上限の${MAX_COLUMNS}列を超えています。`
-      );
-    }
-
-    const emptyCols = [];
-
-    rawHeaders.forEach((header, index) => {
-      if(String(header).trim() === ""){
-        emptyCols.push(index + 1);
-      }
-    });
-
-    if(emptyCols.length){
-      throw new Error(
-        `【${filename}】見出しが空の列があります` +
-        `（${emptyCols.join("、")}列目）。`
-      );
-    }
-
-    const headers = rawHeaders.map(header => String(header).trim());
-    const seen = new Set();
-    const duplicates = [];
-
-    headers.forEach(header => {
-      if(seen.has(header)){
-        duplicates.push(header);
-      }else{
-        seen.add(header);
-      }
-    });
-
-    if(duplicates.length){
-      throw new Error(
-        `【${filename}】見出し列名が重複しています: ` +
-        unique(duplicates).join("、")
-      );
-    }
-
-    for(let i = 0; i < rows.length; i++){
-      if(rows[i].length !== headers.length){
-        throw new Error(
-          `【${filename}】${i + 2}行目の列数が不正です` +
-          `（見出し: ${headers.length}列 / ` +
-          `データ: ${rows[i].length}列）。`
-        );
-      }
-    }
-
-    if(rows.length * headers.length > MAX_CELLS){
-      throw new Error(
-        `【${filename}】総セル数が上限の` +
-        `${MAX_CELLS.toLocaleString()}を超えています。`
-      );
     }
 
     const records = rows.map((cells, index) => {
@@ -760,10 +798,10 @@
       input.value = header;
       input.checked = header !== state.key;
       input.disabled = header === state.key;
-      input.addEventListener(
-        "change",
-        updateSelectedColumns
-      );
+      input.addEventListener("change", () => {
+        updateSelectedColumns();
+        discardResultsForColumnChange();
+      });
 
       const span = document.createElement("span");
       span.textContent =
@@ -789,6 +827,23 @@
       : "（CSVを読み込むと選択できます）";
 
     updateCompareButton();
+  }
+
+  /*
+   * 比較する列を変えたら、古い比較結果を新しい列設定と組み合わせて
+   * 表示・保存しないよう、結果を破棄して再比較を求める。
+   */
+  function discardResultsForColumnChange(){
+    // 0件の比較結果（見出しだけのCSV同士など）も表示中なら破棄する。
+    if(!state.results.length && !els.results.classList.contains("show")){
+      return;
+    }
+
+    resetResults();
+    showWarn(
+      "比較する列を変更したため、以前の比較結果を" +
+      "破棄しました。再度比較してください。"
+    );
   }
 
   function updateCompareButton(){
@@ -1191,6 +1246,11 @@
           });
 
           const columns = state.selectedColumns;
+          /*
+           * 追加・削除の行では、全ての比較対象列が変更扱いになる。
+           * 行ごとに列の配列を複製せず、凍結した1つの配列を共有する。
+           */
+          const allColumnsChanged = Object.freeze(columns.slice());
 
           state.results = order.map(
             (normalizedKey, orderIndex) => {
@@ -1211,7 +1271,7 @@
                   oldRow:null,
                   newRowNumber:newRecord.rowNumber,
                   oldRowNumber:null,
-                  changed:columns.slice(),
+                  changed:allColumnsChanged,
                   orderIndex
                 };
               }
@@ -1225,7 +1285,7 @@
                   oldRow:oldRecord.values,
                   newRowNumber:null,
                   oldRowNumber:oldRecord.rowNumber,
-                  changed:columns.slice(),
+                  changed:allColumnsChanged,
                   orderIndex
                 };
               }
@@ -1284,6 +1344,15 @@
             warnings.push(
               `旧CSVにない列: ${missingOld.join("、")}`
             );
+          }
+
+          const diffCount = state.results.filter(
+            result => result.status !== "unchanged"
+          ).length;
+          const exportCells = exportCellCount(diffCount, columns.length);
+
+          if(exportCells > MAX_EXPORT_CELLS){
+            warnings.push(exportCellsMessage(exportCells));
           }
 
           if(warnings.length){
@@ -1706,6 +1775,17 @@
     ].join("-");
   }
 
+  // 差分CSVのセル数。見出し1行と差分の行に、固定4列と比較する列ごとの旧・新2列を掛ける。
+  function exportCellCount(diffCount, columnCount){
+    return (diffCount + 1) * (4 + columnCount * 2);
+  }
+
+  function exportCellsMessage(exportCells){
+    return `差分CSVのセル数（${exportCells.toLocaleString()}）が上限の` +
+      `${MAX_EXPORT_CELLS.toLocaleString()}を超えるため保存できません。` +
+      "「比較する列を選ぶ」で列を減らしてから、比較し直してください。";
+  }
+
   function exportDiff(){
     const rows = state.results.filter(
       result => result.status !== "unchanged"
@@ -1717,6 +1797,12 @@
     }
 
     const columns = state.selectedColumns;
+    const exportCells = exportCellCount(rows.length, columns.length);
+
+    if(exportCells > MAX_EXPORT_CELLS){
+      showError(exportCellsMessage(exportCells));
+      return;
+    }
 
     const header = [
       "状態",
@@ -1729,11 +1815,50 @@
       ])
     ];
 
-    const lines = [
-      header.map(sanitizeCsvCell).join(",")
-    ];
+    /*
+     * 全行を1つの巨大な文字列へ結合しない。一定の行数・文字数ごとに
+     * UTF-8のバイト列へ変換してBlobの部品にし、累計バイト数が上限を
+     * 超えたらBlobを作る前に中止する。
+     */
+    const encoder = new TextEncoder();
+    const parts = [];
+    let totalBytes = 0;
+    let lines = [];
+    let pendingChars = 0;
 
-    rows.forEach(result => {
+    const pushPart = text => {
+      const bytes = encoder.encode(text);
+      totalBytes += bytes.length;
+      parts.push(bytes);
+      return totalBytes <= MAX_EXPORT_BYTES;
+    };
+
+    const flushLines = () => {
+      if(!lines.length){
+        return true;
+      }
+
+      const ok = pushPart("\r\n" + lines.join("\r\n"));
+      lines = [];
+      pendingChars = 0;
+      return ok;
+    };
+
+    const tooLarge = () => {
+      parts.length = 0;
+      showError(
+        "差分CSVのファイルサイズが上限の" +
+        `${(MAX_EXPORT_BYTES / 1024 / 1024).toLocaleString()}MBを超えるため保存できません。` +
+        "「比較する列を選ぶ」で列を減らしてから、比較し直してください。"
+      );
+    };
+
+    if(!pushPart("\uFEFF" + header.map(sanitizeCsvCell).join(","))){
+      tooLarge();
+      return;
+    }
+
+    for(const result of rows){
       const line = [
         statusText(result.status),
         result.key,
@@ -1746,13 +1871,26 @@
         line.push(result.newRow?.[column] ?? "");
       });
 
-      lines.push(
-        line.map(sanitizeCsvCell).join(",")
-      );
-    });
+      const text = line.map(sanitizeCsvCell).join(",");
+      lines.push(text);
+      pendingChars += text.length;
+
+      if(
+        (lines.length >= EXPORT_CHUNK_ROWS || pendingChars >= EXPORT_CHUNK_CHARS) &&
+        !flushLines()
+      ){
+        tooLarge();
+        return;
+      }
+    }
+
+    if(!flushLines()){
+      tooLarge();
+      return;
+    }
 
     const blob = new Blob(
-      ["\uFEFF" + lines.join("\r\n")],
+      parts,
       {
         type:"text/csv;charset=utf-8"
       }
@@ -2096,7 +2234,7 @@
       });
 
     updateSelectedColumns();
-    resetResults();
+    discardResultsForColumnChange();
   });
 
   $("noCols").addEventListener("click", () => {
@@ -2107,7 +2245,7 @@
       });
 
     updateSelectedColumns();
-    resetResults();
+    discardResultsForColumnChange();
   });
 
   els.compare.addEventListener(
@@ -2129,6 +2267,17 @@
     "click",
     exportDiff
   );
+
+  /*
+   * 共用端末で「すべてクリア」をせずに離れた場合も、戻る・進むの
+   * ページキャッシュから前の利用者のCSVや結果を再表示しない。
+   */
+  window.addEventListener("pagehide", clearAll);
+  window.addEventListener("pageshow", event => {
+    if(event.persisted){
+      clearAll();
+    }
+  });
 
   window.addEventListener(
     "resize",

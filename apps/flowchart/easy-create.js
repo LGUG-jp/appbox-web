@@ -23,6 +23,14 @@
   var MAX_ISSUES = 12;
   var MAX_TEXT = 80;
   var MAX_TITLE = 40;
+  /*
+   * 外部由来（保存ファイル・受け渡し）の作成用データを、文字の処理より前に確かめる上限です（Issue #526 FC-03）。
+   * 少し超えるデータは従来どおり上限で詰め直し、これを超える件数・長さのデータは処理せずに拒否します。
+   */
+  var MAX_RAW_ITEMS = 200;
+  var MAX_RAW_TEXT = 400;
+  // 「困りごと」欄は、行に分ける前に全体の文字数を確かめます（12件×80文字に、空行や空白の余裕を見込む）。
+  var MAX_ISSUES_INPUT = 2000;
 
   var KINDS = {
     tobe: {
@@ -123,6 +131,7 @@
     formFrame: null,
     example: false,
     analysisAvailable: false,
+    sceneWatched: false,
     busy: false
   };
 
@@ -263,6 +272,54 @@
   /*
    * 型が想定と違うデータは、部分的に読まずに全体を拒否します。
    */
+  /*
+   * 元の配列の長さと各値の長さを、制御文字の置換や書記素への分割より前に確かめます。
+   * 文字列でない値はここでは判定せず、normalizeData の型の検査に任せます。
+   */
+  function tooLong(value, max) {
+    return typeof value === "string" && value.length > max;
+  }
+
+  function exceedsRawLimits(raw) {
+    var i;
+
+    if (!raw || typeof raw !== "object") {
+      return false;
+    }
+
+    if (tooLong(raw.title, MAX_RAW_TEXT)) {
+      return true;
+    }
+
+    if (Array.isArray(raw.steps)) {
+      if (raw.steps.length > MAX_RAW_ITEMS) {
+        return true;
+      }
+
+      for (i = 0; i < raw.steps.length; i += 1) {
+        var step = raw.steps[i];
+
+        if (step && (tooLong(step.name, MAX_RAW_TEXT) || tooLong(step.lane, MAX_RAW_TEXT))) {
+          return true;
+        }
+      }
+    }
+
+    if (Array.isArray(raw.issues)) {
+      if (raw.issues.length > MAX_RAW_ITEMS) {
+        return true;
+      }
+
+      for (i = 0; i < raw.issues.length; i += 1) {
+        if (tooLong(raw.issues[i], MAX_RAW_TEXT)) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
   function normalizeData(raw) {
     if (!raw || typeof raw !== "object" || raw.schema !== SCHEMA_VERSION) {
       return null;
@@ -273,6 +330,10 @@
     }
 
     if (raw.title != null && !isText(raw.title)) {
+      return null;
+    }
+
+    if (exceedsRawLimits(raw)) {
       return null;
     }
 
@@ -367,11 +428,12 @@
         continue;
       }
 
-      var data = normalizeData(frame.customData[DATA_KEY]);
+      var raw = frame.customData[DATA_KEY];
+      var data = normalizeData(raw);
 
       return data
         ? { frameId: frame.id, frameName: isText(frame.name) ? frame.name : "", data: data }
-        : { frameId: frame.id, invalid: true };
+        : { frameId: frame.id, invalid: true, oversized: exceedsRawLimits(raw) };
     }
 
     return null;
@@ -1396,6 +1458,14 @@
       };
     }
 
+    // 長い文章を貼り付けたときに、行へ分ける前に止めます（Issue #526 FC-03）。
+    if (state.issuesInput.value.length > MAX_ISSUES_INPUT) {
+      return {
+        error: "困りごとが長すぎます。全体で" + MAX_ISSUES_INPUT.toLocaleString("ja-JP") + "文字までにしてください（1件" + MAX_TEXT + "文字・" + MAX_ISSUES + "件まで）。",
+        focus: state.issuesInput
+      };
+    }
+
     var issues = state.issuesInput.value.split("\n").map(function (line) {
       return line.trim();
     }).filter(Boolean);
@@ -1491,6 +1561,66 @@
     state.resume = null;
   }
 
+  /*
+   * ファイルの読込みやサンプルへの置き換えで別の図になったら、前の案件の入力を残しません（Issue #526 FC-02）。
+   * Mermaid切替用の控えに加えて、最後に図を作った表と、閉じたダイアログの入力欄も消します。
+   * ファイル選択を取り消したときは読込み完了の通知が来ないため、入力はそのまま残ります。
+   */
+  function forgetPreviousCase() {
+    discardMermaidDraft();
+    state.draft = null;
+
+    if (!state.dialog) {
+      return;
+    }
+
+    // 読込み中に表を開いていた場合も、前の案件の入力から新しい図を作らないよう空にします。
+    fillForm(null, state.dialog.open ? "別の図を読み込んだため、入力欄を空にしました。" : "");
+  }
+
+  function hasVisibleElements(elements) {
+    return (elements || []).some(function (element) {
+      return element && !element.isDeleted;
+    });
+  }
+
+  /*
+   * キャンバスに図形が1つもないかどうか。変更の通知を使えない場合の予備として、
+   * 表を開くときにも確かめます。
+   */
+  function isSceneEmpty(api) {
+    return !hasVisibleElements(api.getSceneElements());
+  }
+
+  /*
+   * 図形があった状態から1つも無くなったら（「キャンバスのリセット」や全削除）、
+   * 前の案件の表とMermaid切替用の控えを、その時点で捨てます（Issue #526 FC-02）。
+   * リセットは読込み完了の通知を送らないため、Excalidrawの変更の通知で見ます。
+   * 直後に新しい図形を描き始めても、前の表は戻りません。
+   * 最初から空のキャンバスでMermaidを開いて戻る操作は、従来どおり控えを復元します。
+   */
+  function watchSceneEmptied() {
+    var api = getApi();
+
+    if (state.sceneWatched || !api || typeof api.onChange !== "function") {
+      return;
+    }
+
+    state.sceneWatched = true;
+
+    var hadElements = hasVisibleElements(api.getSceneElements());
+
+    api.onChange(function (elements) {
+      var hasElements = hasVisibleElements(elements);
+
+      if (hadElements && !hasElements) {
+        forgetPreviousCase();
+      }
+
+      hadElements = hasElements;
+    });
+  }
+
   function openMermaid() {
     var api = getApi();
 
@@ -1579,7 +1709,8 @@
 
   /*
    * 自分宛ての受け渡しを読みます（消しません）。
-   * 見つからない・期限切れ・宛先違いは null を返します。
+   * 見つからない・期限切れ・壊れた記録は null を返し、期限切れ・壊れた記録は消します。
+   * 有効な別のアプリ宛ての記録は消さずに { otherTarget: true } を返します。
    * 区分（As-Is／To-Be）が分からないときは kindKnown を false にします。
    */
   function readHandoff(target, id, now) {
@@ -1598,7 +1729,9 @@
       return null;
     }
 
-    if (!record || record.target !== target) {
+    // 宛先のない記録は壊れたものとして扱い、期限切れと同じく消します。
+    if (!record || typeof record !== "object" || typeof record.target !== "string" || !record.target) {
+      discardHandoff(id);
       return null;
     }
 
@@ -1609,10 +1742,20 @@
       return null;
     }
 
+    // 有効な別のアプリ宛ての受け渡しは、本来の受取画面で使えるよう消さずに残します（Issue #526 FC-05）。
+    if (record.target !== target) {
+      return { otherTarget: true };
+    }
+
     var data = normalizeData(record.payload);
     var kind = record.payload && record.payload.kind;
 
-    return { data: data, invalid: !data, kindKnown: kind === "asis" || kind === "tobe" };
+    return {
+      data: data,
+      invalid: !data,
+      oversized: !data && exceedsRawLimits(record.payload),
+      kindKnown: kind === "asis" || kind === "tobe"
+    };
   }
 
   function pruneHandoffs(now) {
@@ -1652,14 +1795,18 @@
   // 受け取りが終わったら、再読み込みで二重に受け取らないようURLから番号を外します。
   function finishHandoff(id) {
     discardHandoff(id);
+    removeHandoffFromUrl();
+  }
 
+  // 自分宛てでない番号は、記録を残したままURLからだけ外します。
+  function removeHandoffFromUrl() {
     try {
       var url = new URL(window.location.href);
 
       url.searchParams.delete("handoff");
       window.history.replaceState(null, "", url);
     } catch (error) {
-      // URLを書き換えられなくても、受け渡しは消してあります。
+      // URLを書き換えられなくても、受け渡しの記録の扱い（消す・残す）は変わりません。
     }
   }
 
@@ -1737,6 +1884,12 @@
         buildDialog();
       }
 
+      if (incoming && incoming.otherTarget) {
+        removeHandoffFromUrl();
+        show("このアプリ宛ての受け渡しではありません。受け渡しを始めたアプリの案内に従って開き直してください。", 8000);
+        return;
+      }
+
       if (!incoming) {
         finishHandoff(id);
         show("受け取る内容が見つかりませんでした。2分を過ぎたか、すでに受け取り済みです。", 8000);
@@ -1753,7 +1906,9 @@
         );
       } else {
         fillForm(null, "");
-        setError("業務フロー図メーカーから受け取った内容を読み込めませんでした。（E-EASY-03）");
+        setError(incoming.oversized
+          ? "業務フロー図メーカーから受け取った内容は、工程・困りごとの件数や文字数が多すぎるため読み込みませんでした。（E-EASY-03）"
+          : "業務フロー図メーカーから受け取った内容を読み込めませんでした。（E-EASY-03）");
       }
 
       finishHandoff(id);
@@ -1937,6 +2092,15 @@
       );
       state.formFrame = { id: selected.frameId, name: selected.frameName };
     } else {
+      /*
+       * 図形がすべて無くなった後は、前の案件の表を開かずに捨てます（Issue #526 FC-02）。
+       * 通常は watchSceneEmptied() が無くなった時点で捨てるため、ここは変更の通知を
+       * 使えない場合の予備です。空のキャンバスから試算へ送った表は、通知を使えるなら残します。
+       */
+      if (state.draft && !state.sceneWatched && isSceneEmpty(api)) {
+        state.draft = null;
+      }
+
       fillForm(selected && selected.invalid ? null : state.draft, "");
     }
 
@@ -1944,7 +2108,9 @@
      * モーダル外の通知は背面に隠れるため、ダイアログ内のエラー欄に表示します。
      */
     if (selected && selected.invalid) {
-      setError("選択中の図の作成用データを読み込めませんでした。入力欄は空の状態で開いています。（E-EASY-02）");
+      setError(selected.oversized
+        ? "選択中の図の作成用データは、工程・困りごとの件数や文字数が多すぎるため読み込みませんでした。入力欄は空の状態で開いています。（E-EASY-02）"
+        : "選択中の図の作成用データを読み込めませんでした。入力欄は空の状態で開いています。（E-EASY-02）");
     }
 
     state.dialog.showModal();
@@ -1956,6 +2122,8 @@
 
   function mount() {
     var header = document.querySelector(".flow-header");
+
+    watchSceneEmptied();
 
     if (!header || header.querySelector(":scope > .oyakudachi-easy")) {
       return;
@@ -1990,6 +2158,7 @@
   if (typeof module === "object" && module && module.exports) {
     module.exports = {
       normalizeData: normalizeData,
+      exceedsRawLimits: exceedsRawLimits,
       findSelectedData: findSelectedData,
       clip: clip,
       wrap: wrap,
@@ -2048,7 +2217,7 @@
 
   function start() {
     guardDuplicateBundleCss();
-    window.addEventListener(SCENE_LOADED_EVENT, discardMermaidDraft);
+    window.addEventListener(SCENE_LOADED_EVENT, forgetPreviousCase);
     mount();
     pruneHandoffs();
     checkAnalysisAvailable();

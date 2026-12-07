@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ja" data-appbox-theme="red">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>動画かんたん編集 ヘルプ | 共創アプリBOX</title>
+  <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
+  <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
+  <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
+  <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
+  <link rel="stylesheet" href="../../assets/appbox-help.css?v=c3c10a33">
+</head>
+<body>
+  <header class="appbox-header">
+    <div class="appbox-header__inner">
+      <a class="appbox-header__brand" href="../../" aria-label="共創アプリBOXのホームへ">
+        <span class="appbox-header__brand-image" aria-hidden="true">
+          <img class="appbox-header__brand-wordmark" src="../../assets/brand/appbox-logo-horizontal.svg?v=369f2fff" width="156" height="36" alt="" decoding="async">
+          <img class="appbox-header__brand-mark" src="../../assets/brand/appbox-mark-compact.svg?v=dbb88567" width="32" height="32" alt="" decoding="async">
+        </span>
+        <p class="appbox-header__title appbox-header__title--visually-hidden">共創アプリBOX</p>
+      </a>
+      <nav class="appbox-header__actions" aria-label="ページ操作">
+        <a class="appbox-back-button" href="./index.html">&lt; アプリに戻る</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-shell help-shell" id="main-content">
+    <div class="appbox-help-header-card">
+      <div>
+        <span class="appbox-help-eyebrow">ヘルプ・使い方</span>
+        <div class="appbox-help-title-group">
+          <div class="appbox-help-app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false">
+              <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+              <path d="m10 9 5 3-5 3z"></path>
+            </svg>
+          </div>
+          <h1 class="appbox-help-h1">動画かんたん編集</h1>
+        </div>
+        <p class="appbox-help-header-desc">動画の切り出し・画面のトリミング・音声追加を行い、MP4に保存します。</p>
+      </div>
+      <span class="version-badge">Version 1.0.0</span>
+
+      <div class="help-callout help-callout-warning"><strong>書き出しと音声付き試聴に必要な環境</strong><p>HTTPS等の環境と、動画処理に対応したMicrosoft Edgeが必要です。</p></div>
+    </div>
+    <div class="appbox-help-grid help-panel">
+      <nav class="appbox-help-nav-card appbox-no-print" aria-label="ヘルプの目次"><p class="appbox-help-nav-title">目次</p><ul class="appbox-help-nav-list">
+        <li><a class="appbox-help-nav-link" href="#quick-start">基本の使い方</a></li>
+        <li><a class="appbox-help-nav-link" href="#advanced">範囲の調整</a>
+          <ul class="appbox-help-nav-sublist">
+            <li><a class="appbox-help-nav-link appbox-help-nav-link--sub" href="#video-trim">残す時間を選ぶ</a></li>
+            <li><a class="appbox-help-nav-link appbox-help-nav-link--sub" href="#video-crop">画面の一部を残す</a></li>
+          </ul>
+        </li>
+        <li><a class="appbox-help-nav-link" href="#audio">BGM・ナレーションの追加</a>
+          <ul class="appbox-help-nav-sublist">
+            <li><a class="appbox-help-nav-link appbox-help-nav-link--sub" href="#audio-placement">位置と使う範囲</a></li>
+            <li><a class="appbox-help-nav-link appbox-help-nav-link--sub" href="#audio-volume">重ね方と音量</a></li>
+            <li><a class="appbox-help-nav-link appbox-help-nav-link--sub" href="#audio-preview">試聴と保存結果</a></li>
+          </ul>
+        </li>
+        <li><a class="appbox-help-nav-link" href="#faq">よくある質問</a></li>
+        <li><a class="appbox-help-nav-link" href="#other">その他</a></li>
+      </ul></nav>
+      <div class="appbox-help-content">
+        <section class="help-section" id="quick-start" aria-labelledby="quick-start-title"><h2 class="appbox-help-h2" id="quick-start-title">基本の使い方</h2>
+          <p class="appbox-help-p">プレビュー上部で、画面の切り抜きと追加音声の状態を確認できます。「範囲を選択」「設定を確認」と表示されたら、該当する設定を見直してください。時間の指定はタイムラインの下、画面・音声の設定は「編集設定」で行います。</p>
+          <ol class="help-steps">
+            <li><strong>動画を選ぶ</strong><p class="appbox-help-step-desc">H.264映像・AAC音声（または音声なし）のMP4を選びます。元の動画は変更しません。</p></li>
+            <li><strong>必要な範囲を選ぶ</strong><p class="appbox-help-step-desc">プレビュー下の「タイムライン」で、「動画」の左右の端を動かして残す時間を選びます。画面の一部だけを残す場合は、編集設定の「画面のトリミングを使う」を選びます。</p></li>
+            <li><strong>必要なら音声を追加する</strong><p class="appbox-help-step-desc">「音声を選ぶ」でBGMやナレーションを追加し、位置・使用範囲・音量を調整します。「音声付きで試聴」で確認できます。</p></li>
+            <li><strong>MP4を書き出す</strong><p class="appbox-help-step-desc">「MP4を書き出す」を選びます。処理中は「中止」で停止でき、編集設定は残ります。</p></li>
+            <li><strong>確認して保存</strong><p class="appbox-help-step-desc">書き出した動画を再生して確認し、「MP4を保存」を選びます。ファイル名の末尾に「_編集済」が付きます。編集設定を変更すると前の結果を破棄します。新しい結果を確認・保存するには、もう一度書き出してください。</p></li>
+          </ol>
+        </section>
+        <section class="help-section" id="advanced" aria-labelledby="advanced-title"><h2 class="appbox-help-h2" id="advanced-title">範囲の調整</h2>
+          <h3 class="appbox-help-subheading" id="video-trim">残す時間を選ぶ（動画のトリム）</h3><ul>
+            <li>タイムラインの「再生位置」は、いま確認する映像の位置です。「動画」の左右のハンドルは、保存する範囲の開始・終了です。枠で囲まれた部分を残し、その下に開始・終了と残す長さを表示します。</li>
+            <li>ハンドルを動かすと、その位置の映像を確認できます。ハンドルに<kbd>Tab</kbd>で移動し、矢印キーでも調整できます。再生位置を動かすだけでは、保存範囲は変わりません。</li>
+            <li>タイムライン下の「動画の開始・終了を秒数で指定」を開いて入力するか、「現在位置を開始に／終了に」も使えます。</li>
+            <li>「選んだ範囲を再生」で確認できます。指定の開始より終了を後にしてください。</li>
+          </ul>
+          <h3 class="appbox-help-subheading" id="video-crop">画面の一部を残す（画面のトリミング）</h3><ul>
+            <li>「画面のトリミングを使う」を選びます。最初は枠がなく、映像全体が薄く暗くなります。映像上をドラッグして残す範囲を囲んでください。</li>
+            <li>枠の内側をドラッグすると移動、四隅のハンドルをドラッグするとサイズ変更できます。枠の外からドラッグすると新しく範囲を作れます。</li>
+            <li>横幅・高さの数値でも調整できます。ドラッグはEscやポインターの中断で操作前へ戻せます。</li>
+            <li>キーボードだけの場合は横幅・高さを入力し、Tab／Shift+Tabで選択枠へ移動します。矢印キーで1px、Shiftを押しながらで10px移動でき、動画の端で止まります。現在の位置・寸法は読み上げでも確認できます。</li>
+            <li>比率は自由・1:1・4:3・16:9・3:4・35:45・元動画から選べます。幅や高さの数値を確定すると、指定比率に合わせて動画内へ収まるよう調整します。</li>
+            <li>「中央配置」は枠の寸法を保って中央へ移動します。「切り抜きを解除」は画面のトリミングを解除します。</li>
+            <li>横幅と高さは保存できる偶数に調整します。「出力」に表示される実寸法を確認してください。</li>
+            <li>設定はMP4書き出し時に反映します。範囲未指定の間は書き出せません。「編集設定をすべて戻す」は時間と画面の設定を戻し、追加音声も外します。</li>
+          </ul>
+        </section>
+        <section class="help-section" id="audio" aria-labelledby="audio-title"><h2 class="appbox-help-h2" id="audio-title">BGM・ナレーションの追加</h2>
+          <ol class="help-steps">
+            <li><strong>音声を選ぶ</strong><p class="appbox-help-step-desc">MP3・M4A（AAC）・非圧縮PCMのWAVを1本追加できます。元音声のない動画にも使えます。「音声を替える」で差し替え、「音声を外す」で取り消せます。</p></li>
+            <li><strong>位置と使う範囲を決める</strong><p class="appbox-help-step-desc">タイムラインの「追加音声」に、音声を表すバー（クリップ）が表示されます。中央を左右にドラッグして入れる位置を決め、両端で使う範囲を調整します。</p></li>
+            <li><strong>重ね方と音量を選ぶ</strong><p class="appbox-help-step-desc">編集設定で「残して重ねる」か「消して置き換える」を選び、動画の音と追加音声の音量を調整します。</p></li>
+            <li><strong>試聴して保存する</strong><p class="appbox-help-step-desc">「音声付きで試聴」で確認し、「MP4を書き出す」で動画にまとめます。書き出した動画も再生して確認し、「MP4を保存」を選びます。試聴だけではファイルは保存されません。</p></li>
+          </ol>
+          <h3 class="appbox-help-subheading" id="audio-placement">位置と使う範囲</h3>
+          <p class="appbox-help-p">動画と追加音声は、元動画の先頭を0秒とする同じ時間軸で表示します。音声のバーは、実際に音声が入る映像の位置に重なります。挿入位置の秒数は、切り出し後の動画の先頭から指定します。たとえば動画の1分から残す場合、挿入位置を5秒にすると、元動画の1分5秒の位置に音声のバーが表示され、その場面から音声が入ります。動画の開始を変えると音声のバーも新しい開始に合わせて動きますが、挿入位置の秒数と音声内の使用範囲は変わりません。</p>
+          <ul>
+            <li><strong>中央を動かす：</strong>音声内の使用範囲を保ったまま、入れる位置を変更します。</li>
+            <li><strong>左端を右へ動かす：</strong>音声の先頭を切り、入れる位置も同じ量だけ後ろへ動かします。</li>
+            <li><strong>右端を動かす：</strong>入れる位置と音声の開始を保ち、音声の末尾を調整します。</li>
+            <li><strong>秒数で指定する：</strong>編集設定の「音声の位置・使用範囲を秒数で指定」を開きます。入れる位置と、音声ファイル内の開始・終了を別々に指定できます。</li>
+          </ul>
+          <p class="appbox-help-p">クリップの長さが、実際に動画へ入る音声の長さです。動画の末尾を超える部分は省き、短い音声は繰り返しません。動画を短くして音声が収まりきらなくなった場合、動画末尾を超える音声は省きます。音声の挿入位置が残す動画の外になっても自動移動はせず、バーか秒数で修正してから書き出してください。</p>
+          <p class="appbox-help-p">ドラッグ中は移動先の映像だけを確認し、離すと確定します。<kbd>Esc</kbd>や操作の中断で元に戻せます。空白部分のクリックは再生位置を変えるだけで、クリップは動きません。</p>
+          <p class="appbox-help-p">キーボードでは<kbd>Tab</kbd>でクリップの中央・開始端・終了端へ移動します。矢印キーで0.1秒、<kbd>Shift</kbd>と併用で1秒、<kbd>Home</kbd>／<kbd>End</kbd>で各操作の動かせる端まで調整できます。</p>
+          <h3 class="appbox-help-subheading" id="audio-volume">重ね方と音量</h3>
+          <p class="appbox-help-p">音量はスライダーと数値入力のどちらでも調整できます。「消して置き換える」を選んだ場合や、元動画に音声がない場合は、動画の音量を操作できません。</p>
+          <p class="appbox-help-p">「残して重ねる」は元の音声に追加します。「消して置き換える」は動画全体の元音声を消すため、追加音声がない区間は無音になります。</p>
+          <p class="appbox-help-p">「動画の音量」はもともとの音、「追加した音声の音量」はBGMやナレーションの大きさです。0%で無音、100%でそれぞれの元の大きさになります。重ねる音量の合計が100%を超えると、比率を保って合計100%へ下げます。たとえば両方100%なら、両方50%で合成します。</p>
+          <h3 class="appbox-help-subheading" id="audio-preview">試聴と保存結果</h3>
+          <p class="appbox-help-p">音声を追加すると、「音声付きで試聴」「再生」「選んだ範囲を再生」は、追加位置・使用範囲・音量を反映した音で再生します。初回や時間・音声設定の変更後は、試聴用の音声を準備する時間が必要です。準備中も「中止」で止められます。</p>
+          <p class="appbox-help-p">試聴は選択した動画範囲内で行います。停止や途中への移動もできます。映像は画面のトリミングを反映する前のものです。切り抜き後の見た目と映像・音声のタイミングは、書き出した動画で確認してください。</p>
+          <p class="appbox-help-p">追加音声は1GB・4時間以内、8〜192kHzのモノラル／ステレオに対応します。使える形式は端末の音声処理機能にも依存します。合成後の音声は48kHz・ステレオのAACへ変換されます。複数音声の配置・録音・フェード・自動繰り返しには対応していません。</p>
+        </section>
+        <section class="help-section" id="faq" aria-labelledby="faq-title"><h2 class="appbox-help-h2" id="faq-title">よくある質問</h2>
+          <details class="appbox-help-faq-item"><summary>書き出しボタンが使えません。</summary><div class="appbox-help-faq-answer"><p>動画を選び、読込みや試聴準備などの処理が終わるまで待ってください。「画面のトリミングを使う」を選んだ場合は、映像上で範囲を囲むか、横幅・高さを入力する必要があります。</p><p>書き出しと追加音声付きの試聴には、HTTPS等の環境とWebCodecs対応のMicrosoft Edgeが必要です。通常のHTTPサーバーではこれらを利用できません。利用環境を管理者に確認してください。対応端末でも音声や映像の処理機能を利用できない場合があります。</p></div></details>
+          <details class="appbox-help-faq-item"><summary>動画はアップロードされますか。</summary><div class="appbox-help-faq-answer">されません。動画・音声は端末内で処理し、サーバーや外部サービスへ送信しません。</div></details>
+          <details class="appbox-help-faq-item"><summary>画面を更新した後に再開できますか。</summary><div class="appbox-help-faq-answer">編集設定の自動保存・復元や、作業ファイルの保存機能はありません。保存したMP4は完成した動画で、設定や追加音声の配置を元どおりに復元するものではありません。未保存の編集がある場合は離脱確認を行いますが、強制終了などでは警告できません。必要な結果は保存してください。</div></details>
+          <details class="appbox-help-faq-item"><summary>書き出しを速くできますか。</summary><div class="appbox-help-faq-answer">画面のトリミングを使わず、切断位置などの条件が合う場合は映像を再圧縮せずに高速保存します。条件に合わない場合は通常保存へ自動で切り替えます。音声追加時も条件に合えば映像をコピーし、音声だけを合成・再圧縮します。音声はどちらも再圧縮します。書き出し後の「処理結果の詳細」で保存方式と処理時間を確認できます。</div></details>
+          <details class="appbox-help-faq-item"><summary>出力が大きいと表示されます。</summary><div class="appbox-help-faq-answer">出力の上限は128MBです。「出力」の推定容量は再圧縮する場合の目安で、高速保存では異なります。上限で書き出せない場合は、時間範囲や切り抜く画面領域を小さくしてください。書き出せる長さは素材・編集設定・保存方式によって変わります。</div></details>
+        </section>
+        <section class="help-section" id="other" aria-labelledby="other-title"><h2 class="appbox-help-h2" id="other-title">その他</h2>
+          <h3 class="appbox-help-subheading">利用上の注意・制限事項</h3><ul>
+            <li>H.264映像1本とモノラル／ステレオのAAC音声0～1本を含むMP4に対応します。複数映像・複数音声、MOV・HEVC・WebM等は対象外です。</li>
+            <li>独立トラックの字幕・タイムコード等は、書き出した動画に引き継がれません。映像に焼き込まれた字幕は映像の一部として残ります。</li>
+            <li>入力は1GB・4時間、1辺4096px・約880万画素まで。出力は128MBまでです。端末や素材によって上限内でも処理できない場合があります。</li>
+            <li>結合、回転・反転、速度変更、字幕追加には対応していません。通常保存では映像と音声を、高速保存では音声を再圧縮するため、画質・音質・容量が変わる場合があります。</li>
+            <li>出力はMP4（H.264＋AAC、または音声なし）です。保存結果の範囲・先頭と末尾・音声・再生時間の表示・再生位置の移動を確認してください。</li>
+            <li>結果の「指定範囲の長さ」は編集設定の値です。保存ファイルの実際の再生時間を測った値ではありません。</li>
+            <li>保存を押した時点で保存済みとして扱います。ブラウザやOSで保存を取り消した場合・保存に失敗した場合は検出できません。</li>
+          </ul>
+          <h3 class="appbox-help-subheading">セキュリティとプライバシー</h3><div class="help-callout help-callout-security"><strong>データの取扱い</strong><p>動画・音声は端末内だけで処理します。ブラウザへの永続保存や外部送信は行いません。画面を閉じても、元の動画・音声と保存したMP4は端末に残ります。</p></div>
+          <h3 class="appbox-help-subheading" id="licenses">ライセンス・ソースコード</h3><p class="appbox-help-p">本アプリ独自コードは共創アプリBOXのMIT Licenseです。動画処理ライブラリMediabunny 1.66.1はMPL-2.0です。</p><ul>
+            <li><a href="../../LICENSE">共創アプリBOXのライセンス</a></li><li><a href="./NOTICE.txt">第三者の権利表示・出典</a></li><li><a href="./vendor/MPL-2.0.txt">MPL-2.0ライセンス本文</a></li><li><a href="./vendor/mediabunny-1.66.1-source.zip" download>対応ソースコード（ZIP）</a></li>
+          </ul>
+        </section>
+        <div class="help-footer-actions"><a class="appbox-back-button" href="./index.html">&lt; アプリに戻る</a></div>
+      </div>
+    </div>
+    <footer class="appbox-footer">共創アプリBOX / 動画かんたん編集 Version 1.0.0</footer>
+  </main>
+  <script src="../../assets/appbox-help.js?v=478c676f"></script>
+</body>
+</html>

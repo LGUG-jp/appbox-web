@@ -138,7 +138,9 @@
       sync();
     });
     sync();
-    return {sync,invalidateImage(){dirty=true;sync();},contains,cancel(){end(true);sync();}};
+    // hideImage: 縮小図をその場で消し、次のフレームで描き直す（加工の欠けた縮小図を1フレームも残さない）。
+    function hideImage(){ctx.clearRect(0,0,canvas.width,canvas.height);dirty=true;sync();}
+    return {sync,invalidateImage(){dirty=true;sync();},hideImage,contains,cancel(){end(true);sync();}};
   }
   return Object.freeze({geometry,pointAt,zoomAt,zoomPosition,initialize});
 });

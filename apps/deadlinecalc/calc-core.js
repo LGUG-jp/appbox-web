@@ -140,18 +140,47 @@
     return false;
   }
 
+  /**
+   * 祝日名。祝日の一覧（items）を判定元にする（起動時に検証した一覧と、計算に使う判定を一致させるため）。
+   * 一覧のない旧形式の辞書だけ、判定関数を使う。
+   */
+  function getHolidayName(iso) {
+    if (!holidaysData) return null;
+    var items = holidaysData.items;
+    if (items && typeof items === "object") {
+      return Object.prototype.hasOwnProperty.call(items, iso) ? items[iso] : null;
+    }
+    if (typeof holidaysData.isHoliday === "function" && holidaysData.isHoliday(iso)) {
+      return holidaysData.getHolidayName(iso);
+    }
+    return null;
+  }
+
+  /**
+   * 組織独自閉庁日の名称。"YYYY-MM-DD"（その日だけ）を優先し、なければ "MM-DD"（毎年）を使う。
+   * 期限計算・月間カレンダー・年間早見表で同じ判定を使う。
+   */
+  function getCustomClosedName(d, customClosedDays) {
+    if (!customClosedDays || typeof customClosedDays !== "object") return null;
+    var parsed = parseDate(d);
+    if (!parsed) return null;
+    var iso = toIsoDate(parsed);
+    var mmdd = padZero(parsed.month) + "-" + padZero(parsed.day);
+    var hasOwn = Object.prototype.hasOwnProperty;
+    if (hasOwn.call(customClosedDays, iso) && customClosedDays[iso]) return customClosedDays[iso];
+    if (hasOwn.call(customClosedDays, mmdd) && customClosedDays[mmdd]) return customClosedDays[mmdd];
+    return null;
+  }
+
   function getClosedReason(d, customClosedDays) {
     var parsed = parseDate(d);
     if (!parsed) return null;
     var iso = toIsoDate(parsed);
 
-    if (customClosedDays && typeof customClosedDays === "object") {
-      var mmdd = padZero(parsed.month) + "-" + padZero(parsed.day);
-      if (customClosedDays[iso]) return customClosedDays[iso];
-      if (customClosedDays[mmdd]) return customClosedDays[mmdd];
-    }
+    var customName = getCustomClosedName(parsed, customClosedDays);
+    if (customName) return customName;
 
-    var hName = holidaysData && holidaysData.isHoliday && holidaysData.isHoliday(iso) ? holidaysData.getHolidayName(iso) : null;
+    var hName = getHolidayName(iso);
 
     if (isYearEndNewYear(parsed)) {
       return hName ? (hName + "（年末年始）") : "年末年始の休日（12月29日〜1月3日）";
@@ -626,8 +655,8 @@
           isToday: pIso === todayIso,
           isClosed: pReason !== null,
           closedReason: pReason,
-          holidayName: holidaysData && holidaysData.isHoliday && holidaysData.isHoliday(pIso) ? holidaysData.getHolidayName(pIso) : null,
-          isCustomClosed: customClosedDays && Boolean(customClosedDays[pIso])
+          holidayName: getHolidayName(pIso),
+          isCustomClosed: customClosedDays && Boolean(getCustomClosedName(pIso, customClosedDays))
         });
       }
     }
@@ -639,8 +668,8 @@
       var dReason = getClosedReason(dObj, customClosedDays);
       var dDow = getDayOfWeek(dObj);
       var isClosed = dReason !== null;
-      var hName = holidaysData && holidaysData.isHoliday && holidaysData.isHoliday(dIso) ? holidaysData.getHolidayName(dIso) : null;
-      var isCustom = customClosedDays && Boolean(customClosedDays[dIso]);
+      var hName = getHolidayName(dIso);
+      var isCustom = customClosedDays && Boolean(getCustomClosedName(dIso, customClosedDays));
 
       if (isClosed) {
         closedDaysCount++;
@@ -690,8 +719,8 @@
           isToday: nIso === todayIso,
           isClosed: nReason !== null,
           closedReason: nReason,
-          holidayName: holidaysData && holidaysData.isHoliday && holidaysData.isHoliday(nIso) ? holidaysData.getHolidayName(nIso) : null,
-          isCustomClosed: customClosedDays && Boolean(customClosedDays[nIso])
+          holidayName: getHolidayName(nIso),
+          isCustomClosed: customClosedDays && Boolean(getCustomClosedName(nIso, customClosedDays))
         });
       }
     }
@@ -738,15 +767,15 @@
         } else {
           if (dow === 0 || dow === 6) {
             weekendDaysCount++;
-            if (isYearEndNewYear(dObj) || (holidaysData && holidaysData.isHoliday && holidaysData.isHoliday(dIso)) || (customClosedDays && customClosedDays[dIso])) {
+            if (isYearEndNewYear(dObj) || Boolean(getHolidayName(dIso)) || (customClosedDays && getCustomClosedName(dIso, customClosedDays))) {
               specialDays.push({
                 date: dIso,
                 weekday: getWeekdayName(dObj),
                 japanese: toJapaneseEra(dObj),
                 reason: reason,
                 isWeekend: true,
-                isHoliday: Boolean(holidaysData && holidaysData.isHoliday && holidaysData.isHoliday(dIso)),
-                isCustom: Boolean(customClosedDays && customClosedDays[dIso])
+                isHoliday: Boolean(getHolidayName(dIso)),
+                isCustom: Boolean(customClosedDays && getCustomClosedName(dIso, customClosedDays))
               });
             }
           } else {
@@ -756,8 +785,8 @@
               japanese: toJapaneseEra(dObj),
               reason: reason,
               isWeekend: false,
-              isHoliday: Boolean(holidaysData && holidaysData.isHoliday && holidaysData.isHoliday(dIso)),
-              isCustom: Boolean(customClosedDays && customClosedDays[dIso])
+              isHoliday: Boolean(getHolidayName(dIso)),
+              isCustom: Boolean(customClosedDays && getCustomClosedName(dIso, customClosedDays))
             });
           }
         }

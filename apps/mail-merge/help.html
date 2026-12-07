@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja" data-appbox-theme="blue">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>かんたん差し込み印刷 ヘルプ | 共創アプリBOX</title>
+  <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
+  <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
+  <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
+  <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
+  <link rel="stylesheet" href="../../assets/appbox-help.css?v=c3c10a33">
+</head>
+<body>
+  <header class="appbox-header">
+    <div class="appbox-header__inner">
+      <a class="appbox-header__brand" href="../../" aria-label="共創アプリBOXのホームへ">
+        <span class="appbox-header__brand-image" aria-hidden="true">
+          <img class="appbox-header__brand-wordmark" src="../../assets/brand/appbox-logo-horizontal.svg?v=369f2fff" width="156" height="36" alt="" decoding="async">
+          <img class="appbox-header__brand-mark" src="../../assets/brand/appbox-mark-compact.svg?v=dbb88567" width="32" height="32" alt="" decoding="async">
+        </span>
+        <p class="appbox-header__title appbox-header__title--visually-hidden">共創アプリBOX</p>
+      </a>
+      <nav class="appbox-header__actions" aria-label="ページ操作">
+        <a class="appbox-back-button" href="./index.html">&lt; アプリに戻る</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-shell help-shell" id="main-content">
+    <div class="appbox-help-header-card">
+      <div>
+        <span class="appbox-help-eyebrow">ヘルプ・使い方</span>
+        <div class="appbox-help-title-group">
+          <div class="appbox-help-app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false">
+              <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+              <path d="M7 10h10M7 13h10M8 16v2m3-3v3m2-2v2m3-3v3"></path>
+            </svg>
+          </div>
+          <h1 class="appbox-help-h1">かんたん差し込み印刷</h1>
+        </div>
+        <p class="appbox-help-header-desc">帳票PDFに宛名とカスタマバーコードを差し込みます。</p>
+      </div>
+      <span class="version-badge">Version 1.0.0</span>
+
+    </div>
+    <div class="appbox-help-grid help-panel">
+      <nav class="appbox-help-nav-card appbox-no-print" aria-label="ヘルプの目次">
+        <p class="appbox-help-nav-title">目次</p>
+        <ul class="appbox-help-nav-list">
+          <li><a class="appbox-help-nav-link" href="#template">テンプレートを作成</a></li>
+          <li><a class="appbox-help-nav-link" href="#merge">CSVの差し込みと印刷</a></li>
+          <li><a class="appbox-help-nav-link" href="#problems">要確認の宛先</a></li>
+          <li><a class="appbox-help-nav-link" href="#formats">対応形式とデータの取扱い</a></li>
+        </ul>
+      </nav>
+      <div class="appbox-help-content">
+        <section class="help-section" id="template">
+          <h2 class="appbox-help-h2">テンプレートを作成</h2>
+          <ol class="help-steps">
+            <li>「帳票PDFを選ぶ」から、宛名が空欄の1ページの帳票を開き、「差し込み枠の配置」に進みます。</li>
+            <li>郵便番号・住所・氏名・バーコードの枠をドラッグします。用紙や別の枠の端・中央に近づくと、位置をそろえるためのガイドが出ます。ルーラーはミリ単位です。用紙の高さを3等分する薄い点線は、プレビュー上部の「三つ折りの目安線」で表示を切り替えられます。</li>
+            <li>Shift＋クリックで文字枠を追加・解除できます。余白から囲むようにドラッグしても複数選べます。選んだ枠は一緒に移動でき、「枠の左端をそろえる」を選ぶと一番左の枠を基準にそろいます。余白をクリックすると選択を解除します。</li>
+            <li>選択した文字枠の四隅をドラッグすると、枠の幅と高さを変更できます。「配置設定」で寸法をミリ単位で指定することもできます。用紙上の枠にフォーカスすると、矢印キーで1 mm、Shift＋矢印で5 mmずつ移動できます。</li>
+            <li>「文字の書式」でフォント、サイズ、文字色、太字、文字揃え、行間を調整します。CSVを読み込む前は見本文字で確認できます。フォントは端末内の書体を使います。</li>
+            <li>プレビュー上部には「元に戻す」「やり直す」があります。枠やプレビューにフォーカスしているときは、Ctrl／Command＋Zで元に戻し、Ctrl／Command＋YまたはCtrl／Command＋Shift＋Zでやり直せます。枠をドラッグ中にEscを押すと、その操作を取り消します。プレビュー上でマウスホイールを回すと拡大・縮小でき、「全体表示」で用紙全体が収まります。</li>
+            <li>「テンプレートを保存」を選ぶと、帳票PDFと配置設定が1つの <code>.abmerge</code> ファイルになります。「CSV差し込みへ」から今回の作業を続けられます。</li>
+          </ol>
+          <p>バーコード枠は印字寸法と余白を固定し、位置を調整できます。横書きの氏名の直下が目安です。外枠には印字部分の上下左右に2 mmずつの余白が含まれます。枠に帳票の文字や罫線がかかっている場合は、次の工程に進むときやテンプレートを保存するときに確認画面が開きます。「配置に戻る」か、そのまま続行するかを選べます。</p>
+        </section>
+        <section class="help-section" id="merge">
+          <h2 class="appbox-help-h2">CSVの差し込みと印刷</h2>
+          <p>左上の工程名を選んで作業画面を移動できます。CSVを読み込み、必要な列を割り当てると「確認とPDF出力」へ進めます。</p>
+          <ol class="help-steps">
+            <li>「CSV差し込みへ」を選ぶと、宛先CSVを読み込むウィンドウが開きます。CSVをドロップするか、「ファイルを選ぶ」で開きます。保存したテンプレートから始める場合は、右上の「CSVを選ぶ」から同じウィンドウを開けます。</li>
+            <li>右側の差し込み先に対して、左側で使うCSV列を選びます。同じCSV列を複数の差し込み先に使えます。住所の列には町域と番地を入れてください。建物名・部屋番号が別列なら任意で指定できます。下の表には選んだ列の値を最大10件表示します。スペースが少ない画面では最大7件にし、プレビュー中の宛先を強調します。</li>
+            <li>位置を変えるときは右上の「枠の配置に戻る」を選びます。「CSV差し込みへ」で再び「CSVの列の割り当て」に進むと、読み込んだCSVと設定を引き継ぎます。</li>
+            <li>差し込みプレビューを見たら、「CSVを選び直す」の右の「出力確認へ」を選びます。「確認とPDF出力」で件数や要確認の行を見て、右上からPDFを保存します。宛先はCSVの順に1ページずつ並びます。列を見直すときは「列の割り当てに戻る」を選びます。</li>
+          </ol>
+          <p>別の帳票で始めるときは、アプリ名の横にある「最初からやり直す」を選びます。</p>
+          <div class="help-callout help-callout-warning">
+            <strong>試し刷りは「実際のサイズ（100%）」</strong>
+            <p>「確認とPDF出力」のプレビューで宛先を表示し、「このページだけ保存する」を選びます。保存した1ページのPDFを、本番と同じ用紙・プリンターで印刷して寸法を確認します。窓付き封筒は封入後も余白を確保してください。本番発送前に、試し刷りを使って差出郵便局に読取品質を確認します。</p>
+          </div>
+        </section>
+        <section class="help-section" id="problems">
+          <h2 class="appbox-help-h2">要確認の宛先</h2>
+          <p>郵便番号と住所が一致しない、住所の町域を特定できない、宛名が枠からはみ出す場合などは、CSVの行番号と理由を表示します。CSVを修正して読み込み直せます。宛名が枠に収まらない行は「この行の枠を調整」から配置を調整し、再検査できます。</p>
+          <p>要確認の宛先がある場合、「正常な○件をPDF出力」を選ぶと、表示した件数分だけ出力します。出力対象と要確認の行を見て選択してください。</p>
+        </section>
+        <section class="help-section" id="formats">
+          <h2 class="appbox-help-h2">対応形式とデータの取扱い</h2>
+          <ul>
+            <li>帳票は1ページ、向きが確定したパスワードなしのPDF、16 MiB以内。注釈・フォームを印字する場合は元のソフトで印刷用PDFにしてください。</li>
+            <li>CSVは見出し付き、UTF-8またはShift_JIS、5 MiB・5,000件以内。郵便番号は先頭の0を含めて7桁を維持してください。</li>
+            <li>郵便番号は日本郵便の同梱データで町域を照合します。代表郵便番号、事業所の個別番号や私書箱、判定できない複雑な町域・階層別番号は要確認になります。</li>
+            <li>帳票とCSVはブラウザーのタブ内で処理します。テンプレートには元のPDFと枠の配置・書式を保存します。以前に保存したテンプレートも開けます。再開後の編集から新しい履歴を作ります。宛先データは今回の出力PDFに入ります。</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script src="../../assets/appbox-help.js?v=478c676f"></script>
+</body>
+</html>

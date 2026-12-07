@@ -9,8 +9,8 @@
   <title>期限・日数かんたん計算 保守ツール | 共創アプリBOX</title>
   <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
   <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=ea34c3ad">
-  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=1033ae83">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
   <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
   <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
   <link rel="stylesheet" href="../../assets/appbox-components.css?v=a8515e56">
@@ -48,7 +48,7 @@
     }
     @media (max-width: 760px) {
       .app-sample-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
     @media print {
@@ -112,6 +112,35 @@
       background: #ffebee;
       color: #c62828;
       border: 1px solid #ffcdd2;
+    }
+    .maint-year-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr));
+      gap: 2px 12px;
+      max-height: 12em;
+      overflow-y: auto;
+      margin: 4px 0 0;
+      padding: 8px 12px;
+      list-style: none;
+      border: 1px solid var(--appbox-border);
+      border-radius: 4px;
+      background: #fff;
+      font-size: 13px;
+    }
+    .maint-diff-list {
+      margin: 4px 0 0;
+      padding-left: 20px;
+      font-size: 13px;
+    }
+    .maint-confirm:not([hidden]) {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    .maint-confirm input {
+      margin-top: 3px;
     }
     .maint-inline-form {
       display: flex;
@@ -228,10 +257,17 @@
           <div id="csv-preview-box" hidden style="margin-top: 16px;">
             <h3 style="font-size: 15px;">解析結果プレビュー</h3>
             <ul style="margin-top: 8px; font-size: 14px;">
+              <li>読み込んだファイル: <strong id="preview-file">-</strong></li>
               <li>収録件数: <strong id="preview-count">-</strong> 件</li>
               <li>収録期間: <strong id="preview-range">-</strong></li>
-              <li>データ取得日: <strong id="preview-updated">-</strong></li>
+              <li>データ取得日（このツールで変換した日を記録）: <strong id="preview-updated">-</strong></li>
             </ul>
+            <h4 style="margin-top: 12px; font-size: 14px;">現在の holidays.js との差分</h4>
+            <p style="margin-top: 4px; font-size: 13px;">現在の holidays.js と比べて、CSVにだけある祝日を「追加」、CSVにない祝日を「削除」と表示します。</p>
+            <p id="preview-diff-summary" style="margin-top: 4px; font-size: 14px;">-</p>
+            <ul class="maint-diff-list" id="preview-diff-list"></ul>
+            <h4 style="margin-top: 12px; font-size: 14px;">年別の件数（例年より件数が少ない年や、途中で切れた年がないか確認してください）</h4>
+            <ul class="maint-year-list" id="preview-years"></ul>
             <h4 style="margin-top: 12px; font-size: 14px;">最新の登録祝日（直近5件）:</h4>
             <table class="maint-table">
               <thead>
@@ -243,8 +279,13 @@
               <tbody id="preview-tbody"></tbody>
             </table>
 
+            <label class="maint-confirm" id="holiday-confirm-wrap" hidden>
+              <input type="checkbox" id="holiday-confirm">
+              差分（意図しない削除がないか）と年別の件数（新しい年の祝日に漏れがないか）を、内閣府ホームページの祝日一覧と照らし合わせて確認しました
+            </label>
+
             <div class="maint-actions">
-              <button class="appbox-button appbox-button--primary" type="button" id="btn-download-holidays">
+              <button class="appbox-button appbox-button--primary" type="button" id="btn-download-holidays" disabled>
                 holidays.js をダウンロード
               </button>
             </div>
@@ -269,11 +310,13 @@
     </section>
 
     <footer class="appbox-footer">
-      共創アプリBOX / 期限・日数かんたん計算 Version 1.4.3
+      共創アプリBOX / 期限・日数かんたん計算 Version 1.5.1
     </footer>
   </main>
 
   <script src="../../assets/appbox-utilities.js?v=b9fb1c2d"></script>
-  <script src="maintenance.js?v=b39085de"></script>
+  <script src="holidays.js?v=d051ca21"></script>
+  <script src="data-validation.js?v=647dab82"></script>
+  <script src="maintenance.js?v=052e2d34"></script>
 </body>
 </html>

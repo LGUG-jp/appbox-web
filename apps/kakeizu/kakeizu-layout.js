@@ -97,6 +97,42 @@
     return generations;
   }
 
+  /*
+   * 親子関係が循環しているか（Issue #531 KZ-11）。
+   * 循環があると世代を決められず、整列で世代番号が繰り上がり続けるため、整列の前に調べる。
+   */
+  function hasParentChildCycle(people, families) {
+    const ids = new Set(people.map(person => person.id));
+    const childrenOf = new Map([...ids].map(id => [id, new Set()]));
+    const incoming = new Map([...ids].map(id => [id, 0]));
+
+    families.forEach(family => {
+      const parents = (family.parents || []).filter(id => ids.has(id));
+      const children = (family.children || []).filter(id => ids.has(id));
+      parents.forEach(parentId => {
+        children.forEach(childId => {
+          const set = childrenOf.get(parentId);
+          if (set.has(childId)) return;
+          set.add(childId);
+          incoming.set(childId, incoming.get(childId) + 1);
+        });
+      });
+    });
+
+    const queue = [...ids].filter(id => incoming.get(id) === 0);
+    let visited = 0;
+    while (queue.length) {
+      const id = queue.pop();
+      visited++;
+      childrenOf.get(id).forEach(childId => {
+        const rest = incoming.get(childId) - 1;
+        incoming.set(childId, rest);
+        if (rest === 0) queue.push(childId);
+      });
+    }
+    return visited < ids.size;
+  }
+
   function orderGenerationGroups(
     generationPeople,
     generations,
@@ -206,9 +242,11 @@
         connectedIds,
         normalizedFamilies
       );
-      const maxGeneration = Math.max(...generations.values());
+      // 人物のいる世代だけを配置する（空の世代は走査しない）。
+      const generationLevels = [...new Set(generations.values())]
+        .sort((left, right) => left - right);
 
-      for (let generation = 0; generation <= maxGeneration; generation++) {
+      for (const generation of generationLevels) {
         const generationPeople = connectedPeople.filter(person =>
           generations.get(person.id) === generation
         );
@@ -301,6 +339,7 @@
   return {
     NODE_W,
     NODE_H,
-    calculateAutoLayout
+    calculateAutoLayout,
+    hasParentChildCycle
   };
 });

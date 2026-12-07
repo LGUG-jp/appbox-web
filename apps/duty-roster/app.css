@@ -1,0 +1,80 @@
+:root { color: var(--appbox-text); background: var(--appbox-page-bg); }
+html { scrollbar-gutter: stable; overflow-y: scroll; }
+body { min-height: 100vh; margin: 0; }
+[hidden] { display: none !important; }
+html[data-appbox-theme="orange"] {
+  --appbox-bg: #fff8f1;
+  --appbox-page-bg: #fff8f1;
+  --appbox-primary: #985637;
+  --appbox-primary-rgb: 152, 86, 55;
+  --appbox-primary-hover: #7e442b;
+  --appbox-primary-soft: #f7e2d1;
+  --appbox-surface: #fffdf9;
+  --appbox-surface-soft: #fcf0e4;
+  --appbox-border: #e4cdbb;
+  --appbox-text: #49392f;
+  --appbox-muted: #746052;
+  --appbox-focus-ring: #985637;
+  --appbox-help-nav-bg: #fff9f2;
+  --appbox-help-info-bg: #fcf0e4;
+  --appbox-help-thead-bg: #fcf0e4;
+}
+#main-content .appbox-shell { max-width: 75rem; margin-inline: auto; }
+.roster-table th { background: var(--appbox-surface-soft); }
+.roster-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.roster-tabs { margin-block-end: 0; }
+.roster-next { margin-block: 1rem; }
+.roster-period { max-width: 48rem; }
+.roster-period .appbox-input { display: block; width: 100%; margin-block: .25rem .65rem; }
+[role="tabpanel"][hidden] { display: none; }
+.roster-settings label { display: block; }
+.roster-settings .appbox-input { width: 100%; margin-block: .25rem .65rem; }
+.roster-settings fieldset, .roster-period fieldset { margin-block: .5rem; border: 0; padding: 0; }
+.roster-fields { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+.roster-fields > label { min-width: 0; }
+.roster-entry > label { flex: 1 1 7rem; }
+.roster-settings .appbox-check { display: inline-flex; }
+.roster-all-day { flex: 0 0 auto; white-space: nowrap; }
+.roster-all-day input { margin-inline-end: .35rem; }
+.roster-kind-order { display: flex; gap: .25rem; }
+.roster-category-list { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; padding: 0; }
+.roster-category-list li { background: var(--appbox-surface-soft); border: 1px solid var(--appbox-border); border-radius: .5rem; padding: .35rem .65rem; overflow-wrap: anywhere; max-width: 100%; }
+.roster-kind-controls { display: flex; flex: 0 0 auto; align-items: center; gap: .4rem; align-self: center; white-space: nowrap; }
+.roster-kind-controls .appbox-button { padding-inline: .6rem; min-width: 2.25rem; white-space: nowrap; }
+.roster-entry { padding-block: .5rem; border-bottom: 1px solid var(--appbox-border); margin-block-end: .5rem; }
+#rules > .roster-entry { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#kinds > .roster-entry > label { flex-basis: 5.5rem; }
+.roster-entry > button { align-self: center; }
+#input-error, #results { margin-block-start: 1rem; }
+.roster-output { margin-block: .75rem; }
+.roster-table { overflow-x: auto; }
+.roster-table table { border-collapse: collapse; width: 100%; }
+.roster-table th, .roster-table td { padding: .4rem .55rem; border: 1px solid currentColor; text-align: left; overflow-wrap: anywhere; }
+.roster-table th:first-child, #schedule td:first-child { white-space: nowrap; }
+.roster-assignee { width: 100%; min-width: 8rem; }
+.roster-issue { color: #a11d1d; margin: .25rem 0 0; }
+.roster-issue:empty, .roster-print-only { display: none; }
+.roster-summary { margin-block-start: 1rem; }
+.roster-summary summary { margin-block-end: .5rem; cursor: pointer; }
+@media (max-width: 48rem) {
+  .roster-settings { grid-template-columns: minmax(0, 1fr); }
+}
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+  .appbox-header, .appbox-app-intro, .appbox-footer, .roster-settings, #input-error,
+  .roster-tabs, #settings-panel, .roster-period, .roster-next,
+  #status, .roster-output, .roster-assignee, .roster-issue, .roster-summary { display: none !important; }
+  #create-panel[hidden], #results[hidden] { display: block !important; }
+  .appbox-tab-panel { padding: 0; border: 0; background: white; }
+  #results:not(.roster-complete) > h2, #results:not(.roster-complete) .roster-table { display: none; }
+  #results:not(.roster-complete)::after { content: "完成した当番表を作成してから印刷してください。"; }
+  #results { margin: 0; padding: 0; border: 0; box-shadow: none; }
+  .roster-table { overflow: visible; }
+  #results > .roster-table table { table-layout: fixed; font-size: 9pt; }
+  #results > .roster-table th { white-space: normal; }
+  #results > .roster-table th:first-child { width: 30mm; white-space: normal; }
+  #results > .roster-table td { white-space: normal; }
+  .roster-table thead { display: table-header-group; }
+  .roster-table tr { break-inside: avoid; }
+  .roster-print-only { display: inline; }
+}

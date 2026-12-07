@@ -27,6 +27,34 @@
     return null;
   }
 
+  /*
+   * PNGのチャンクを先頭から順に検査する。アニメーション（acTL）を拒否し、
+   * 画像データ（IDAT）の後に終端（IEND）があることを求める。向き（eXIf）で縦横が入れ替わるかを返す。
+   * 通常の取込みと作業ファイル内のPNGで、同じ検査を使う。
+   * 作業ファイル内のPNG（strict）は、アプリが保存する形だけを受け付ける。終端（IEND）が資産の末尾にあり、
+   * 向きの指定（eXIf）を含まないことも求める（アプリはeXIfを書かない。ブラウザーが向きを適用して見た目が変わるのを防ぐ）。
+   */
+  function scanPng(bytes,view,strict=false){
+    let swap = null, data = false;
+    for(let i=8;i+12<=bytes.length;){
+      const length = view.getUint32(i), type = view.getUint32(i+4), end = i+8+length;
+      if(end+4 > bytes.length) throw invalid();
+      if(type === 0x6163544c) throw new Error("アニメーション画像は読み込めません。"); // acTL
+      if(type === 0x65584966){ // eXIf
+        if(strict) throw invalid();
+        swap ??= rotationSwapsAxes(view,i+8,end);
+      }
+      if(type === 0x49444154 && length) data = true; // IDAT
+      if(type === 0x49454e44){ // IEND
+        // 作業ファイルでは、終端は空で、画像データの後、資産の末尾にだけ置ける。
+        if(strict && (length !== 0 || !data || end+4 !== bytes.length)) throw invalid();
+        if(length === 0 && data) return swap === true;
+      }
+      i = end+4;
+    }
+    throw invalid();
+  }
+
   function swapsAxes(bytes,mime){
     const view = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
     let swap = null;
@@ -53,19 +81,7 @@
       }
       throw invalid();
     }
-    if(mime === "image/png"){
-      let data = false;
-      for(let i=8;i+12<=bytes.length;){
-        const length = view.getUint32(i), type = view.getUint32(i+4), end = i+8+length;
-        if(end+4 > bytes.length) throw invalid();
-        if(type === 0x6163544c) throw new Error("アニメーション画像は読み込めません。"); // acTL
-        if(type === 0x65584966) swap ??= rotationSwapsAxes(view,i+8,end); // eXIf
-        if(type === 0x49444154 && length) data = true; // IDAT
-        if(type === 0x49454e44 && length === 0 && data) return swap === true; // IEND
-        i = end+4;
-      }
-      throw invalid();
-    }
+    if(mime === "image/png") return scanPng(bytes,view);
     // Simple WebP only had its first chunk checked by the shared guard.
     for(let i=12;i<bytes.length;){
       if(i+8 > bytes.length) throw invalid();
@@ -103,9 +119,22 @@
     return plan;
   }
 
+  /*
+   * 作業ファイル内のPNG資産を検査する。実ヘッダーの寸法に加え、通常の取込みと同じ
+   * 静止画・終端の検査を行う。アプリが書き出す資産には向きの指定がないため、
+   * 縦横を入れ替える向き（eXIf）を含むものは、宣言した寸法と食い違うので拒否する。
+   */
+  async function inspectProjectPng(blob){
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const header = safeImage.dimensions(bytes);
+    if(header.mime !== "image/png") throw invalid();
+    scanPng(bytes,new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),true);
+    return header;
+  }
+
   const isModule = typeof module === "object" && module.exports;
   const safeImage = isModule ? require("../../assets/appbox-safe-image.js") : window.AppBoxSafeImage;
-  const api = Object.freeze({inspect,MAX_DIMENSION,MAX_PIXELS});
+  const api = Object.freeze({inspect,inspectProjectPng,MAX_DIMENSION,MAX_PIXELS});
   if(isModule) module.exports = api;
   else window.AppBoxImageInput = api;
 })();

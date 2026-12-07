@@ -1,22 +1,10 @@
 {
   "schemaVersion": 1,
   "apps": {
-    "audioedit": {
-      "status": "hidden"
-    },
-    "commboard": {
-      "status": "hidden"
-    },
-    "duty-roster": {
-      "status": "hidden"
-    },
-    "mail-merge": {
+    "attendance": {
       "status": "hidden"
     },
     "schedule": {
-      "status": "hidden"
-    },
-    "videoedit": {
       "status": "hidden"
     }
   }

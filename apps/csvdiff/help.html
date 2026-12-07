@@ -12,8 +12,8 @@
   <title>CSV差分チェッカー ヘルプ | 共創アプリBOX</title>
   <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
   <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=ea34c3ad">
-  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=1033ae83">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
   <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
   <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
   <link rel="stylesheet" href="../../assets/appbox-help.css?v=c3c10a33">
@@ -49,7 +49,7 @@
         </div>
         <p class="appbox-help-header-desc">2つのCSVを比べて、追加・削除・変更された行や項目を確認する方法を説明します。</p>
       </div>
-      <span class="version-badge">Version 1.2.5</span>
+      <span class="version-badge">Version 1.2.6</span>
     </div>
 
     <div class="appbox-help-grid help-panel">
@@ -130,6 +130,7 @@
           <ul>
             <li>最初に選ばれるキー列が、目的に合っているか必ず確認してください。複数列を組み合わせてキーにすることはできません。</li>
             <li>「比較する列を選ぶ」でチェックを外した列の違いは、変更の判定にも差分CSVの出力にも含まれません。</li>
+            <li>比較した後に比較する列を変えると、それまでの比較結果は破棄されます。「差分を比較」を押し直してください。</li>
             <li>文字コード・区切り文字を変えるとCSVを読み直します。キー列と比較する列を確認し直してください。</li>
           </ul>
 
@@ -333,6 +334,7 @@
             比較対象列ごとの旧値と新値です。
           </p>
           <p>画面で絞り込んだ行だけを保存する機能はありません。表示中の1ページだけでなく、比較したすべての差分が保存されるため、配布する前に保存内容を確認してください。一致だけの場合は保存する差分がありません。</p>
+          <p>差分CSVには、基本の4列（状態・キー列・旧CSV行番号・新CSV行番号）に加え、比較する列ごとに「旧」「新」の2列ずつが出力されます。差分CSV全体のセル数（差分の行数と見出し1行を合わせた行数 × 出力される列数）が10,000,000を超える場合、またはファイルサイズが100MBを超える場合は保存できません（セル数の目安：比較する列が50列なら差分が約9.6万行、100列なら約4.9万行まで）。セル数が上限を超えるときは、比較した時点で画面に注意を表示します。超えた場合は、「比較する列を選ぶ」で不要な列のチェックを外してから、「差分を比較」を押し直してください。</p>
 
           <div class="help-table-wrap">
             <table class="help-table">
@@ -463,6 +465,10 @@
                   <td>各ファイルのデータ行数 × 列数が2,000,000セル以下</td>
                 </tr>
                 <tr>
+                  <th scope="row">1セルの文字数</th>
+                  <td>32,767文字以下（Excelの1セルの上限と同じ。絵文字など一部の文字は2文字と数えます）</td>
+                </tr>
+                <tr>
                   <th scope="row">文字コード</th>
                   <td>
                     UTF-8、Shift_JIS。自動判定はUTF-8を優先し、
@@ -532,7 +538,8 @@
 
           <ul>
             <li>拡張子が .csv ではない</li>
-            <li>ファイルサイズ、行数、列数、総セル数が上限を超えている</li>
+            <li>ファイルサイズ、データ行数、列数、総セル数、1セルの文字数が上限を超えている（各上限は「読み込めるCSVの条件」を参照。超える場合はCSVを分割する、不要な列や文字数を減らすなどして読み直してください）</li>
+            <li>差分CSVのセル数が10,000,000を超える、またはファイルサイズが100MBを超える（保存時）</li>
             <li>CSVにデータが存在しない</li>
             <li>空の列名がある／列名が重複している</li>
             <li>データ行の列数がヘッダーと一致しない</li>
@@ -559,6 +566,7 @@
             <li>ファイルを差し替えたりクリアしたりすると、それまでの比較結果は破棄されます。</li>
             <li>文字コード、区切り文字、キー列、比較対象列、比較条件を変更した場合も同様です。</li>
             <li>「サンプルで試す」は、読み込み済みのCSVや設定をサンプル用へ置き換えます。「すべてクリア」は読み込んだCSV・設定・結果を初期状態へ戻します。</li>
+            <li>タブやブラウザを閉じる、同じタブで別のページへ移動する、再読み込みをすると、読み込んだCSV・設定・結果を消去します。ブラウザの「戻る」「進む」で戻っても、前の比較結果は表示されません（別タブで開くヘルプの閲覧や、他のタブ・別のアプリへの切り替えでは消えません）。共有PCでは、タブを閉じ忘れた場合や画面を開いたまま席を離れる場合に備え、使い終えたら「すべてクリア」を押してからタブを閉じてください。</li>
             <li>アプリには作業を保存して再開する機能はありません。後で同じ比較をする場合は、新旧の元CSVを保管し、同じ列と条件を選んで比較してください。保存した差分CSVは作業を再開するためのファイルではありません。</li>
           </ul>
 
@@ -575,7 +583,7 @@
     </div>
 
     <footer class="appbox-footer">
-      共創アプリBOX / CSV差分チェッカー Version 1.2.5
+      共創アプリBOX / CSV差分チェッカー Version 1.2.6
     </footer>
   </main>
 

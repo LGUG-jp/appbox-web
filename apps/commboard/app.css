@@ -1,0 +1,901 @@
+:root {
+  color: var(--appbox-text);
+  background: var(--appbox-page-bg);
+}
+
+html {
+  scrollbar-gutter: stable;
+  overflow-y: scroll;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---- 作り方の選択 ---- */
+
+.cb-template-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--appbox-space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cb-template-list > legend {
+  margin-bottom: var(--appbox-space-2);
+}
+
+.cb-template {
+  display: flex;
+  gap: var(--appbox-space-2);
+  align-items: flex-start;
+  padding: var(--appbox-space-3);
+  border: 1px solid var(--appbox-border);
+  border-radius: var(--appbox-component-radius);
+  background: var(--appbox-surface);
+  cursor: pointer;
+}
+
+.cb-template:has(input:checked) {
+  border-color: var(--appbox-primary);
+  box-shadow: inset 0 0 0 1px var(--appbox-primary);
+}
+
+.cb-template__body {
+  display: grid;
+  gap: var(--appbox-space-1);
+}
+
+.cb-template__name {
+  font-weight: 700;
+}
+
+.cb-template__desc {
+  color: var(--appbox-muted);
+  font-size: 0.875rem;
+}
+
+/* ---- 編集画面 ---- */
+
+/* ボード名と操作ボタンを1行にまとめ、見本を画面の上のほうに出します。 */
+.cb-toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(160px, 1fr) auto;
+  gap: var(--appbox-space-2) var(--appbox-space-3);
+  align-items: center;
+  padding: var(--appbox-space-3) var(--appbox-space-4);
+}
+
+.cb-toolbar__label {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.cb-toolbar__actions {
+  margin: 0;
+  flex-wrap: wrap;
+}
+
+.cb-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  gap: var(--appbox-space-5);
+  align-items: start;
+  margin-top: var(--appbox-space-3);
+}
+
+/* 右の設定欄。選んだページ・区分・項目の設定だけを表示します。 */
+.cb-settings {
+  position: sticky;
+  top: var(--appbox-space-3);
+  display: grid;
+  gap: var(--appbox-space-3);
+  min-width: 0;
+  max-height: calc(100vh - 2 * var(--appbox-space-3));
+  overflow: auto;
+  padding: var(--appbox-space-4);
+  border: 1px solid var(--appbox-border);
+  border-radius: var(--appbox-component-radius);
+  background: var(--appbox-surface);
+}
+
+.cb-o-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--appbox-space-1);
+  align-items: center;
+}
+
+.cb-o-pages__label {
+  margin-right: var(--appbox-space-1);
+  font-weight: 700;
+}
+
+.cb-o-choice {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--appbox-border);
+  border-radius: var(--appbox-control-radius);
+  background: var(--appbox-surface);
+  color: var(--appbox-text);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cb-o-choice:hover {
+  border-color: var(--appbox-primary);
+}
+
+.cb-o-choice[aria-current="true"] {
+  border-color: var(--appbox-primary);
+  box-shadow: inset 0 0 0 1px var(--appbox-primary);
+  font-weight: 700;
+}
+
+.cb-o-choice:focus-visible,
+.cb-section__heading:focus-visible,
+.cb-card:focus-visible,
+.cb-table:focus-visible,
+.cb-diagram:focus-visible {
+  outline: var(--appbox-focus-ring-width) solid var(--appbox-focus-ring);
+  outline-offset: var(--appbox-focus-ring-offset);
+}
+
+.cb-o-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--appbox-space-1);
+  align-items: center;
+  margin: 0;
+}
+
+.cb-o-crumb .cb-o-choice {
+  min-height: 32px;
+  padding: 2px 8px;
+}
+
+.cb-o-crumb__sep,
+.cb-o-crumb__here {
+  color: var(--appbox-muted);
+  font-size: 0.875rem;
+}
+
+.cb-o-hint,
+.cb-o-note {
+  margin: 0;
+}
+
+.cb-o-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.cb-o-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--appbox-space-2);
+  align-items: end;
+  padding-top: var(--appbox-space-2);
+  border-top: 1px solid var(--appbox-border);
+}
+
+.cb-o-slot {
+  display: grid;
+  align-items: start;
+}
+
+.cb-o-slot-notice {
+  padding: var(--appbox-space-1) var(--appbox-space-2);
+  border-left: 3px solid var(--appbox-warning);
+  color: var(--appbox-text);
+  font-weight: 700;
+}
+
+.cb-o-group__label {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--appbox-muted);
+  font-size: 0.8125rem;
+}
+
+.cb-o-group > .cb-o-choice {
+  flex: 1 1 100%;
+}
+
+.cb-o-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--appbox-space-2);
+}
+
+.cb-o-field {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cb-o-field .appbox-select,
+.cb-o-field .appbox-input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cb-o-label {
+  color: var(--appbox-muted);
+  font-size: 0.8125rem;
+}
+
+.cb-o-image,
+.cb-o-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--appbox-space-2);
+  align-items: end;
+}
+
+.cb-o-image__state {
+  align-self: center;
+  color: var(--appbox-muted);
+  font-size: 0.8125rem;
+}
+
+.cb-o-button {
+  min-height: 36px;
+  padding-block: 4px;
+  font-size: 0.875rem;
+}
+
+.cb-o-button--danger {
+  color: var(--appbox-danger);
+}
+
+
+/* ---- 見本と印刷（A4横・297mm×210mm） ---- */
+
+.cb-preview-area {
+  min-width: 0;
+}
+
+.cb-preview-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--appbox-space-2);
+  align-items: center;
+  margin-bottom: var(--appbox-space-2);
+}
+
+.cb-preview-tools__note {
+  flex: 1 1 280px;
+  margin: 0;
+}
+
+.cb-zoom-select {
+  width: auto;
+}
+
+.cb-preview {
+  display: grid;
+  justify-content: start;
+  gap: 4mm;
+  max-height: calc(100vh - 2 * var(--appbox-space-3));
+  overflow: auto;
+  padding: 4mm;
+  border: 1px solid var(--appbox-border);
+  background: #e9eaed;
+}
+
+/*
+ * 表示倍率は、ページを包む枠（.cb-frame）の大きさと、ページのtransformだけで変えます。
+ * transformは配置に影響しないため、ページは常に印刷と同じ寸法で配置され、
+ * app.jsの「1枚に収まるか」の判定も倍率に左右されません。
+ */
+.cb-preview { --cb-scale: 0.55; }
+.cb-preview[data-zoom="40"] { --cb-scale: 0.4; }
+.cb-preview[data-zoom="55"] { --cb-scale: 0.55; }
+.cb-preview[data-zoom="75"] { --cb-scale: 0.75; }
+.cb-preview[data-zoom="100"] { --cb-scale: 1; }
+
+.cb-frame {
+  width: calc(297mm * var(--cb-scale));
+  height: calc(209mm * var(--cb-scale));
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+
+.cb-frame > .cb-page {
+  transform: scale(var(--cb-scale));
+  transform-origin: top left;
+}
+
+.cb-page {
+  --cb-ink: #1f2328;
+  /* 用紙の文字収まりと、英数字札の代替書体を維持します。 */
+  --cb-paper-font:
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "Hiragino Kaku Gothic ProN",
+    "Yu Gothic UI",
+    Meiryo,
+    sans-serif;
+  font-family: var(--cb-paper-font);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 297mm;
+  height: 209mm;
+  padding: 8mm 10mm 10mm;
+  overflow: hidden;
+  background: #fff;
+  color: var(--cb-ink);
+}
+
+/* 選んでいる区分の見出し・カードは、見本の上で太い枠で示します（印刷には出しません）。 */
+.cb-section__heading[data-selected="true"],
+.cb-card[data-selected="true"],
+.cb-table[data-selected="true"],
+.cb-diagram[data-selected="true"] {
+  box-shadow: 0 0 0 1.2mm #1f6feb;
+}
+
+.cb-page[data-current="true"] .cb-page__number {
+  font-weight: 700;
+}
+
+/* 枠（.cb-frame）はページの外寸で切り取るため、赤枠はページの内側に描きます。 */
+.cb-page.is-overflow {
+  box-shadow: inset 0 0 0 4px #c8443c;
+}
+
+/* 紙の左上20mm四方（穴あけ位置）。見本だけに表示し、項目は置きません。 */
+.cb-page__hole {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20mm;
+  height: 20mm;
+  box-sizing: border-box;
+  border-right: 1px dashed #9aa0a6;
+  border-bottom: 1px dashed #9aa0a6;
+}
+
+.cb-page__head {
+  display: flex;
+  flex: 0 0 12mm;
+  gap: 4mm;
+  align-items: flex-start;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  margin-left: 10mm;
+  font-size: 10pt;
+}
+
+.cb-page__title {
+  font-weight: 700;
+}
+
+.cb-page__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4mm;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cb-page__overflow {
+  position: absolute;
+  right: 10mm;
+  bottom: 2mm;
+  margin: 0;
+  padding: 1mm 3mm;
+  background: #c8443c;
+  color: #fff;
+  font-size: 10pt;
+  font-weight: 700;
+}
+
+.cb-section {
+  --cb-accent: #6b7280;
+  --cb-tint: #f3f4f6;
+  border: 0.6mm solid var(--cb-accent);
+  border-radius: 3mm;
+  padding: 2.5mm 3mm 3mm;
+  background: var(--cb-tint);
+}
+
+.cb-section[data-color="yellow"] { --cb-accent: #b38900; --cb-tint: #fff7d6; }
+.cb-section[data-color="blue"] { --cb-accent: #2f6fd6; --cb-tint: #e8f0fd; }
+.cb-section[data-color="green"] { --cb-accent: #2e8b57; --cb-tint: #e6f4ec; }
+.cb-section[data-color="red"] { --cb-accent: #c8443c; --cb-tint: #fdebea; }
+.cb-section[data-color="purple"] { --cb-accent: #7a4fc2; --cb-tint: #f1ebfb; }
+.cb-section[data-color="gray"] { --cb-accent: #4b5563; --cb-tint: #f3f4f6; }
+
+/*
+ * 文字とカードの大きさは、ページごとに data-fit（0〜5）で段階を切り替えます。
+ * app.jsが、そのページが1枚に収まる最も大きい段階を選びます（0でも収まらなければ警告）。
+ */
+.cb-page {
+  --cb-card-h: 24mm;
+  --cb-ja: 17pt;
+  --cb-kana: 8.5pt;
+  --cb-en: 10pt;
+  --cb-head: 18pt;
+  --cb-head-sub: 10pt;
+}
+
+.cb-page[data-fit="1"] { --cb-card-h: 30mm; --cb-ja: 20pt; --cb-kana: 9.5pt; --cb-en: 11pt; --cb-head: 20pt; --cb-head-sub: 11pt; }
+.cb-page[data-fit="2"] { --cb-card-h: 36mm; --cb-ja: 24pt; --cb-kana: 11pt; --cb-en: 12.5pt; --cb-head: 22pt; --cb-head-sub: 12pt; }
+.cb-page[data-fit="3"] { --cb-card-h: 44mm; --cb-ja: 28pt; --cb-kana: 12pt; --cb-en: 14pt; --cb-head: 24pt; --cb-head-sub: 13pt; }
+.cb-page[data-fit="4"] { --cb-card-h: 52mm; --cb-ja: 32pt; --cb-kana: 13pt; --cb-en: 15pt; --cb-head: 26pt; --cb-head-sub: 14pt; }
+.cb-page[data-fit="5"] { --cb-card-h: 60mm; --cb-ja: 36pt; --cb-kana: 14pt; --cb-en: 16pt; --cb-head: 28pt; --cb-head-sub: 15pt; }
+
+/* 見本の区分の見出しとカードはボタンですが、見た目と印刷は普通のボードと同じにします。 */
+.cb-section__title {
+  margin: 0 0 2mm;
+  font: inherit;
+}
+
+.cb-section__heading,
+.cb-card {
+  appearance: none;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cb-section__heading {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.cb-section__kana {
+  font-size: calc(var(--cb-head-sub) * 0.85);
+  font-weight: 400;
+}
+
+.cb-section__ja {
+  font-size: var(--cb-head);
+  font-weight: 700;
+}
+
+.cb-section__en {
+  font-size: var(--cb-head-sub);
+  font-weight: 400;
+}
+
+.cb-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5mm;
+}
+
+.cb-page[data-columns="2"] .cb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cb-page[data-columns="4"] .cb-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cb-page[data-columns="5"] .cb-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+/* 大きさ「大」は2列分・1.25倍、「小」は0.65倍の高さ・0.8倍の文字です。 */
+.cb-card {
+  --cb-k: 1;
+  --cb-hk: 1;
+  width: 100%;
+  display: flex;
+  gap: 3mm;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: calc(var(--cb-card-h) * var(--cb-hk));
+  padding: 2mm 3mm;
+  border: 0.5mm solid var(--cb-accent);
+  border-radius: 2.5mm;
+  background: #fff;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cb-card[data-size="l"] {
+  --cb-k: 1.25;
+  --cb-hk: 1.25;
+  grid-column: span 2;
+}
+
+.cb-card[data-size="s"] {
+  --cb-k: 0.8;
+  --cb-hk: 0.65;
+  padding-block: 1mm;
+}
+
+.cb-card__image {
+  flex: 0 0 auto;
+  max-width: 40%;
+  max-height: calc(var(--cb-card-h) * var(--cb-hk) - 4mm);
+  object-fit: contain;
+}
+
+.cb-card__texts {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5mm;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+/* 日本語を文節で折り返します（Edge・Chrome 119以降）。対応しないブラウザでは通常の折り返しになります。 */
+.cb-card__ja,
+.cb-card__kana,
+.cb-section__ja,
+.cb-section__kana {
+  word-break: auto-phrase;
+}
+
+/*
+ * 塊（app.jsが単語ごとに分けたcb-chunk）の途中で折り返さない段階を探す間は、塊を折り返さない箱にします。
+ * 塊が1行に入りきらないと横にはみ出し、app.jsのfitPageがそれを検出して小さい段階を選びます。
+ */
+.cb-page[data-wrap="phrase"] .cb-chunk {
+  display: inline-block;
+}
+
+.cb-page[data-wrap="phrase"] .cb-card__ja,
+.cb-page[data-wrap="phrase"] .cb-section__ja {
+  overflow-wrap: normal;
+}
+
+.cb-card__kana {
+  font-size: calc(var(--cb-kana) * var(--cb-k));
+}
+
+.cb-card__ja {
+  font-size: calc(var(--cb-ja) * var(--cb-k));
+  font-weight: 700;
+}
+
+.cb-card__en {
+  font-size: calc(var(--cb-en) * var(--cb-k));
+}
+
+/*
+ * アルファベット・数字だけの札は、IとO、1と0を見分けやすいフォントを先に指定します（#452）。
+ * BIZ UDGothic（Windows標準）が入ったPCでの試し印刷で、見分けられることを確かめました。
+ */
+.cb-card[data-glyph="latin"] .cb-card__ja {
+  font-family: "BIZ UDGothic", "BIZ UDゴシック", var(--cb-paper-font);
+}
+
+/*
+ * ひらがな表（#452）。字の大きさは段階で変えず、区分を置ける範囲（約277mm×179mm）に1つ置く寸法にしています。
+ * 列は右から数えた data-col、行は data-row で置きます。清音（1〜5行）、゛・゜・ー（6行）、小さい字（7行）の
+ * 3つのまとまりの間は、空の行（1mm）と行の間の隙間で、マスの間より広く空けます。
+ * 空きのマスには要素を置かないため、枠も描かれません。
+ */
+.cb-table {
+  --cb-table-h: 20mm;
+  appearance: none;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cb-table__grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-rows: repeat(5, var(--cb-table-h)) 1mm var(--cb-table-h) 1mm var(--cb-table-h);
+  gap: 1.5mm;
+}
+
+.cb-table__cell,
+.cb-table__label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.cb-table__cell {
+  border: 0.5mm solid var(--cb-ink);
+  border-radius: 1.5mm;
+  background: #fff;
+  font-size: 26pt;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cb-table__cell[data-group="marks"] {
+  font-size: 32pt;
+}
+
+.cb-table__label {
+  font-size: 12pt;
+  font-weight: 700;
+}
+
+.cb-table__grid > [data-col="1"] { grid-column: 10; }
+.cb-table__grid > [data-col="2"] { grid-column: 9; }
+.cb-table__grid > [data-col="3"] { grid-column: 8; }
+.cb-table__grid > [data-col="4"] { grid-column: 7; }
+.cb-table__grid > [data-col="5"] { grid-column: 6; }
+.cb-table__grid > [data-col="6"] { grid-column: 5; }
+.cb-table__grid > [data-col="7"] { grid-column: 4; }
+.cb-table__grid > [data-col="8"] { grid-column: 3; }
+.cb-table__grid > [data-col="9"] { grid-column: 2; }
+.cb-table__grid > [data-col="10"] { grid-column: 1; }
+.cb-table__grid > [data-row="1"] { grid-row: 1; }
+.cb-table__grid > [data-row="2"] { grid-row: 2; }
+.cb-table__grid > [data-row="3"] { grid-row: 3; }
+.cb-table__grid > [data-row="4"] { grid-row: 4; }
+.cb-table__grid > [data-row="5"] { grid-row: 5; }
+.cb-table__grid > [data-row="6"] { grid-row: 7; }
+.cb-table__grid > [data-row="7"] { grid-row: 9; }
+
+/*
+ * 図解（#452）。絵記号（symbols/*.svg）と文字で、区分を置ける範囲（約277mm×179mm）に1つ置きます。
+ * 文字の大きさは、ページの data-fit（0〜5）で段階を切り替えます。0の段階が、決めた下限
+ * （用語17pt・ふりがな8.5pt・やさしい説明と英語10pt）です。位置は data-slot で決めます。
+ */
+.cb-page {
+  --cb-dg-term: 17pt;
+  --cb-dg-kana: 8.5pt;
+  --cb-dg-desc: 10pt;
+  --cb-dg-en: 10pt;
+  --cb-dg-pic: 40mm;
+}
+
+.cb-page[data-fit="1"] { --cb-dg-term: 18.5pt; --cb-dg-kana: 9pt; --cb-dg-desc: 10.5pt; --cb-dg-en: 10pt; --cb-dg-pic: 46mm; }
+.cb-page[data-fit="2"] { --cb-dg-term: 20pt; --cb-dg-kana: 9.5pt; --cb-dg-desc: 11pt; --cb-dg-en: 10.5pt; --cb-dg-pic: 52mm; }
+.cb-page[data-fit="3"] { --cb-dg-term: 22pt; --cb-dg-kana: 10.5pt; --cb-dg-desc: 12pt; --cb-dg-en: 11pt; --cb-dg-pic: 58mm; }
+.cb-page[data-fit="4"] { --cb-dg-term: 25pt; --cb-dg-kana: 11pt; --cb-dg-desc: 13pt; --cb-dg-en: 11.5pt; --cb-dg-pic: 64mm; }
+.cb-page[data-fit="5"] { --cb-dg-term: 28pt; --cb-dg-kana: 12pt; --cb-dg-desc: 14pt; --cb-dg-en: 12pt; --cb-dg-pic: 70mm; }
+
+.cb-diagram {
+  appearance: none;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.cb-diagram__grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3mm 4mm;
+  align-items: start;
+}
+
+.cb-diagram[data-diagram="moving-1"] .cb-diagram__cell { grid-column: span 2; }
+.cb-diagram[data-diagram="koseki-1"] .cb-diagram__cell { grid-column: span 3; }
+.cb-diagram[data-diagram="juminhyo-1"] .cb-diagram__grid { gap: 1.5mm 4mm; align-items: stretch; }
+.cb-diagram[data-diagram="juminhyo-1"] .cb-diagram__cell { grid-column: span 2; }
+.cb-diagram[data-diagram="juminhyo-1"] .cb-diagram__cell[data-slot="all"],
+.cb-diagram[data-diagram="juminhyo-1"] .cb-diagram__cell[data-slot="part"] { grid-column: span 3; }
+/* 枠の見出しは全幅にします。上の種類ごとの指定より詳細度を高くして、上書きされないようにします。 */
+.cb-diagram[data-diagram] .cb-diagram__cell[data-role="label"] { grid-column: 1 / -1; }
+
+.cb-diagram__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5mm;
+  min-width: 0;
+}
+
+.cb-diagram[data-diagram="juminhyo-1"] .cb-diagram__cell {
+  gap: 1mm;
+}
+
+.cb-diagram__cell[data-role="label"] {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.cb-diagram__picture {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: var(--cb-dg-pic);
+  object-fit: contain;
+}
+
+/* 住民票の図解は2段にするため、絵を小さくします。 */
+.cb-diagram[data-diagram="juminhyo-1"] .cb-diagram__picture { height: calc(var(--cb-dg-pic) * 0.6); }
+.cb-diagram[data-diagram="juminhyo-1"] [data-slot="honseki"] .cb-diagram__picture,
+.cb-diagram[data-diagram="juminhyo-1"] [data-slot="setainushi"] .cb-diagram__picture,
+.cb-diagram[data-diagram="juminhyo-1"] [data-slot="mynumber"] .cb-diagram__picture { height: calc(var(--cb-dg-pic) * 0.4); }
+
+/* 空白のない長い文字（英語など）も枠の中で折り返し、隣の枠へはみ出さないようにします（PR #464のレビュー）。 */
+.cb-diagram__texts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5mm;
+  width: 100%;
+  min-width: 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* 住民票の小見出しは日本語と英語を横に並べ、縦の余裕を確保します。 */
+.cb-diagram__cell[data-role="label"] .cb-diagram__texts {
+  grid-template-columns: minmax(0, auto) minmax(35%, 1fr);
+  align-items: baseline;
+  column-gap: 3mm;
+}
+
+.cb-diagram__cell[data-role="label"] .cb-diagram__kana { grid-column: 1; grid-row: 1; }
+.cb-diagram__cell[data-role="label"] .cb-diagram__ja { grid-column: 1; grid-row: 2; }
+.cb-diagram__cell[data-role="label"] .cb-diagram__en { grid-column: 2; grid-row: 2; }
+.cb-diagram__cell[data-role="label"] .cb-diagram__desc { grid-column: 1 / -1; grid-row: 3; }
+
+.cb-diagram__kana { font-size: var(--cb-dg-kana); word-break: auto-phrase; }
+.cb-diagram__ja { font-size: var(--cb-dg-term); font-weight: 700; word-break: auto-phrase; }
+.cb-diagram__desc { font-size: var(--cb-dg-desc); word-break: auto-phrase; }
+.cb-diagram__en { font-size: var(--cb-dg-en); }
+
+/* 決めた下限（17pt）は下回りません。 */
+.cb-diagram__cell[data-role="label"] .cb-diagram__ja { font-size: max(17pt, calc(var(--cb-dg-term) * 0.8)); }
+
+.cb-page[data-wrap="phrase"] .cb-diagram__ja { overflow-wrap: normal; }
+
+/* 「載せる」「載せない」の枠です。線の太さと形（実線・二重線）で見分けます（色だけで区別しません）。 */
+.cb-diagram__choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2mm;
+  width: 100%;
+  margin-top: auto;
+}
+
+.cb-diagram__choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  gap: 0.5mm;
+  padding: 1.5mm 1mm;
+  border: 0.6mm solid var(--cb-ink);
+  border-radius: 1.5mm;
+  line-height: 1.2;
+}
+
+.cb-diagram__choice[data-choice="exclude"] {
+  border-style: double;
+  border-width: 1.2mm;
+}
+
+.cb-diagram__choice .cb-diagram__ja { font-size: max(17pt, calc(var(--cb-dg-term) * 0.75)); }
+
+@media (max-width: 1100px) {
+  .cb-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cb-settings {
+    position: static;
+    max-height: none;
+  }
+}
+
+@media (max-width: 820px) {
+  .cb-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cb-toolbar__label {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 560px) {
+  .cb-o-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@page {
+  size: A4 landscape;
+  margin: 0;
+}
+
+.cb-print-notice {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff;
+    overflow: visible;
+  }
+
+  .appbox-shell,
+  .cb-workspace,
+  .cb-preview-area {
+    position: static;
+    display: block;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cb-preview {
+    display: block;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .cb-editor.is-print-blocked .cb-preview {
+    display: none;
+  }
+
+  .cb-editor.is-print-blocked .cb-print-notice {
+    display: block;
+    margin: 20mm;
+  }
+
+  .cb-frame {
+    width: auto;
+    height: auto;
+    overflow: visible;
+    box-shadow: none;
+    break-after: page;
+  }
+
+  .cb-frame:last-child {
+    break-after: auto;
+  }
+
+  .cb-frame > .cb-page {
+    transform: none;
+    box-shadow: none;
+    outline: 0;
+    print-color-adjust: exact;
+  }
+
+  .cb-section__heading[data-selected="true"],
+  .cb-card[data-selected="true"],
+  .cb-table[data-selected="true"],
+  .cb-diagram[data-selected="true"] {
+    box-shadow: none;
+  }
+
+  /* 印刷では、見本のキーボードフォーカス枠も消します。 */
+  .cb-preview button:focus-visible {
+    outline: none;
+  }
+}

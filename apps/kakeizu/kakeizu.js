@@ -1,6 +1,6 @@
 'use strict';
 
-const { calculateAutoLayout } = KakeizuLayout;
+const { calculateAutoLayout, hasParentChildCycle } = KakeizuLayout;
 
 let people = [];
 let selectedId = null;
@@ -66,6 +66,8 @@ const AUTO_SAVE_ENABLED_KEY = "fixedTaxInheritanceChart_autoSaveEnabled_v2";
 const AUTO_SAVE_DATA_KEY = "fixedTaxInheritanceChart_autoSaveData_v2";
 const LEGACY_AUTO_SAVE_NOTICE_KEY = "fixedTaxInheritanceChart_legacyNoticeSeen_v1";
 let saveOperationSequence = 0;
+// ファイルの読込み・サンプル・旧データの復元など、案件を置き換える操作の番号（Issue #531 KZ-06）。
+let caseLoadSequence = 0;
 let savedContentKey = null;
 let legacyAutoSaveRestored = false;
 
@@ -229,6 +231,36 @@ function resetSample(kind) {
   selectedAnnotationIds.clear();
   normalizeRelations();
   setSampleNotice(kind);
+  beginNewCase();
+}
+
+/*
+ * 図を別の案件へ置き換えたら、前の案件の氏名などが残る画面の状態を消す（Issue #531）。
+ * - 印刷タイトルを既定値に戻し、前の図の印刷用シートを空にする（KZ-03・KZ-04）
+ * - コピーした注釈と、人物検索の文字列・候補を消す（KZ-05）
+ * - 先に始めたファイルの読込みが後から完了しても、図を上書きさせない（KZ-06）
+ * 同じ案件で印刷を繰り返す間は、タイトルを保持する。
+ */
+/*
+ * 案件の識別子。履歴（Undo・Redo）にも持たせ、別の案件の状態へ戻るときにも
+ * 印刷タイトルなどを初期化する（同じ案件内の編集では保持する）。
+ */
+let caseIdSequence = 0;
+let currentCaseId = 0;
+
+function beginNewCase() {
+  currentCaseId = ++caseIdSequence;
+  resetCaseScopedState();
+}
+
+function resetCaseScopedState() {
+  ++caseLoadSequence;
+  annotationClipboard = null;
+  annotationPasteCount = 0;
+  const title = document.getElementById("printTitle");
+  if (title) title.value = title.defaultValue;
+  clearPrintSheet();
+  if (typeof clearPersonSearchState === "function") clearPersonSearchState();
 }
 
 
@@ -249,6 +281,11 @@ const aa = unique(a).sort();
 const bb = unique(b).sort();
 
 return aa.length === bb.length && aa.every((v, i) => v === bb[i]);
+}
+
+// 人物IDの集合を、区切り文字を含むIDでも境界が崩れない文字列にする（Issue #531 KZ-07）。
+function idSetKey(ids) {
+  return JSON.stringify(unique(ids).sort());
 }
 
 function findFamilyByParents(parentIds) {
@@ -294,7 +331,7 @@ function mergeDuplicateFamilies() {
 const map = new Map();
 
 families.forEach(f => {
-  const key = unique(f.parents).sort().join("|");
+  const key = idSetKey(f.parents);
 
   if (!map.has(key)) {
     map.set(key, createFamily(f));
@@ -900,11 +937,27 @@ function createBulkPersonSelect(field, value, label) {
     item.textContent = text;
     select.appendChild(item);
   };
+  const personText = p => `${p.id}:${p.name || "（氏名未入力）"}`;
+  /*
+   * 全人物の候補は、その欄を操作したときに入れる（Issue #531 KZ-10）。
+   * 500人の図で全行・全欄の候補を一度に作ると、画面が止まるため。
+   */
+  const fillOptions = () => {
+    if (select.dataset.optionsLoaded === "true") return;
+    select.dataset.optionsLoaded = "true";
+    const current = select.value;
+    select.replaceChildren();
+    addOption("", "未設定");
+    people.forEach(p => addOption(p.id, personText(p)));
+    // 読み込んだ参照が不正でも黙って消さず、既存の入力チェックへ渡す。
+    if (current && !person(current)) addOption(current, `${current}:（該当する人物なし）`);
+    select.value = current;
+  };
   addOption("", "未設定");
-  people.forEach(p => addOption(p.id, `${p.id}:${p.name || "（氏名未入力）"}`));
-  // 読み込んだ参照が不正でも黙って消さず、既存の入力チェックへ渡す。
-  if (value && !person(value)) addOption(value, `${value}:（該当する人物なし）`);
+  if (value) addOption(value, person(value) ? personText(person(value)) : `${value}:（該当する人物なし）`);
   select.value = value;
+  select.addEventListener("pointerdown", fillOptions);
+  select.addEventListener("focus", fillOptions);
   return select;
 }
 
@@ -923,9 +976,68 @@ function getBulkSpouseIds(tr) {
     .map(input => normalizeIdInput(input.value)).filter(Boolean);
 }
 
+// 関係タブを開いた時点の表の内容。反映時に変更があったかを比べる（Issue #531 KZ-08）。
+let bulkRelationBaseline = null;
+
+function bulkRelationRowsFromModel() {
+  return people.map(p => {
+    const parents = getParentsForBulkEdit(p.id);
+    return { id: p.id, parents: [parents[0] || "", parents[1] || ""], spouses: [...(p.spouses || [])] };
+  });
+}
+
+function readBulkRelationRows() {
+  return [...document.querySelectorAll("#bulkRelationTbody tr")].map(tr => ({
+    id: tr.dataset.id,
+    parents: [
+      normalizeIdInput(tr.querySelector('[data-field="parent1"]')?.value || ""),
+      normalizeIdInput(tr.querySelector('[data-field="parent2"]')?.value || "")
+    ],
+    spouses: getBulkSpouseIds(tr)
+  }));
+}
+
+function bulkRelationRowsKey(rows) {
+  return JSON.stringify(rows.map(row => [row.id, row.parents, unique(row.spouses).sort()]));
+}
+
+function isBulkRelationChanged() {
+  return bulkRelationBaseline !== null &&
+    bulkRelationRowsKey(readBulkRelationRows()) !== bulkRelationBaseline;
+}
+
+function childParentKeys(familyList) {
+  const map = new Map();
+  familyList.forEach(f => {
+    if (!unique(f.parents).length) return;
+    const key = idSetKey(f.parents);
+    unique(f.children).forEach(childId => {
+      if (!map.has(childId)) map.set(childId, new Set());
+      map.get(childId).add(key);
+    });
+  });
+  return map;
+}
+
+/*
+ * 表は親を2人までしか持てないため、3人目の親や、別々の家族への所属は表せない。
+ * 表から作り直すと失われる親子関係を持つ人物のIDを返す。
+ */
+function findBulkRelationLoss() {
+  const current = childParentKeys(families);
+  const rebuilt = childParentKeys(familiesFromBulkRows(bulkRelationRowsFromModel()));
+  const lost = [];
+  current.forEach((keys, childId) => {
+    const after = rebuilt.get(childId) || new Set();
+    if ([...keys].some(key => !after.has(key))) lost.push(childId);
+  });
+  return lost;
+}
+
 function renderBulkRelationTable() {
   const tbody = document.getElementById("bulkRelationTbody");
   if (!tbody) return;
+  bulkRelationBaseline = bulkRelationRowsKey(bulkRelationRowsFromModel());
   tbody.innerHTML = "";
   people.forEach(p => {
     const parents = getParentsForBulkEdit(p.id);
@@ -1024,9 +1136,18 @@ if (checkResult.warnings.length) {
   }
 }
 
+const relationChanged = isBulkRelationChanged();
+const lostRelations = relationChanged ? findBulkRelationLoss() : [];
 const ok = confirm(
   "一括編集表の内容を図に反映します。\n\n" +
-  "人物情報、関係情報、業務情報が表の内容で更新されます。\n" +
+  (relationChanged
+    ? "人物情報、関係情報、業務情報が表の内容で更新されます。\n"
+    : "人物情報、業務情報が表の内容で更新されます。\n「関係」タブは変更されていないため、今の関係はそのまま残ります。\n") +
+  (lostRelations.length
+    ? "\n「関係」タブの変更を反映すると、次の人物について、表に載らない親子関係（3人目の親や、養子縁組など別の家族への所属）が失われます。\n" +
+      summarizePeopleLabels(lostRelations) + "\n" +
+      "これらの関係を残す場合は「キャンセル」を選び、図の上または「関係一覧・解除」で編集してください。\n\n"
+    : "\n") +
   "よろしいですか？"
 );
 
@@ -1038,7 +1159,8 @@ if (typeof pushUndo === "function") {
 
 applyBulkPersonInfo();
 applyBulkBusinessInfo();
-applyBulkRelationInfo();
+// 関係タブを変えていなければ、表に載らない関係を含めて家族をそのまま残す。
+if (relationChanged) applyBulkRelationInfo();
 
 normalizeRelations();
 sync();
@@ -1326,15 +1448,27 @@ people.forEach(p => {
   p.spouses = [];
 });
 
-families = [];
+families = familiesFromBulkRows(readBulkRelationRows());
+}
 
-document.querySelectorAll("#bulkRelationTbody tr").forEach(tr => {
-  const childId = tr.dataset.id;
+// 表の行から家族の配列を作る。今の図の家族は変更しない。
+function familiesFromBulkRows(rows) {
+const saved = families;
+families = [];
+try {
+  rows.forEach(addBulkRelationRow);
+  return families;
+} finally {
+  families = saved;
+}
+}
+
+function addBulkRelationRow(row) {
+  const childId = row.id;
   const child = person(childId);
   if (!child) return;
 
-  const parent1 = normalizeIdInput(tr.querySelector('[data-field="parent1"]')?.value || "");
-  const parent2 = normalizeIdInput(tr.querySelector('[data-field="parent2"]')?.value || "");
+  const [parent1, parent2] = row.parents;
 
   const parentIds = unique([parent1, parent2])
     .filter(Boolean)
@@ -1349,18 +1483,18 @@ document.querySelectorAll("#bulkRelationTbody tr").forEach(tr => {
     }
   }
 
-  const spouseIds = unique(getBulkSpouseIds(tr))
+  const spouseIds = unique(row.spouses)
     .filter(sid => sid !== childId)
     .filter(sid => person(sid));
 
   spouseIds.forEach(spouseId => {
     getOrCreateBulkFamily([childId, spouseId]);
   });
-});
 }
 
+// 一括編集の選択欄の値（人物ID）。IDは前後の空白も含めて別のIDとして扱うため、整形しない（Issue #531 KZ-08）。
 function normalizeIdInput(value) {
-return String(value || "").trim();
+return String(value ?? "");
 }
 
 function parseIdList(value) {
@@ -1453,6 +1587,39 @@ const p = person(id);
 if (!p) return id || "";
 
 return `${p.id} ${p.name || "無名"}`;
+}
+
+// 図のチェックで表示する量の上限（Issue #531 KZ-12）。
+const VALIDATION_MAX_ITEMS = 100;
+const VALIDATION_MAX_PEOPLE = 10;
+const VALIDATION_MAX_LABEL = 40;
+const VALIDATION_MAX_CYCLES = 20;
+const VALIDATION_MAX_MESSAGE = 300;
+
+// 末尾の「…」も含めて、上限の文字数に収める。
+function truncateWithEllipsis(chars, max) {
+  return chars.length > max ? chars.slice(0, max - 1).join("") + "…" : chars.join("");
+}
+
+function shortPersonLabel(id) {
+  const chars = [...personLabel(id)];
+  return truncateWithEllipsis(chars, VALIDATION_MAX_LABEL);
+}
+
+// 人物を先頭の10人まで、1人40文字までで並べ、残りは人数だけを示す。
+function summarizePeopleLabels(ids, separator = "、") {
+  const list = (ids || []).slice(0, VALIDATION_MAX_PEOPLE).map(shortPersonLabel);
+  const rest = (ids || []).length - list.length;
+  return rest > 0 ? list.join(separator) + `${separator}ほか${rest}人` : list.join(separator);
+}
+
+// 循環の経路を「A → B → A」の形で示す。長い循環は先頭の10人まで示し、残りの人数を添える。
+function describeCycleRoute(members) {
+  if (members.length <= VALIDATION_MAX_PEOPLE) {
+    return members.concat(members[0]).map(shortPersonLabel).join(" → ");
+  }
+  return members.slice(0, VALIDATION_MAX_PEOPLE).map(shortPersonLabel).join(" → ") +
+    ` → …（ほか${members.length - VALIDATION_MAX_PEOPLE}人）`;
 }
 
 function personDisplayName(id) {
@@ -1602,10 +1769,12 @@ return issues;
 }
 
 function addIssue(issues, severity, title, message, relatedIds = [], familyId = "") {
+// 氏名が長い図でも結果が膨らまないよう、1件の本文を抑える（Issue #531 KZ-12）。
+const chars = [...String(message ?? "")];
 issues.push({
   severity,
   title,
-  message,
+  message: truncateWithEllipsis(chars, VALIDATION_MAX_MESSAGE),
   relatedIds: unique(relatedIds),
   familyId
 });
@@ -1797,9 +1966,9 @@ function checkDuplicateFamilies(issues) {
 const map = new Map();
 
 families.forEach(f => {
-  const key = unique(f.parents || []).sort().join("|");
+  if (!unique(f.parents || []).length) return;
 
-  if (!key) return;
+  const key = idSetKey(f.parents || []);
 
   if (!map.has(key)) {
     map.set(key, []);
@@ -1943,22 +2112,28 @@ function checkParentChildCycles(issues) {
            * 同じ循環を異なる開始点から重複報告しないよう、
            * 循環部分のID集合を正規化して識別する。
            */
-          const cycleKey = [...new Set(cycle)]
-            .sort()
-            .join("|");
+          const cycleKey = idSetKey(cycle);
 
           if (!reportedCycles.has(cycleKey)) {
             reportedCycles.add(cycleKey);
 
-            addIssue(
-              issues,
-              "error",
-              "親子関係が循環しています",
-              `親子関係が循環しています: ${cycle
-                .map(personLabel)
-                .join(" → ")}`,
-              [...new Set(cycle)]
-            );
+            // 循環の報告は件数と人物の列挙を抑える（Issue #531 KZ-12）。
+            if (reportedCycles.size <= VALIDATION_MAX_CYCLES) {
+              addIssue(
+                issues,
+                "error",
+                "親子関係が循環しています",
+                `親子関係が循環しています: ${describeCycleRoute(path.slice(cycleStart))}`,
+                path.slice(cycleStart)
+              );
+            } else if (reportedCycles.size === VALIDATION_MAX_CYCLES + 1) {
+              addIssue(
+                issues,
+                "error",
+                "ほかにも親子関係の循環があります",
+                `親子関係の循環が${VALIDATION_MAX_CYCLES}件を超えたため、以降は表示を省略しました。表示された循環を直してから、もう一度チェックしてください。`
+              );
+            }
           }
         }
 
@@ -2105,17 +2280,33 @@ summary.innerHTML = `
   </span>
 `;
 
+// 上限を超えるときはエラー・警告・注意の順に残し、「関連人物へ移動」用に元の項目番号を保つ（Issue #531 KZ-12）。
+const shownIssues = issues.length > VALIDATION_MAX_ITEMS
+  ? issues
+      .map((issue, index) => ({ issue, index }))
+      .sort((a, b) => validationSeverityRank(a.issue.severity) - validationSeverityRank(b.issue.severity) || a.index - b.index)
+      .slice(0, VALIDATION_MAX_ITEMS)
+      .sort((a, b) => a.index - b.index)
+  : issues.map((issue, index) => ({ issue, index }));
+
 result.innerHTML = `
   <div class="validation-list">
-    ${issues.map((issue, index) => renderValidationItem(issue, index)).join("")}
+    ${shownIssues.map(item => renderValidationItem(item.issue, item.index)).join("")}
   </div>
+  ${issues.length > VALIDATION_MAX_ITEMS
+    ? `<p class="hint">ほか${issues.length - VALIDATION_MAX_ITEMS}件は表示を省略しました（エラー・警告を優先して表示しています）。表示された項目を確認・修正してから、もう一度チェックしてください。</p>`
+    : ""}
 `;
 bindMarkupActions(result);
 }
 
+function validationSeverityRank(severity) {
+  return severity === "error" ? 0 : severity === "warning" ? 1 : 2;
+}
+
 function renderValidationItem(issue, index) {
 const relatedText = issue.relatedIds && issue.relatedIds.length
-  ? issue.relatedIds.map(personLabel).join("、")
+  ? summarizePeopleLabels(issue.relatedIds)
   : "";
 
 const familyText = issue.familyId
@@ -2723,7 +2914,7 @@ people.forEach(p => {
     const s = person(sid);
     if (!s) return;
 
-    const key = [p.id, s.id].sort().join("-");
+    const key = idSetKey([p.id, s.id]);
     if (seen.has(key)) return;
 
     seen.add(key);
@@ -3595,6 +3786,11 @@ function arrangeSelectedPeople() {
       family.parents.length >= 2 ||
       (family.parents.length > 0 && family.children.length > 0)
     );
+  if (hasParentChildCycle(selectedPeople, selectedFamilies)) {
+    alert(LAYOUT_CYCLE_MESSAGE);
+    return false;
+  }
+
   const bounds = getPeopleBounds(selectedPeople);
   const layoutReference =
     captureLayoutReference();
@@ -3990,10 +4186,20 @@ function getMedianNumber(values) {
 }
 
 
+const LAYOUT_CYCLE_MESSAGE =
+  "親子関係が循環しているため、整列できません。\n" +
+  "人物の位置は変更していません。「一括操作」メニューの「図のチェック」で循環している人物を確認し、関係を直してから整列してください。";
+
 function arrangeAll() {
   normalizeRelations();
 
   if (!people.length) {
+    return false;
+  }
+
+  // 親子関係が循環していると世代を決められないため、座標を変えずに案内する（Issue #531 KZ-11）。
+  if (hasParentChildCycle(people, families)) {
+    alert(LAYOUT_CYCLE_MESSAGE);
     return false;
   }
 
@@ -4039,36 +4245,84 @@ function markContentSaved(key = getCurrentContentKey()) {
   legacyAutoSaveRestored = false;
   updateLegacyAutoSaveMigrationUi();
 }
+function buildKakeizuSaveData() {
+  return {
+    version: 7,
+    savedAt: new Date().toISOString(),
+
+    people,
+    families,
+    annotations,
+    chartMemo,
+
+    selectedId,
+    selectedIds: [...selectedIds],
+    selectedAnnotationId,
+    selectedAnnotationIds: [...selectedAnnotationIds],
+
+    scale,
+    // 表示位置は読込み後に全体表示で決め直すため、保存できる範囲に収めて書き出す（Issue #531 KZ-09）。
+    offsetX: clampSavedViewOffset(offsetX),
+    offsetY: clampSavedViewOffset(offsetY),
+
+    familyModelInitialized: !!familyModelInitialized
+  };
+}
+
+function clampSavedViewOffset(value) {
+  return Number.isFinite(value) ? clamp(value, -KAKEIZU_COORDINATE_LIMIT, KAKEIZU_COORDINATE_LIMIT) : 40;
+}
+
+/*
+ * できるだけ読みやすい整形形式で出力し、容量超過時だけ圧縮形式へ切り替える。
+ * 圧縮形式でも超えるときは、読込み後に決め直す表示位置・倍率・選択を既定値にして書き出す。
+ * 全体表示や選択の変更だけで、保存できる図が保存できなくなることを防ぐ（Issue #531 KZ-09）。
+ */
+function serializeKakeizuSaveData(data) {
+  const fits = text => new Blob([text]).size <= KAKEIZU_JSON_MAX_BYTES;
+  const json = JSON.stringify(data, null, 2);
+  if (fits(json)) return json;
+  const compact = JSON.stringify(data);
+  if (fits(compact)) return compact;
+  return JSON.stringify(withDefaultViewState(data));
+}
+
+// 表示位置・倍率・選択（読込み後に決め直す状態）を既定値にする。
+function withDefaultViewState(data) {
+  return Object.assign(data, {
+    scale: 1,
+    offsetX: 40,
+    offsetY: 40,
+    selectedId: null,
+    selectedIds: [],
+    selectedAnnotationId: null,
+    selectedAnnotationIds: []
+  });
+}
+
+/*
+ * 今の図をそのまま保存できるかを確かめ、できないときは理由を返す（Issue #531 KZ-09）。
+ * 読込み時は家族側の関係から人物側の参照を補うため、開けたファイルでも
+ * 保存時の上限を超えることがある。読み込んだ後の形で確かめてから置き換える。
+ */
+function findSaveProblem() {
+  /*
+   * 表示位置などを既定値にした形で確かめる。保存時は、そのままの形で上限を超えるとき
+   * この形で書き出すので、確かめた後に全体表示や選択だけが変わっても保存できる。
+   */
+  const data = withDefaultViewState(buildKakeizuSaveData());
+  try {
+    validateKakeizuSavedJson(data, serializeKakeizuSaveData(data));
+    return "";
+  } catch (error) {
+    return error && error.message ? error.message : "保存できない形式です。";
+  }
+}
+
 async function saveData() {
 const saveOperation = ++saveOperationSequence;
-const data = {
-  version: 7,
-  savedAt: new Date().toISOString(),
-
-  people,
-  families,
-  annotations,
-  chartMemo,
-
-  selectedId,
-  selectedIds: [...selectedIds],
-  selectedAnnotationId,
-  selectedAnnotationIds: [...selectedAnnotationIds],
-
-  scale,
-  offsetX,
-  offsetY,
-
-  familyModelInitialized: !!familyModelInitialized
-};
-
-
-
-// できるだけ読みやすい整形形式で出力し、容量超過時だけ圧縮形式へ切り替える。
-let json = JSON.stringify(data, null, 2);
-if (new Blob([json]).size > KAKEIZU_JSON_MAX_BYTES) {
-  json = JSON.stringify(data);
-}
+const data = buildKakeizuSaveData();
+const json = serializeKakeizuSaveData(data);
 try {
   validateKakeizuSavedJson(data, json);
 } catch (error) {
@@ -4176,14 +4430,21 @@ function getLegacyAutoSaveBackup() {
   } catch { return null; }
 }
 function updateLegacyAutoSaveMigrationUi() {
+  // 案内を閉じた後も、旧データが残っている間は「保存 / 復元」から移行画面を開ける（Issue #531 KZ-01）。
+  const menuButton = document.getElementById("legacyMigrationMenuButton");
+  if (menuButton) menuButton.hidden = !hasLegacyAutoSaveBackup();
   const box = document.getElementById("legacyAutoSaveMigration");
   if (!box) return;
   box.hidden = !hasLegacyAutoSaveBackup();
   if (box.hidden) return;
   const details = document.getElementById("legacyAutoSaveDetails");
   const backup = getLegacyAutoSaveBackup();
+  // familiesの無い旧形式は、復元時に人物の親・配偶者から関係を作る（件数は0件ではない）。
+  const relationText = backup && Array.isArray(backup.families) && backup.familyModelInitialized !== false
+    ? `${backup.families.length}件`
+    : "復元時に人物の親・配偶者から作成";
   if (details) details.textContent = backup
-    ? `保存日時: ${formatAutoSaveDateTime(backup.savedAt)} / 人物: ${backup.people.length}人 / 関係: ${(backup.families || []).length}件`
+    ? `保存日時: ${formatAutoSaveDateTime(backup.savedAt)} / 人物: ${backup.people.length}人 / 関係: ${relationText}`
     : "旧データは形式が不正か、サイズ・項目数の上限を超えるため復元できません。";
 }
 function openLegacyAutoSaveMigration() {
@@ -4204,7 +4465,7 @@ function initLegacyAutoSaveMigration() {
     "このバージョンでは自動保存を廃止しました。\n" +
     "現在表示している図は旧データではなく、サンプルデータです。\n" +
     "必要なデータはJSONファイルに退避してください。\n\n" +
-    "「OK」で移行画面を開きます。「キャンセル」で後から確認できます。"
+    "「OK」で移行画面を開きます。「キャンセル」を選んだ場合や移行画面を閉じた後も、旧データが残っている間は「保存 / 復元」メニューの「旧自動保存データの移行」から開けます。"
   );
   // 利用者がダイアログを確認した後で、非個人情報の案内済みフラグのみ記録。
   try { localStorage.setItem(LEGACY_AUTO_SAVE_NOTICE_KEY, "true"); } catch {}
@@ -4219,12 +4480,41 @@ function restoreLegacyAutoSaveManually() {
   if (!confirm(
     "旧自動保存データを復元します。\n" +
     "今の作業内容は置き換わります（元に戻すことができます）。\n" +
-    "復元後は「データを保存」でJSONファイルに退避してください。\n\n復元しますか？"
+    "復元後は「保存 / 復元」メニューの「保存」でJSONファイルに退避してください。\n\n復元しますか？"
   )) return;
-  ++saveOperationSequence; // 未完了のファイル保存より新しい読込みを優先
-  pushUndo("旧自動保存データ復元前");
-  restoreAutoSaveData(backup);
+  if (!confirmDiscardSavedFamilies(backup)) return;
+  const previous = makeSnapshot("旧自動保存データ復元前");
+  applyAutoSaveData(backup);
+  // 描画・全体表示の予約より前に、置き換えた後の形で保存できるかを確かめる（Issue #531 KZ-09）。
+  const saveProblem = findSaveProblem();
+  if (saveProblem) {
+    restoreSnapshot(previous);
+    alert(
+      "旧自動保存データは、復元した後の内容がJSONファイルの保存上限や形式の基準を満たさないため、復元を中止しました。\n\n理由: " +
+      saveProblem + "\n\n今の図は変更していません。"
+    );
+    return;
+  }
+  ++saveOperationSequence; // 未完了のファイル保存より新しい読込みを優先（中止したときは進めない）
+  pushUndoSnapshot(previous);
+  setSampleNotice();
+  beginNewCase();
   legacyAutoSaveRestored = true;
+  sync();
+  fitAllAfterRestore();
+}
+/*
+ * familyModelInitializedがfalseの保存データは、人物側の親・配偶者から関係を作り直す。
+ * そのデータにfamiliesの関係も入っているときは、使わずに捨てることを先に知らせる（Issue #531 KZ-02）。
+ */
+function confirmDiscardSavedFamilies(data) {
+  if (!data || data.familyModelInitialized !== false) return true;
+  if (!Array.isArray(data.families) || !data.families.length) return true;
+  return confirm(
+    "このデータは旧形式として記録されているため、各人物に記録された親・配偶者の情報から関係を作り直します。\n" +
+    `データ内に別の形式で入っている関係（${data.families.length}件）は使いません。人物側に記録されていない関係は引き継がれません。\n\n` +
+    "このまま続けますか？（「キャンセル」を選ぶと中止し、今の図は変更しません）"
+  );
 }
 function deleteLegacyAutoSaveBackup() {
   if (!hasLegacyAutoSaveBackup()) { updateLegacyAutoSaveMigrationUi(); return; }
@@ -4243,27 +4533,45 @@ function deleteLegacyAutoSaveBackup() {
   } catch { alert("旧自動保存データを削除できませんでした。"); return; }
   updateLegacyAutoSaveMigrationUi();
 }
+/*
+ * 保存データの家族関係を、ファイルからでも旧自動保存からでも同じ規則で読み込む（Issue #531 KZ-02）。
+ * familiesが無い、またはfamilyModelInitializedがfalseの旧形式は、読込み時の検査
+ * （validateKakeizuImport）と同じく、人物側の親・配偶者から家族を作り直す。
+ */
+function loadFamilyModelFromSavedData(data) {
+  const needsLegacyMigration =
+    !Array.isArray(data.families) || data.familyModelInitialized === false;
+  families = needsLegacyMigration ? [] : data.families.map(createFamily);
+  familyModelInitialized = !needsLegacyMigration;
+}
+
+// 旧自動保存データで今の図を置き換えて表示する。
 function restoreAutoSaveData(data) {
+  if (!applyAutoSaveData(data)) return;
+  setSampleNotice();
+  sync();
+  fitAllAfterRestore();
+}
+
+/*
+ * 旧自動保存データで図の内容だけを置き換える。描画と全体表示の予約はしないので、
+ * 呼び出し側は保存できる形かを確かめてから描画する（Issue #531 KZ-09）。
+ */
+function applyAutoSaveData(data) {
   personToolActive = false;
   if (!data || !Array.isArray(data.people)) {
-    return;
+    return false;
   }
-  setSampleNotice();
 
   people = (data.people || []).map(createPerson);
 
-  families = Array.isArray(data.families)
-    ? data.families.map(createFamily)
-    : [];
+  loadFamilyModelFromSavedData(data);
 
   annotations = Array.isArray(data.annotations)
     ? data.annotations.map(createAnnotation)
     : [];
 
   chartMemo = data.chartMemo || "";
-
-  familyModelInitialized =
-    data.familyModelInitialized !== false;
 
   if (
     data.selectedId &&
@@ -4349,9 +4657,7 @@ function restoreAutoSaveData(data) {
   normalizeRelations();
   updateRelationModeStatus();
   updateAnnotationToolUi();
-  sync();
-
-  fitAllAfterRestore();
+  return true;
 }
 
 
@@ -4587,6 +4893,9 @@ function isSafeKakeizuPaint(value) {
   return rgb.slice(1, 4).every(component => Number(component) <= 255);
 }
 
+// 座標・表示位置の上限。読込み時の検査と、保存時の表示位置の補正で共用する。
+const KAKEIZU_COORDINATE_LIMIT = 1000000;
+
 function validateKakeizuImport(data) {
   const LIMITS = {
     people: 500,
@@ -4599,7 +4908,7 @@ function validateKakeizuImport(data) {
     annotationLines: 100,
     totalAnnotationLines: 5000,
     memo: 10000,
-    coordinate: 1000000
+    coordinate: KAKEIZU_COORDINATE_LIMIT
   };
 
   function reject(reason) {
@@ -4833,10 +5142,17 @@ function handleJsonFile(event) {
     return;
   }
 
+  // 後から選んだ案件を、先に始めた読込みが上書きしないよう、受付順の番号を持つ（Issue #531 KZ-06）。
+  const loadOperation = ++caseLoadSequence;
   const reader = new FileReader();
 
   reader.onload = function() {
     let data;
+
+    if (loadOperation !== caseLoadSequence) {
+      input.value = "";
+      return;
+    }
 
     try {
       data = JSON.parse(reader.result);
@@ -4853,27 +5169,24 @@ function handleJsonFile(event) {
       return;
     }
 
+    if (!confirmDiscardSavedFamilies(data)) {
+      input.value = "";
+      return;
+    }
+
     try {
       /*
        * 実際にデータを書き換える直前に履歴を保存する。
        */
-      ++saveOperationSequence; // 未完了の保存結果による基準上書きを防ぐ
-      pushUndo("JSONファイル復元前");
-      setSampleNotice();
+      const previous = makeSnapshot("JSONファイル復元前");
 
       people = (data.people || []).map(createPerson);
 
-      if (Array.isArray(data.families)) {
-        families = data.families.map(createFamily);
-        familyModelInitialized = true;
-      } else {
-        /*
-         * 旧データではpeople内のparents・spousesから
-         * familyデータを再構築する。
-         */
-        families = [];
-        familyModelInitialized = false;
-      }
+      /*
+       * 旧データではpeople内のparents・spousesから
+       * familyデータを再構築する。
+       */
+      loadFamilyModelFromSavedData(data);
 
       /*
        * v7より前のデータにはannotationsがないため、
@@ -5050,6 +5363,24 @@ function handleJsonFile(event) {
         normalizeChartOrigin();
       }
 
+      /*
+       * 旧座標の補正まで終えた形で、保存できるかを確かめる（Issue #531 KZ-09）。
+       * 保存できないときは、描画も全体表示の予約もせずに元の図へ戻す。
+       */
+      const saveProblem = findSaveProblem();
+      if (saveProblem) {
+        restoreSnapshot(previous);
+        alert(
+          "このファイルは、読み込んだ後の内容がJSONファイルの保存上限や形式の基準を満たさないため、読み込みを中止しました。\n\n理由: " +
+          saveProblem + "\n\n今の図は変更していません。"
+        );
+        return;
+      }
+      ++saveOperationSequence; // 未完了の保存結果による基準上書きを防ぐ（中止したときは進めない）
+      pushUndoSnapshot(previous);
+      setSampleNotice();
+      beginNewCase();
+
       selectedRelation = null;
       personToolActive = false;
       updateRelationModeStatus();
@@ -5084,8 +5415,10 @@ function handleJsonFile(event) {
   };
 
   reader.onerror = function() {
-    alert("ファイルの読み込みに失敗しました。");
     input.value = "";
+    // 後から別のファイル・サンプルを開いたときは、古い読込みの失敗を知らせない（Issue #531 KZ-06）。
+    if (loadOperation !== caseLoadSequence) return;
+    alert("ファイルの読み込みに失敗しました。");
   };
 
   reader.readAsText(file, "utf-8");
@@ -5393,6 +5726,8 @@ function sanitizeSvgClone(root) {
 
 
 let printPreparationActive = false;
+// 印刷用シートが、今の案件から今の設定で作れたかどうか（Issue #531 KZ-03）。
+let printSheetReady = false;
 
 function printChart() {
   preparePrintLayout();
@@ -5418,11 +5753,23 @@ function getPrintSettings() {
   };
 }
 
+function clearPrintSheet() {
+  printSheetReady = false;
+  document.getElementById("printPreviewSvgWrap")?.replaceChildren();
+  const title = document.getElementById("printPreviewTitle");
+  if (title) title.textContent = "";
+}
+
 function updatePrintSheet() {
   const sheet = document.getElementById("printPreviewSheet");
-  if (!sheet) return;
+  if (!sheet) return false;
   const settings = getPrintSettings();
-  if (!settings) return;
+  // 設定が無効なときは、前に作った図（前の案件の図を含む）を残さない。
+  if (!settings) {
+    clearPrintSheet();
+    return false;
+  }
+  printSheetReady = false;
   sheet.dataset.orientation = settings.orientation;
   const title = document.getElementById("printTitle")?.value || "相続関係図";
   document.getElementById("printPreviewTitle").textContent = title;
@@ -5465,6 +5812,8 @@ function updatePrintSheet() {
       wrap.appendChild(clone);
     }
   }
+  printSheetReady = true;
+  return true;
 }
 
 function preparePrintLayout() {
@@ -5477,7 +5826,8 @@ function preparePrintLayout() {
   }
   const sheet = document.getElementById("printPreviewSheet");
   const host = document.getElementById("printOutputHost");
-  if (sheet && host) host.appendChild(sheet);
+  // ブラウザ標準の印刷でも、今の案件から作れたシートだけを出す。作れないときは空白で印刷される。
+  if (sheet && host && printSheetReady) host.appendChild(sheet);
   printPreparationActive = true;
 }
 
@@ -6581,7 +6931,8 @@ function makeSnapshot(label = "") {
     selectedAnnotationId,
     selectedAnnotationIds: [...selectedAnnotationIds],
     annotationTool,
-    familyModelInitialized
+    familyModelInitialized,
+    caseId: currentCaseId
   };
 }
 
@@ -6687,6 +7038,12 @@ function restoreSnapshot(snapshot) {
 
   updateRelationModeStatus();
   updateAnnotationToolUi();
+  // 別の案件の履歴へ戻ったときは、前の案件の印刷タイトルや検索語を残さない（Issue #531 KZ-04・KZ-05）。
+  if (Number.isFinite(snapshot.caseId) && snapshot.caseId !== currentCaseId) {
+    currentCaseId = snapshot.caseId;
+    resetCaseScopedState();
+  }
+
   // 保存値を再正規化せず、描画中の矢印座標の再計算も抑止する。
   sync({ preserveSnapshot: true });
 }

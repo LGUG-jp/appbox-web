@@ -1,0 +1,12 @@
+{
+  "name": "mediabunny",
+  "version": "1.66.1",
+  "license": "MPL-2.0",
+  "sourceCommit": "134f1e29299ab4bb7e8609bb712c7166ca2c7496",
+  "npmIntegrity": "sha512-Jl+EfJbUASHtWVtOAGX8AK5WyNNG1RNJGjccAXcI2R6wQmIkdAzpyVgyCxvc5DXGSSRAuhGIevCPs43mXDq2ug==",
+  "files": {
+    "MPL-2.0.txt": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+    "mediabunny-1.66.1-source.zip": "4b8ed9efaaafcd371da5a7baeafd13c267142eab1c0e04d2ce31574cb4785bef",
+    "mediabunny-1.66.1.mjs": "19062c195ea4d32bc4eefd3a7254ae0e8a901bc0607ac3a0174013e165980498"
+  }
+}

@@ -3,11 +3,11 @@ import { isLine, bounds, translate, rotateAnnotation, reorderAnnotations, movePa
 import { MAX_STROKE_POINTS, MAX_DOCUMENT_INK_POINTS, appendInkPoint, stabilizeInkPoint, inkPath, inkIntersectsSegment, documentInkPointCount, acceptsInkPointer } from "./ink.mjs?v=dcc7885c";
 import { embedTextPng } from "./text-image.mjs?v=f9bb024f";
 import { DEFAULT_LINE_SPACING, DEFAULT_TEXT_ALIGN, TEXT_ALIGNMENTS, TEXT_PADDING_X, TEXT_PADDING_Y, isLineSpacing, safeLineSpacing, safeTextAlign, textBoxStyle, plainAnnotationText, measureTextBox, measureTextBoxHeight } from "./text-layout.mjs?v=9ee6d015";
-import { MAX_IMAGE_BYTES, MAX_TOTAL_IMAGE_BYTES, checkImageSize, imageMetadata, initialImageBox, imagePlacement, referencedImageIds, clipboardFiles, classifyPaperDropFiles } from "./image-insertion.mjs?v=9bf54656";
+import { MAX_IMAGE_BYTES, MAX_TOTAL_IMAGE_BYTES, checkImageSize, imageMetadata, initialImageBox, imagePlacement, referencedImageIds, clipboardFiles, classifyPaperDropFiles, stripJpegMetadata } from "./image-insertion.mjs?v=4259f7d3";
 import { PAGE_NUMBER_MARGIN_MM, PAGE_NUMBER_PADDING, createPageNumberPlan, pageNumberAnnotation, replacePageNumbers, removePageNumbers, resolvePageNumberPosition } from "./page-numbering.mjs?v=f265b177";
 import { WATERMARK_PRESETS, createWatermarkPlan, watermarkAnnotation, replaceWatermarks, removeWatermarks } from "./watermark.mjs?v=ec817086";
-import { MAX_PROJECT_JSON_BYTES, storedZipParts, readStoredZip, serializeProject, readProjectManifest, normalizeProjectPages, projectFileName, detachExcludedPages, relinkKeptPages, removeUnreachableObjects } from "./project-file.mjs?v=e854a614";
-import { hasRedactions, redactionColor, redactionRasterSize, viewportRasterTransform, createRedactedPdf } from "./redaction.mjs?v=0cc89641";
+import { MAX_PROJECT_JSON_BYTES, storedZipParts, readStoredZip, serializeProject, readProjectManifest, normalizeProjectPages, projectFileName, detachExcludedPages, relinkKeptPages, removeUnreachableObjects } from "./project-file.mjs?v=345f1eee";
+import { hasRedactions, redactionColor, redactionRasterSize, viewportRasterTransform, createRedactedPdf } from "./redaction.mjs?v=6b88aa44";
 import { MAX_BOOKMARKS, MAX_BOOKMARK_TITLE_LENGTH, bookmarksFromProject, canonicalBookmarks, cleanBookmarkTitle, countBookmarks, findBookmark, insertBookmarksByPage, moveBookmark, pruneBookmarks, readPdfOutline, removeBookmark, writePdfOutline } from "./bookmarks.mjs?v=67cf6357";
 import { MM_TO_PT, STAMP_PRESETS, MAX_STAMP_TEMPLATE_FILE_BYTES, normalizeStampSettings, formatStampDate, expandStampLines, layoutStamp, serializeStampTemplates, parseStampTemplates, mergeStampTemplates } from "./stamp.mjs?v=f69fff9a";
 import {
@@ -4487,6 +4487,14 @@ function originalSourceIfUnchanged(pages = state.pages) {
   const source =
     [...state.sources.values()][0];
 
+  /*
+   * 作業ファイル（.abpdf）のbase.pdfは、画面で確認できない添付ファイルや文書情報を
+   * 含み得るため、元のバイト列をそのまま返さず組み直して保存します（Issue #535 PDF-02）。
+   */
+  if (source.fromProject) {
+    return null;
+  }
+
   if (
     pages.length !==
     source.pdfjsDoc.numPages ||
@@ -4631,8 +4639,9 @@ async function drawAnnotationsOnPdf(output, page, reference, height) {
       if (!asset) throw new Error("挿入画像を読み込めませんでした。");
       let cache = embeddedImages.get(output);
       if (!cache) embeddedImages.set(output, cache = new Map());
+      // 作業ファイル内のJPEGは元のバイト列のままなので、撮影情報などのメタデータを除いてから埋め込みます（Issue #535 PDF-03）。
       if (!cache.has(a.imageId)) cache.set(a.imageId, asset.mime === "image/jpeg"
-        ? await output.embedJpg(asset.bytes) : await output.embedPng(asset.bytes));
+        ? await output.embedJpg(stripJpegMetadata(asset.bytes)) : await output.embedPng(asset.bytes));
       const placement = imagePlacement(a, height);
       page.drawImage(cache.get(a.imageId), { x: placement.x, y: placement.y,
         width: placement.width, height: placement.height, rotate: degrees(-placement.rotation) });
@@ -5004,6 +5013,8 @@ async function exportPdf(extract = false, rasterize = false) {
       /*
        * 削除・除外したページの内容が出力へ入らないよう、コピーの前に切り離します。
        * 残すページ上の添付ファイル注釈は、通常保存の機能として維持します。
+       * ただし作業ファイル由来のPDFは、このアプリが作るbase.pdfと同じく添付ファイルを
+       * 持ち込みません（Issue #535 PDF-02）。
        */
       placeholders.set(
         sourceId,
@@ -5020,7 +5031,8 @@ async function exportPdf(extract = false, rasterize = false) {
                 reference.sourceIndex
             ),
           {
-            keepAttachments: true
+            keepAttachments:
+              !state.sources.get(sourceId)?.fromProject
           }
         )
       );
@@ -5419,6 +5431,15 @@ async function clearDocument() {
     state.clipboardPageSize = null;
     clearStampSession();
     $("pdfTextLayer").replaceChildren();
+    // 設定画面・しおりに残る、閉じた文書の画像・表題・入力を消します（Issue #535 PDF-01）。
+    clearPageNumberPreview();
+    clearWatermarkPreview();
+    $("watermarkText").value = $("watermarkText").defaultValue;
+    clearBookmarkPanel();
+    $("bookmarkTitleInput").value = "";
+    $("bookmarkPageInput").value = "";
+    $("bookmarkPageInput").removeAttribute("max");
+    $("bookmarkPageHint").textContent = "";
     restoreIntroDisclosure();
 
     els.thumbs.replaceChildren();
@@ -5918,7 +5939,8 @@ async function openProjectFile(file) {
         id: sourceId,
         name: manifest.name,
         bytes: sourceBytes,
-        pdfjsDoc
+        pdfjsDoc,
+        fromProject: true
       }
     );
 
@@ -7824,6 +7846,12 @@ function togglePagesPanel() {
  * 読込み時に自動で開かず、現在位置の追従やページ内座標へのジャンプも持ちません。
  * 折りたたみと選択行は表示上の状態なので、履歴と未保存判定には入れません。
  */
+function clearBookmarkPanel() {
+  $("bookmarkTree").replaceChildren();
+  $("bookmarksNotice").textContent = "";
+  state.bookmarkRenderKey = null;
+}
+
 function resetBookmarkState() {
   state.bookmarks = [];
   state.bookmarksOpen = false;
@@ -7944,7 +7972,11 @@ function syncBookmarks() {
   $("bookmarksCount").hidden = !count;
   $("bookmarksWarning").hidden = !notice;
   $("bookmarksPanel").hidden = !state.bookmarksOpen;
-  if (!state.bookmarksOpen) return;
+  if (!state.bookmarksOpen) {
+    // 閉じたパネルに前の一覧を残しません。開き直したときに描き直します（Issue #535 PDF-01）。
+    clearBookmarkPanel();
+    return;
+  }
 
   const found = state.bookmarkSelectionId ? findBookmark(state.bookmarks, state.bookmarkSelectionId) : null;
   if (!found) state.bookmarkSelectionId = null;
@@ -8385,6 +8417,22 @@ function cancelPageNumberPreview() {
   pageNumberPreviewTask?.cancel();
   pageNumberPreviewTask = null;
 }
+// 描画済みのプレビュー画像は、寸法を0にして画素を手放してから取り外します（Issue #535 PDF-01）。
+function releasePreviewCanvases(container) {
+  for (const canvas of container.querySelectorAll("canvas")) {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+  container.replaceChildren();
+}
+// 設定画面を閉じたときや文書を閉じたときに、前の文書の画像・要約を画面に残しません。
+function clearPageNumberPreview() {
+  cancelPageNumberPreview();
+  releasePreviewCanvases($("pageNumberPreview"));
+  $("pageNumberSummary").textContent = "";
+  $("pageNumberPreviewLabel").textContent = "";
+  $("pageNumberError").textContent = "";
+}
 const PAGE_NUMBER_POSITION_LABELS = {
   "top-left": "上・左", "top-center": "上・中央", "top-right": "上・右",
   "bottom-left": "下・左", "bottom-center": "下・中央", "bottom-right": "下・右",
@@ -8427,7 +8475,7 @@ async function previewPageNumbers() {
   $("pageNumberDelete").disabled = !state.pages.some(p => p.pageNumber);
   syncPageNumberMarginFields();
   $("pageNumberError").textContent = "";
-  $("pageNumberPreview").replaceChildren();
+  releasePreviewCanvases($("pageNumberPreview"));
   $("pageNumberPreviewLabel").textContent = "プレビューを準備しています。";
   let task = null;
   try {
@@ -8518,7 +8566,7 @@ function setupPageNumbering() {
   $("pageNumberCancel").addEventListener("click", () => $("pageNumberDialog").close());
   $("pageNumberDelete").addEventListener("click", deletePageNumbers);
   $("pageNumberDialog").addEventListener("close", () => {
-    if (!$("pageNumberDialog").open) cancelPageNumberPreview();
+    if (!$("pageNumberDialog").open) clearPageNumberPreview();
   });
   $("pageNumberDialog").addEventListener("cancel", cancelPageNumberPreview);
   for (const type of ["dragover", "drop"])
@@ -8599,12 +8647,19 @@ function cancelWatermarkPreview() {
   watermarkPreviewTask?.cancel();
   watermarkPreviewTask = null;
 }
+function clearWatermarkPreview() {
+  cancelWatermarkPreview();
+  releasePreviewCanvases($("watermarkPreview"));
+  $("watermarkSummary").textContent = "";
+  $("watermarkPreviewLabel").textContent = "";
+  $("watermarkError").textContent = "";
+}
 async function previewWatermarks() {
   cancelWatermarkPreview();
   const token = watermarkPreviewToken;
   $("watermarkApply").disabled = true;
   $("watermarkError").textContent = "";
-  $("watermarkPreview").replaceChildren();
+  releasePreviewCanvases($("watermarkPreview"));
   $("watermarkPreviewLabel").textContent = "プレビューを準備しています。";
   $("watermarkOpacityValue").textContent = `${$("watermarkOpacity").value}%`;
   const targets = watermarkTargetPages();
@@ -8713,7 +8768,7 @@ function setupWatermarking() {
   $("watermarkDelete").addEventListener("click", deleteWatermarks);
   $("watermarkCancel").addEventListener("click", () => $("watermarkDialog").close());
   $("watermarkDialog").addEventListener("close", () => {
-    if (!$("watermarkDialog").open) cancelWatermarkPreview();
+    if (!$("watermarkDialog").open) clearWatermarkPreview();
   });
   $("watermarkDialog").addEventListener("cancel", cancelWatermarkPreview);
   for (const type of ["dragover", "drop"])

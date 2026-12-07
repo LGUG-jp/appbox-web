@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ja" data-appbox-theme="blue">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>かんたん差し込み印刷 | 共創アプリBOX</title>
+  <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
+  <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
+  <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
+  <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
+  <link rel="stylesheet" href="../../assets/appbox-components.css?v=a8515e56">
+  <link rel="stylesheet" href="../../assets/appbox-icons.css?v=450e4ca4">
+  <link rel="stylesheet" href="../../assets/appbox-color-picker.css?v=cc39e7d2">
+  <link rel="stylesheet" href="./app.css?v=f577d288">
+</head>
+<body>
+  <header class="appbox-header">
+    <div class="appbox-header__inner">
+      <div class="mail-header-title">
+        <a class="appbox-header__brand" href="../../" aria-label="共創アプリBOXのホームへ">
+          <span class="appbox-header__brand-image" aria-hidden="true">
+            <img class="appbox-header__brand-wordmark" src="../../assets/brand/appbox-logo-horizontal.svg?v=369f2fff" width="156" height="36" alt="" decoding="async">
+            <img class="appbox-header__brand-mark" src="../../assets/brand/appbox-mark-compact.svg?v=dbb88567" width="32" height="32" alt="" decoding="async">
+          </span>
+          <p class="appbox-header__title appbox-header__title--visually-hidden">共創アプリBOX</p>
+        </a>
+        <span class="mail-header-app">かんたん差し込み印刷</span>
+        <button class="appbox-button appbox-button--secondary mail-restart" id="close-work" type="button" hidden>最初からやり直す</button>
+      </div>
+      <nav class="appbox-header__actions" aria-label="ページ操作">
+        <a class="appbox-help-button" href="./help.html" target="_blank" rel="noopener" aria-label="ヘルプ（新しいタブで開きます）">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle>
+            <path d="M9.8 9a2.3 2.3 0 1 1 3.6 1.9c-.9.6-1.4 1.1-1.4 2.1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path>
+            <circle cx="12" cy="17" r="1" fill="currentColor"></circle>
+          </svg>
+          <span>ヘルプ</span>
+        </a>
+        <a class="appbox-back-button" href="../../">&lt; ポータルに戻る</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mail-main" id="main-content">
+    <div class="appbox-app-intro mail-intro" id="app-intro">
+      <div class="appbox-app-title-group">
+        <div class="appbox-app-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false">
+            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+            <path d="M7 10h10M7 13h10M8 16v2m3-3v3m2-2v2m3-3v3"></path>
+          </svg>
+        </div>
+        <h1 class="appbox-app-h1">かんたん差し込み印刷</h1>
+      </div>
+      <p class="appbox-app-desc">帳票PDFに宛名とカスタマバーコードを差し込み、一括でPDFを作成します。</p>
+    </div>
+
+    <div class="appbox-shell appbox-shell--wide mail-shell">
+      <noscript><p class="appbox-status appbox-status--warning">利用するにはJavaScriptを有効にしてください。</p></noscript>
+      <input id="pdf-file" type="file" accept="application/pdf,.pdf" hidden>
+      <input id="template-file" type="file" accept=".abmerge,application/json" hidden>
+      <p class="mail-status" id="operation-status" role="status" hidden></p>
+
+      <section class="mail-home" id="home" aria-label="作業を始める">
+        <article class="mail-choice appbox-panel">
+          <div class="mail-choice-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M11 6h18l8 8v28H11zM29 6v9h8"/>
+              <path d="M17 21h13v4H17zM17 30h13v5H17z" stroke-dasharray="3 2"/>
+            </svg>
+          </div>
+          <h2>テンプレートを作成</h2>
+          <p>空の帳票PDFに差し込み枠を配置します。</p>
+          <button class="appbox-button appbox-button--primary" id="choose-pdf" type="button">帳票PDFを選ぶ</button>
+        </article>
+        <article class="mail-choice appbox-panel">
+          <div class="mail-choice-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M17 6h21v27M12 11h21v27M7 16h21v27H7zM12 23h11m-11 5h11m-11 5v5m4-4v4m4-5v5m3-4v4"/>
+            </svg>
+          </div>
+          <h2>テンプレートから印刷</h2>
+          <p>保存したテンプレートを開き、今回の宛先CSVを差し込みます。</p>
+          <button class="appbox-button appbox-button--primary" id="choose-template" type="button">テンプレートを開く</button>
+        </article>
+      </section>
+
+      <section id="work" class="mail-work" aria-labelledby="step-title" hidden>
+        <div class="mail-work-header">
+          <h1 id="step-title" class="appbox-sr-only" tabindex="-1">差し込み枠の配置</h1>
+          <ol class="mail-steps" id="work-steps" role="list" aria-label="作業の工程">
+            <li>
+              <button type="button" data-stage="layout"><span class="mail-step-number" aria-hidden="true">1</span><span>差し込み枠の配置</span></button>
+            </li>
+            <li>
+              <button type="button" data-stage="csv"><span class="mail-step-number" aria-hidden="true">2</span><span>CSVの列の割り当て</span></button>
+            </li>
+            <li>
+              <button type="button" data-stage="review" disabled><span class="mail-step-number" aria-hidden="true">3</span><span>確認とPDF出力</span></button>
+            </li>
+          </ol>
+          <div class="mail-step-actions" role="group" aria-label="作業の操作">
+            <button class="appbox-button appbox-button--secondary" type="button" id="save-template" hidden>テンプレートを保存</button>
+            <button class="appbox-button appbox-button--primary" type="button" id="to-csv" hidden>CSV差し込みへ</button>
+            <button class="appbox-button appbox-button--secondary" type="button" id="edit-layout" hidden>枠の配置に戻る</button>
+            <button class="appbox-button appbox-button--secondary" type="button" id="edit-csv" hidden>列の割り当てに戻る</button>
+            <div class="mail-csv-actions" id="csv-actions" hidden>
+              <button class="appbox-button appbox-button--primary" type="button" id="choose-csv">CSVを選ぶ</button>
+              <button class="appbox-button appbox-button--primary" type="button" id="to-review" disabled hidden>出力確認へ</button>
+            </div>
+            <button class="appbox-button appbox-button--primary" type="button" id="export-all" hidden>一括PDFを保存</button>
+          </div>
+        </div>
+
+        <div class="mail-file-bar appbox-panel">
+          <div class="mail-file-summary">
+            <div class="mail-file-item">
+              <span class="mail-file-label">帳票</span>
+              <strong id="document-name"></strong>
+              <span class="mail-file-meta" id="document-size"></span>
+            </div>
+            <div class="mail-file-item" id="csv-info" hidden>
+              <span class="mail-file-label">CSV</span>
+              <strong id="csv-name"></strong>
+              <span class="mail-file-meta" id="csv-meta"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mail-workspace">
+          <div class="mail-layout" id="layout-panel" hidden>
+            <section class="mail-pane appbox-panel mail-field-list" aria-labelledby="fields-heading">
+              <div class="mail-pane-body">
+                <h2 id="fields-heading">差し込み項目</h2>
+                <p class="mail-hint">枠はドラッグして移動します。Shift＋クリックや、余白から囲むドラッグで文字枠を複数選べます。</p>
+                <div class="mail-fields" id="fields"></div>
+              </div>
+            </section>
+            <section class="mail-pane appbox-panel mail-position-panel" aria-labelledby="position-heading">
+              <div class="mail-pane-body">
+                <h2 id="position-heading">配置設定</h2>
+                <div class="mail-position-selection" id="field-selection" hidden>
+                  <p class="mail-hint" id="field-selection-note" role="status"></p>
+                  <button class="appbox-button appbox-button--secondary" id="align-left" type="button" hidden>枠の左端をそろえる</button>
+                </div>
+                <fieldset class="mail-position" id="field-geometry">
+                  <legend id="position-title">配置する枠</legend>
+                  <div class="mail-position-grid">
+                    <label>左から（mm）<input id="field-x" type="number" min="0" step="0.1"></label>
+                    <label>上から（mm）<input id="field-y" type="number" min="0" step="0.1"></label>
+                    <label class="text-setting">幅（mm）<input id="field-width" type="number" min="1" step="0.1"></label>
+                    <label class="text-setting">高さ（mm）<input id="field-height" type="number" min="1" step="0.1"></label>
+                  </div>
+                  <p id="barcode-hint" class="mail-hint" hidden>印字するバーコードは幅79.8 mm・高さ3.6 mmです。外枠には上下左右に2 mmずつの余白が含まれます。</p>
+                </fieldset>
+                <fieldset class="mail-position" id="field-typography">
+                  <legend>文字の書式</legend>
+                  <div class="mail-position-grid">
+                    <label class="mail-font-field">フォント<select id="field-font"></select></label>
+                    <label>文字サイズ（pt）<input id="field-size" type="number" min="6" max="48" step="0.5"></label>
+                    <label>行間（倍）<input id="field-line-spacing" type="number" min="1" max="3" step="0.01"></label>
+                    <label>文字揃え
+                      <select id="field-align">
+                        <option value="left">左揃え</option><option value="center">中央揃え</option><option value="right">右揃え</option>
+                      </select>
+                    </label>
+                    <div class="mail-font-style">
+                      <div class="mail-color-field">
+                        <label for="field-color">文字色</label>
+                        <div><input id="field-color" type="color" value="#000000" aria-label="文字色"></div>
+                      </div>
+                      <button class="appbox-button appbox-button--secondary mail-bold" type="button" id="field-bold" aria-pressed="false">太字</button>
+                    </div>
+                  </div>
+                </fieldset>
+                <p id="layout-problem" class="mail-warning" role="status" hidden></p>
+              </div>
+            </section>
+          </div>
+
+          <section class="mail-pane appbox-panel mail-csv-panel" id="csv-panel" aria-labelledby="mapping-heading" hidden>
+            <div class="mail-pane-body">
+              <h2 id="mapping-heading">差し込み先とCSVの列</h2>
+              <p id="csv-empty" class="mail-hint">郵便番号・住所・氏名の見出しがあるCSVを選んでください。</p>
+              <div id="mapping" class="mail-mapping" hidden>
+                <div class="mail-map-row mail-map-head"><span>CSVの列名</span><span></span><span>差し込み先</span></div>
+                <div class="mail-map-row">
+                  <select id="map-postcode"></select>
+                  <span class="mail-map-arrow" aria-hidden="true">→</span>
+                  <label for="map-postcode">郵便番号</label>
+                </div>
+                <div class="mail-map-row">
+                  <select id="map-address"></select>
+                  <span class="mail-map-arrow" aria-hidden="true">→</span>
+                  <label for="map-address">住所</label>
+                </div>
+                <div class="mail-map-row">
+                  <select id="map-name"></select>
+                  <span class="mail-map-arrow" aria-hidden="true">→</span>
+                  <label for="map-name">氏名</label>
+                </div>
+                <div class="mail-map-row">
+                  <select id="map-detail"></select>
+                  <span class="mail-map-arrow" aria-hidden="true">→</span>
+                  <label for="map-detail">建物名・部屋番号 <small>任意</small></label>
+                </div>
+                <p id="mapping-problem" class="mail-hint" role="status" hidden></p>
+                <section class="mail-sample" aria-labelledby="csv-sample-heading">
+                  <div class="mail-control-heading">
+                    <h3 id="csv-sample-heading">読み込んだデータ</h3>
+                    <span class="mail-sample-range" id="csv-sample-range" hidden></span>
+                  </div>
+                  <table aria-labelledby="csv-sample-heading">
+                    <thead id="csv-sample-head"></thead>
+                    <tbody id="csv-sample-rows"></tbody>
+                  </table>
+                </section>
+              </div>
+            </div>
+          </section>
+
+          <section class="mail-pane appbox-panel mail-review-panel" id="review-panel" aria-labelledby="review-heading" hidden>
+            <div class="mail-pane-body">
+              <h2 id="review-heading">検査結果</h2>
+              <dl class="mail-counts">
+                <div><dt>出力可能</dt><dd id="valid-count">0件</dd></div>
+                <div><dt>要確認</dt><dd id="invalid-count">0件</dd></div>
+              </dl>
+              <section id="problems" class="mail-problems" aria-label="要確認の宛先" hidden>
+                <ul id="problem-rows"></ul>
+              </section>
+            </div>
+            <div class="mail-print-note">
+              <p class="mail-hint">PDFを「実際のサイズ（100%）」で印刷してください。</p>
+            </div>
+          </section>
+
+          <section class="mail-view" aria-labelledby="paper-heading">
+            <div class="mail-view-toolbar">
+              <div class="mail-view-heading">
+                <div class="mail-navigation mail-history" id="layout-history" role="group" aria-label="配置と書式の履歴" hidden>
+                  <button type="button" id="undo-field" aria-label="元に戻す" title="元に戻す（Ctrl／Command＋Z）" disabled>
+                    <svg class="appbox-icon appbox-icon--action appbox-icon--history" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#undo"></use></svg>
+                  </button>
+                  <button type="button" id="redo-field" aria-label="やり直す" title="やり直す（Ctrl／Command＋Y、Ctrl／Command＋Shift＋Z）" disabled>
+                    <svg class="appbox-icon appbox-icon--action appbox-icon--history" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#redo"></use></svg>
+                  </button>
+                </div>
+                <h2 id="paper-heading">帳票プレビュー</h2>
+              </div>
+              <div class="mail-navigation" id="record-nav" hidden>
+                <button type="button" id="previous" aria-label="前の宛先">‹ 前へ</button>
+                <span id="page-number" aria-live="polite"></span>
+                <button type="button" id="next" aria-label="次の宛先">次へ ›</button>
+              </div>
+              <button class="appbox-button appbox-button--secondary" type="button" id="export-page" hidden>このページだけ保存する</button>
+              <label class="mail-guide-switch" id="fold-guide-control" hidden>
+                <input id="fold-guide-toggle" type="checkbox" role="switch" aria-controls="fold-guides" checked>
+                三つ折りの目安線
+              </label>
+              <div class="mail-navigation" aria-label="表示倍率">
+                <button type="button" id="zoom-out" aria-label="表示を縮小">−</button>
+                <span id="zoom">100%</span>
+                <button type="button" id="zoom-in" aria-label="表示を拡大">＋</button>
+                <button type="button" id="fit-page">全体表示</button>
+              </div>
+            </div>
+            <div class="mail-preview-surface">
+              <div class="mail-ruler" id="ruler-unit" aria-hidden="true" hidden>mm</div>
+              <div class="mail-ruler" id="ruler-horizontal" aria-hidden="true" hidden><div class="mail-ruler-track"></div></div>
+              <div class="mail-ruler" id="ruler-vertical" aria-hidden="true" hidden><div class="mail-ruler-track"></div></div>
+              <div class="mail-paper-well" id="paper-well" tabindex="0" aria-label="用紙の表示領域（ホイールで拡大・縮小）">
+                <div class="mail-paper-sheet" id="paper-sheet">
+                  <div class="mail-paper" id="paper">
+                    <div id="page-background" aria-hidden="true"></div>
+                    <canvas id="page-overlay" aria-hidden="true"></canvas>
+                    <div id="fold-guides" aria-hidden="true" hidden></div>
+                    <div id="field-overlay" aria-label="差し込み枠"></div>
+                    <div id="alignment-guides" aria-hidden="true" hidden>
+                      <span id="vertical-guide" hidden></span>
+                      <span id="horizontal-guide" hidden></span>
+                    </div>
+                    <div id="field-selection-box" aria-hidden="true" hidden></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="mail-view-note" id="preview-note" hidden></p>
+            <p class="appbox-sr-only" id="preview-recipient" aria-live="polite"></p>
+          </section>
+        </div>
+      </section>
+      <footer class="appbox-footer">共創アプリBOX / かんたん差し込み印刷 Version 1.0.0</footer>
+    </div>
+    <dialog class="appbox-panel mail-dialog" id="barcode-warning-dialog"
+      aria-labelledby="barcode-warning-title" aria-describedby="barcode-warning-description">
+      <h2 id="barcode-warning-title">バーコード枠の確認</h2>
+      <p id="barcode-warning-description">バーコードの余白を含む枠に、帳票の文字や罫線がかかっています。印刷後に読み取れない場合があります。</p>
+      <div class="mail-dialog-actions">
+        <button class="appbox-button appbox-button--secondary" type="button" id="barcode-warning-back" autofocus>配置に戻る</button>
+        <button class="appbox-button appbox-button--primary" type="button" id="barcode-warning-continue">それでも次へ進む</button>
+      </div>
+    </dialog>
+    <dialog class="appbox-panel mail-dialog" id="csv-drop-dialog" aria-labelledby="csv-drop-title">
+      <h2 id="csv-drop-title">宛先CSVを読み込む</h2>
+      <div class="mail-csv-drop-zone" id="csv-drop-zone">
+        <p>ここにCSVをドラッグ＆ドロップ</p>
+        <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+        <button class="appbox-button appbox-button--primary" type="button" id="browse-csv" autofocus>ファイルを選ぶ</button>
+      </div>
+      <p class="mail-warning" id="csv-drop-error" role="status" hidden></p>
+      <div class="mail-dialog-actions">
+        <label class="mail-encoding">文字コード
+          <select id="csv-encoding">
+            <option value="auto">自動</option><option value="utf-8">UTF-8</option><option value="shift_jis">Shift_JIS</option>
+          </select>
+        </label>
+        <button class="appbox-button appbox-button--secondary" type="button" id="cancel-csv">キャンセル</button>
+      </div>
+    </dialog>
+  </main>
+  <script src="../../assets/appbox-color-picker.js?v=f65d6c07"></script>
+  <script src="./app.js?v=b65e0b02" type="module"></script>
+</body>
+</html>

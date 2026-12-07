@@ -509,6 +509,16 @@ function closePersonSearch() {
   personSearchActiveIndex = -1;
 }
 
+// 別の案件へ置き換えたときに、検索欄の文字列と候補を消す（Issue #531 KZ-05）。
+function clearPersonSearchState() {
+  closePersonSearch();
+  const input = document.getElementById("personSearchInput");
+  if (input) input.value = "";
+  document.getElementById("personSearchResults")?.replaceChildren();
+  const summary = document.getElementById("personSearchSummary");
+  if (summary) summary.textContent = "";
+}
+
 function setPersonSearchActiveIndex(index) {
   personSearchActiveIndex = index;
   const input = document.getElementById("personSearchInput");

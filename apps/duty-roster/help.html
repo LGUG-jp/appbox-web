@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja" data-appbox-theme="orange">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>当番表自動作成 ヘルプ | 共創アプリBOX</title>
+  <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
+  <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
+  <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
+  <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
+  <link rel="stylesheet" href="../../assets/appbox-help.css?v=c3c10a33">
+  <link rel="stylesheet" href="./app.css?v=a4c07a6f">
+</head>
+<body>
+  <header class="appbox-header">
+    <div class="appbox-header__inner">
+      <a class="appbox-header__brand" href="../../" aria-label="共創アプリBOXのホームへ">
+        <span class="appbox-header__brand-image" aria-hidden="true">
+          <img class="appbox-header__brand-wordmark" src="../../assets/brand/appbox-logo-horizontal.svg?v=369f2fff" width="156" height="36" alt="" decoding="async">
+          <img class="appbox-header__brand-mark" src="../../assets/brand/appbox-mark-compact.svg?v=dbb88567" width="32" height="32" alt="" decoding="async">
+        </span>
+        <p class="appbox-header__title appbox-header__title--visually-hidden">共創アプリBOX</p>
+      </a>
+      <nav class="appbox-header__actions" aria-label="ページ操作">
+        <a class="appbox-back-button" href="./index.html">&lt; アプリに戻る</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-shell help-shell" id="main-content">
+    <div class="appbox-help-header-card">
+      <div>
+        <span class="appbox-help-eyebrow">ヘルプ・使い方</span>
+        <div class="appbox-help-title-group">
+          <div class="appbox-help-app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false">
+              <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+              <path d="M8 3v4m8-4v4M3 10h18m-13 5h3m2 0h3"></path>
+            </svg>
+          </div>
+          <h1 class="appbox-help-h1">当番表自動作成</h1>
+        </div>
+        <p class="appbox-help-header-desc">職員と当番の時間帯を設定し、当番表を作成・調整します。</p>
+      </div>
+      <span class="version-badge">Version 1.1.0</span>
+
+      <div class="help-callout help-callout-warning"><strong>画面を閉じる前に出力</strong><p>再読み込みや画面を閉じると入力と割当が消えます。</p></div>
+    </div>
+    <div class="appbox-help-grid help-panel">
+      <nav class="appbox-help-nav-card appbox-no-print" aria-label="ヘルプの目次">
+        <p class="appbox-help-nav-title">目次</p>
+        <ul class="appbox-help-nav-list">
+          <li><a class="appbox-help-nav-link" href="#quick-start">基本の使い方</a></li>
+          <li><a class="appbox-help-nav-link" href="#rules">割当の条件</a></li>
+          <li><a class="appbox-help-nav-link" href="#faq">よくある質問</a></li>
+        </ul>
+      </nav>
+      <div class="appbox-help-content">
+        <section class="help-section" id="quick-start">
+          <h2 class="appbox-help-h2">基本の使い方</h2>
+          <p>職員名簿の下に「登録されている区分」と人数を表示します。区分が空の職員は「区分未設定」として集計します。CSV取り込みや職員別の区分編集に合わせて一覧が更新されます。</p>
+          <p>当番表は日付ごとに1行、当番の種類ごとに1列で表示します。各セルの担当者を選び直せます。Excel保存と印刷も同じ表形式で、担当者名を出力します。</p>
+          <p>「名簿・ルール設定」タブで職員名簿・区分・当番の種類・不可日・禁止ルールを設定します。「当番表作成」タブで対象期間と曜日・除外日を指定し、作成・調整・Excel保存・印刷を行います。タブはクリックや左右矢印キーで切り替えられます。</p>
+          <p>職員名簿と除外日の欄が空のときは、薄い文字で記入例を表示します。実際に入力した職員名と除外日が当番表に反映されます。</p>
+          <ol class="help-steps">
+            <li>名簿を1行1名で入力し、期間と曜日を確認します。初期表示では、端末の日付を基準に翌月の1日と末日が開始日・終了日に入り、必要に応じて変更できます。祝日・振替休日・国民の休日は自動で除外します。その他の休庁日は除外日欄に入力します。</li>
+            <li>「午前」「昼」「午後」など、当番の種類を設定します。終了時刻の右にある「終日」にチェックすると時刻入力が無効になり、外すと再び編集できます。「▲」「▼」で並べ替え、当番表を作成すると列の順番に反映されます。</li>
+            <li>必要に応じて回数の上下限と個人別の不可日を指定します。「当番表作成」タブの「割当方法」で開始担当者や名簿順ローテーションを選び、「当番表を作成」を押します。</li>
+            <li>担当者を選び直し、警告を確認します。未割当を埋めると出力できます。条件欄を変更した場合は当番表を再作成します。</li>
+            <li>「Excelで保存」で .xlsx を保存するか、「印刷」でA4の印刷画面を開きます。</li>
+          </ol>
+        </section>
+        <section class="help-section" id="rules">
+          <h2 class="appbox-help-h2">割当の条件</h2>
+          <p>名簿の列名は「職員名」「職員氏名」「名前」も使用できます。不可日の列名は「日付」も使用でき、2026/11/18 のような日付を読み込むと YYYY-MM-DD に統一します。読み込み結果はCSVのファイル選択欄の下に表示されます。</p>
+          <p>名簿を手入力で並べ替える途中に職員名が消えても、登録済みの不可日はその職員名を保持します。名簿に名前を戻すと再び使えます。「名簿にありません」と表示された職員は、名簿に戻すか、不可日の職員を選び直してください。名簿CSVで置き換えると、名簿から外れた職員の不可日は削除されます。</p>
+          <p>設定タブの入力欄でEnterを押しても作成は始まりません。「当番表作成へ進む」から対象日を選んでください。下限は対象日数以下に指定します。入力に誤りがある場合は、理由と行番号を表示して該当欄へ移動します。</p>
+          <p>禁止ルールも、種類名や区分名を一時的に消して書き直す間は元の選択を保持します。「未設定」と表示された項目を戻すか選び直してから作成してください。CSVは取り込んだ後やエラーの後も、同じファイルを再選択できます。</p>
+          <p>「区分の禁止組み合わせ」を開き、禁止ルールを追加します。たとえば「午前・新人」と「午後・新人」を指定すると、同じ日の両枠を新人同士にする割当を禁止します。「逆の並びも禁止」を選ぶと区分を入れ替えた組み合わせも禁止します。最大50ルールを登録できます。</p>
+          <p>自動作成は各ルールを守ります。手動変更で違反すると、該当する枠に重複・不可日・禁止組み合わせの警告が表示されます。回数条件の違反は職員別の担当回数に表示します。全枠に担当者が入っていれば、警告がある状態でも現在の当番表をExcel保存・印刷できます。条件が複雑な場合は探索の上限に達して未割当や回数下限未達が残ることがあります。未割当がある場合は下書きとなり、Excel保存・印刷はできません。全枠が埋まっていれば、下限未達でも警告付きで出力できます。条件を変更するか手動で調整してください。</p>
+          <p>1枠につき1名、同じ職員は1日に1枠までです。担当回数の上下限は全員に共通で、回数は枠単位です。</p>
+          <p>開始担当者を指定すると、最初の対象日の先頭の当番枠に優先して割り当てます。名簿順ローテーションをオンにすると、指定した職員（指定なしの場合は名簿の先頭）から名簿順に回します。同じ日の枠は表の列順に進みます。</p>
+          <p>名簿順では、その枠を担当できる次の職員を繰り上げ、飛ばした職員の順番は繰り越します。全枠の充足や回数の下限を優先して名簿順を調整した場合や、開始担当者を先頭枠に割り当てられなかった場合は、結果欄に表示します。</p>
+          <p>通常割当（名簿順ローテーションがオフの場合）では、合計回数の偏りを抑え、種類別の回数や対象日の連続割当も調整します。週末などを挟んでも対象日の一覧で隣り合う日は連続として扱います。</p>
+          <p>「当番の種類を追加」で最大12種類まで登録できます。入力範囲は366日、100名までです。同名の職員は識別できる名前を付けてください。</p>
+          <p>名簿CSVの先頭行は「氏名,区分」または「氏名」です。区分は職名・年数などを自由に入力でき、区分一覧や担当回数の集計、禁止ルールに使います。不可日CSVの先頭行は「氏名,不可日」です。日付は YYYY-MM-DD で、同じ人の複数日は1日1行で入力します。UTF-8とShift_JISに対応します。</p>
+        </section>
+        <section class="help-section" id="faq">
+          <h2 class="appbox-help-h2">よくある質問</h2>
+          <details class="appbox-help-faq-item"><summary>未割当の枠が残るときは？</summary>
+            <p>画面の案内を確認し、不可日や回数上限を調整するか、対象日・当番の種類を見直してください。</p></details>
+          <details class="appbox-help-faq-item"><summary>入力はどこに保存されますか？</summary>
+            <p>入力と当番表はブラウザーの画面内で処理します。送信や自動保存はありません。Excelファイルは指定した保存先に残ります。</p></details>
+        </section>
+        <div class="help-footer-actions">
+          <a class="appbox-back-button" href="./index.html">&lt; アプリに戻る</a>
+        </div>
+      </div>
+    </div>
+
+    <footer class="appbox-footer">
+      共創アプリBOX / 当番表自動作成 Version 1.1.0
+    </footer>
+  </main>
+
+  <script src="../../assets/appbox-help.js?v=478c676f"></script>
+</body>
+</html>

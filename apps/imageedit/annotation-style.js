@@ -113,6 +113,66 @@
     return width;
   }
 
+  // 行頭からこの文字数までは、従来どおり1文字ずつ測る（折り返し・キャレットの位置を従来と完全に一致させる）。
+  const SEQUENTIAL_TEXT_SEGMENTS = 32;
+
+  /*
+   * 横書きの1行に収まる文字の終わり（segments の添字、from より後）を返す。
+   * 従来どおり「次の文字を足すと幅を超える位置」で折り返し、行頭の1文字は必ず置く。
+   * 1文字足すたびに行頭から測り直すと、長い行では計測量が文字数の2乗に比例する。
+   * そこで、行頭から SEQUENTIAL_TEXT_SEGMENTS 文字までは従来どおり1文字ずつ測り、
+   * それより長い行だけ、文字ごとの幅（同じ文字は1回だけ計測）の合計で候補を見積もり、
+   * 実際の計測で前後へ寄せる（指数探索と二分探索）。後半は文字を足しても幅が減らないことを前提にするため、
+   * アラビア文字など、つなぐと幅が変わる文字を含む長い行では、従来と異なる位置で折り返す場合がある。
+   */
+  function wrappedLineEnd(context,segments,from,width){
+    const count = segments.length;
+    const fits = end => end-from <= 1 || textAdvance(context,segments.slice(from,end).join("")) <= width;
+    // 行が SEQUENTIAL_TEXT_SEGMENTS 文字に達したかどうか（次の1文字を足すと超えるか）までを、従来どおり逐次に確かめる。
+    const sequentialEnd = Math.min(count,from+SEQUENTIAL_TEXT_SEGMENTS);
+    for(let end=from+1; end<=sequentialEnd && end<count; end++){
+      if(!fits(end+1)) return end;
+    }
+    if(sequentialEnd === count) return count;
+
+    // ここまでで fits(sequentialEnd+1) は確かめてある。
+    const advances = new Map();
+    const advance = segment => {
+      if(!advances.has(segment)) advances.set(segment,textAdvance(context,segment));
+      return advances.get(segment);
+    };
+    let hint = from+1, estimate = advance(segments[from]);
+    while(hint < count && estimate+advance(segments[hint]) <= width){
+      estimate += advance(segments[hint]);
+      hint++;
+    }
+    const known = sequentialEnd+1;
+    hint = Math.max(hint,known);
+    let low, high;
+    if(hint === known || fits(hint)){
+      low = hint;
+      high = count+1;
+      for(let step=1; low<count; step*=2){
+        const probe = Math.min(count,low+step);
+        if(fits(probe)) low = probe;
+        else{high = probe;break;}
+      }
+    }else{
+      high = hint;
+      for(let step=1;; step*=2){
+        const probe = Math.max(known,high-step);
+        if(probe === known || fits(probe)){low = probe;break;}
+        high = probe;
+      }
+    }
+    while(high-low > 1){
+      const middle = Math.floor((low+high)/2);
+      if(fits(middle)) low = middle;
+      else high = middle;
+    }
+    return low;
+  }
+
   function wrappedTextRanges(context,text,width){
     const lines = [];
     let paragraphStart = 0;
@@ -122,19 +182,23 @@
         paragraphStart += paragraph.length+1;
         continue;
       }
-      let line = "";
-      let lineStart = paragraphStart;
-      let index = paragraphStart;
-      for(const character of textSegments(paragraph)){
-        const next = line+character;
-        if(line && textAdvance(context,next) > width){
-          lines.push({text:line,start:lineStart,end:index});
-          line = character;
-          lineStart = index;
-        }else line = next;
-        index += character.length;
+      const segments = textSegments(paragraph);
+      if(!segments.length){
+        lines.push({text:"",start:paragraphStart,end:paragraphStart});
+        paragraphStart += 1;
+        continue;
       }
-      lines.push({text:line,start:lineStart,end:index});
+      const offsets = [0];
+      for(const segment of segments) offsets.push(offsets[offsets.length-1]+segment.length);
+      for(let from=0; from<segments.length;){
+        const to = wrappedLineEnd(context,segments,from,width);
+        lines.push({
+          text:segments.slice(from,to).join(""),
+          start:paragraphStart+offsets[from],
+          end:paragraphStart+offsets[to]
+        });
+        from = to;
+      }
       paragraphStart += paragraph.length+1;
     }
     return lines;
@@ -316,22 +380,40 @@
     const row = Math.max(0,Math.min(lines.length-1,Math.floor((point.y-box.top)/box.lineHeight)));
     const line = lines[row];
     const x = point.x-layer.x-textLineOffset(box.width,textAdvance(context,line.text),safeTextAlign(layer.textAlign));
-    let index = line.start;
-    let prefix = "";
+    const index = textCaretInLine(context,line,x);
+    context.restore();
+    return index;
+  }
+
+  /*
+   * 1行の中で、x に最も近い文字の境目（元の文字列での位置）を返す。文字の中央より左なら手前に置く。
+   * 行頭から SEQUENTIAL_TEXT_SEGMENTS 文字までは従来どおり1文字ずつ測り、それより先は
+   * 行頭からの幅が文字を足しても減らないことを前提に二分探索する（長い行のクリックで応答しなくならないように）。
+   */
+  function textCaretInLine(context,line,x){
+    const segments = textSegments(line.text);
+    const offsets = [line.start];
+    for(const segment of segments) offsets.push(offsets[offsets.length-1]+segment.length);
+    const prefixWidth = count => count ? textAdvance(context,segments.slice(0,count).join("")) : 0;
+    const sequentialEnd = Math.min(segments.length,SEQUENTIAL_TEXT_SEGMENTS);
     let previousWidth = 0;
-    for(const character of textSegments(line.text)){
-      const next = prefix+character;
-      const nextWidth = textAdvance(context,next);
-      if(x <= (previousWidth+nextWidth)/2){
-        context.restore();
-        return index;
-      }
-      index += character.length;
-      prefix = next;
+    for(let index=0; index<sequentialEnd; index++){
+      const nextWidth = prefixWidth(index+1);
+      if(x <= (previousWidth+nextWidth)/2) return offsets[index];
       previousWidth = nextWidth;
     }
-    context.restore();
-    return line.end;
+    if(sequentialEnd === segments.length) return line.end;
+    // 境目 index（sequentialEnd 以上）のうち、x <= (幅(index)+幅(index+1))/2 となる最初のもの。
+    const before = index => x <= (prefixWidth(index)+prefixWidth(index+1))/2;
+    let low = sequentialEnd, high = segments.length;
+    if(!before(high-1)) return line.end;
+    high--;
+    while(low < high){
+      const middle = Math.floor((low+high)/2);
+      if(before(middle)) high = middle;
+      else low = middle+1;
+    }
+    return offsets[low];
   }
 
   function drawText(context,layer){

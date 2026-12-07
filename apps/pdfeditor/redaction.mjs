@@ -5,6 +5,8 @@ export const REDACTION_DPI = 150;
 export const MAX_REDACTION_PIXELS = 16_000_000;
 export const MAX_REDACTION_EDGE = 8192;
 export const MAX_REDACTION_IMAGE_BYTES = 160 * 1024 * 1024;
+// 1ページで画素を確かめる面積の合計（重なりは重ねて数える）。最大寸法のページ4枚分です（Issue #535 PDF-04）。
+export const MAX_REDACTION_CHECK_PIXELS = 4 * MAX_REDACTION_PIXELS;
 
 export function hasRedactions(pages) {
   return pages.some(page => page.annotations.some(a => a.type === "redact"));
@@ -63,6 +65,10 @@ export function paintRedactions(canvas, annotations, page) {
   const context = canvas.getContext("2d");
   if (!context) throw new Error("墨消し画像を作成できませんでした。");
   const rects = redactionPixelRects(annotations, canvas, page);
+  // 範囲ごとに画素を読み直すため、重なりが多いとタブが長く止まります。描く前に検査量を確かめます。
+  const checkedPixels = rects.reduce((sum, r) => sum + r.w * r.h, 0);
+  if (checkedPixels > MAX_REDACTION_CHECK_PIXELS)
+    throw new Error("墨消し範囲の重なりが多すぎるため、保存を中止しました。重なっている範囲を減らしてから、もう一度保存してください。");
   const colors = annotations.filter(a => a.type === "redact").map(redactionColor);
   context.save();
   try {

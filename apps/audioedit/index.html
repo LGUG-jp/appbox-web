@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ja" data-appbox-theme="cyan">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src blob:; worker-src 'self'; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>音声かんたん編集 | 共創アプリBOX</title>
+  <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
+  <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
+  <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
+  <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
+  <link rel="stylesheet" href="../../assets/appbox-components.css?v=a8515e56">
+  <link rel="stylesheet" href="../../assets/appbox-icons.css?v=450e4ca4">
+  <link rel="stylesheet" href="./app.css?v=f94d506a">
+</head>
+<body>
+  <header class="appbox-header">
+    <div class="appbox-header__inner">
+      <a class="appbox-header__brand" href="../../" aria-label="共創アプリBOXのホームへ">
+        <span class="appbox-header__brand-image" aria-hidden="true">
+          <img class="appbox-header__brand-wordmark" src="../../assets/brand/appbox-logo-horizontal.svg?v=369f2fff" width="156" height="36" alt="" decoding="async">
+          <img class="appbox-header__brand-mark" src="../../assets/brand/appbox-mark-compact.svg?v=dbb88567" width="32" height="32" alt="" decoding="async">
+        </span>
+        <p class="appbox-header__title appbox-header__title--visually-hidden">共創アプリBOX</p>
+      </a>
+      <nav class="appbox-header__actions" aria-label="ページ操作">
+        <a class="appbox-help-button" href="./help.html" target="_blank" rel="noopener" aria-label="ヘルプ（新しいタブで開きます）">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle>
+            <path d="M9.8 9a2.3 2.3 0 1 1 3.6 1.9c-.9.6-1.4 1.1-1.4 2.1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path>
+            <circle cx="12" cy="17" r="1" fill="currentColor"></circle>
+          </svg>
+          <span>ヘルプ</span>
+        </a>
+        <a class="appbox-back-button" href="../../">&lt; ポータルに戻る</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div class="appbox-app-intro appbox-app-intro--edge">
+      <div class="appbox-app-title-group">
+        <div class="appbox-app-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false">
+            <path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"></path>
+          </svg>
+        </div>
+        <h1 class="appbox-app-h1">音声かんたん編集</h1>
+      </div>
+      <p class="appbox-app-desc">録音の必要な部分を切り出して、聴いて保存。</p>
+    </div>
+
+    <div class="appbox-shell appbox-shell--wide">
+
+    <noscript>
+      <p class="appbox-status appbox-status--warning">このアプリを使用するにはJavaScriptを有効にしてください。ヘルプはJavaScriptなしでも確認できます。</p>
+    </noscript>
+
+
+    <div id="workspace" aria-busy="false">
+      <section class="appbox-panel appbox-panel--accent audio-open" aria-labelledby="open-title">
+        <div class="audio-open__row">
+          <h2 class="audio-subtitle" id="open-title">音声を開く</h2>
+          <div class="appbox-field audio-open__file">
+            <label class="appbox-sr-only" for="audio-file">音声ファイル</label>
+            <input class="appbox-input" id="audio-file" type="file" accept=".mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/wav" aria-describedby="file-help status">
+          </div>
+          <button class="appbox-button appbox-button--secondary audio-button--quiet" type="button" id="clear-file" aria-label="音声を閉じる" disabled>閉じる</button>
+        </div>
+        <p class="appbox-field__help" id="file-help">MP3・M4A（AAC）・WAV（PCM）／512MiB・4時間まで。音声は外部へ送信しません。</p>
+        <p class="audio-info" id="file-info" hidden></p>
+        <p class="appbox-status" id="status" role="status" hidden></p>
+      </section>
+
+      <section class="appbox-panel appbox-panel--accent audio-processing" id="processing" aria-labelledby="processing-label" hidden>
+        <div class="audio-panel-heading">
+          <h2 class="audio-subtitle" id="processing-label">処理中</h2>
+          <button class="appbox-button appbox-button--secondary" type="button" id="cancel">中止</button>
+        </div>
+        <progress id="progress" max="100" aria-labelledby="processing-label"></progress>
+        <p id="progress-text" aria-live="off"></p>
+        <p id="progress-live" class="appbox-sr-only" role="status"></p>
+      </section>
+
+      <div class="audio-empty" id="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"></path></svg>
+        <p>音声を開いて、残したい範囲を選びましょう。</p>
+        <p class="appbox-field__help">必要な部分を切り出し、聴いてから保存できます。</p>
+      </div>
+
+      <div class="audio-grid" id="editor" hidden>
+        <section class="appbox-panel appbox-panel--accent audio-editor" aria-labelledby="trim-title">
+          <div class="audio-panel-heading">
+            <h2 class="audio-subtitle" id="trim-title">残す範囲を選ぶ</h2>
+            <div class="audio-history" role="group" aria-label="範囲の変更履歴">
+              <button data-edit class="appbox-button appbox-button--secondary audio-icon-button" id="undo" type="button" aria-label="元に戻す" title="元に戻す" disabled><svg class="appbox-icon appbox-icon--action appbox-icon--history" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#undo"></use></svg></button>
+              <button data-edit class="appbox-button appbox-button--secondary audio-icon-button" id="redo" type="button" aria-label="やり直す" title="やり直す" disabled><svg class="appbox-icon appbox-icon--action appbox-icon--history" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#redo"></use></svg></button>
+              <button data-edit class="appbox-button appbox-button--secondary audio-button--quiet" id="reset" type="button" disabled>全範囲に戻す</button>
+            </div>
+          </div>
+          <p class="audio-info audio-source-label">元の音声</p>
+          <audio id="source-audio" class="audio-player" controls preload="metadata" aria-label="元の音声の再生"></audio>
+          <div class="audio-panel-heading audio-playback">
+            <div class="audio-actions">
+              <button data-edit class="appbox-button appbox-button--secondary" id="preview-selection" type="button" aria-pressed="false" aria-describedby="preview-help" disabled>選択範囲を再生</button>
+              <button data-edit class="appbox-button appbox-button--secondary audio-button--quiet" id="jump-start" type="button" disabled>開始位置へ移動</button>
+            </div>
+            <p class="audio-info">現在位置 <output id="play-time" aria-live="off">00:00:00.000</output></p>
+          </div>
+
+          <div class="audio-timeline-panel" role="group" aria-label="再生位置と保存する範囲" aria-describedby="timeline-help">
+            <div class="audio-track-row" aria-hidden="true">
+              <span></span>
+              <div class="audio-time-ruler"><span id="time-tick-0">0:00</span><span id="time-tick-1"></span><span id="time-tick-2"></span><span id="time-tick-3"></span><span id="time-tick-4"></span></div>
+            </div>
+            <div class="audio-track-row">
+              <label class="audio-track-label" for="playhead">再生位置</label>
+              <div class="audio-playhead-lane"><input data-edit id="playhead" class="audio-playhead" type="range" min="0" max="1" step="0.001" value="0" aria-describedby="timeline-help" disabled></div>
+            </div>
+            <div class="audio-track-row">
+              <span class="audio-track-label" aria-hidden="true">残す範囲</span>
+              <div class="audio-timeline">
+                <svg id="timeline" class="audio-trim-track" viewBox="0 0 1000 72" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                  <rect class="audio-trim-track__base" x="0" y="0" width="1000" height="72" rx="4"></rect>
+                  <rect id="trim-selection" class="audio-trim-track__selection" x="0" y="0" width="1000" height="72" rx="4"></rect>
+                  <line id="trim-playhead" class="audio-trim-track__playhead" x1="0" y1="0" x2="0" y2="72"></line>
+                </svg>
+                <input data-edit id="start-range" class="audio-trim-handle audio-trim-handle--start" type="range" min="0" max="1" step="0.001" value="0" aria-label="保存範囲の開始位置（上側のハンドル）" aria-describedby="timeline-help selection-summary" disabled>
+                <input data-edit id="end-range" class="audio-trim-handle audio-trim-handle--end" type="range" min="0" max="1" step="0.001" value="1" aria-label="保存範囲の終了位置（下側のハンドル）" aria-describedby="timeline-help selection-summary" disabled>
+              </div>
+            </div>
+          </div>
+          <p class="appbox-field__help" id="timeline-help">丸印：再生位置／枠内：残す範囲／上ハンドル：開始／下ハンドル：終了</p>
+
+          <div class="audio-time-grid">
+            <div class="appbox-field">
+              <div class="audio-time-heading"><label class="appbox-field__label" for="start-time">開始</label><button data-edit class="appbox-button appbox-button--secondary audio-button--quiet" id="current-start" type="button" disabled>現在位置を開始に</button></div>
+              <input data-edit class="appbox-input" id="start-time" type="text" inputmode="text" autocomplete="off" spellcheck="false" aria-describedby="time-help edit-status" value="00:00:00.000" disabled>
+            </div>
+            <div class="appbox-field">
+              <div class="audio-time-heading"><label class="appbox-field__label" for="end-time">終了</label><button data-edit class="appbox-button appbox-button--secondary audio-button--quiet" id="current-end" type="button" disabled>現在位置を終了に</button></div>
+              <input data-edit class="appbox-input" id="end-time" type="text" inputmode="text" autocomplete="off" spellcheck="false" aria-describedby="time-help edit-status" value="00:00:00.000" disabled>
+            </div>
+          </div>
+          <p class="appbox-sr-only" id="selection-summary"></p>
+          <details class="audio-hints">
+            <summary>時刻入力・範囲再生のヒント</summary>
+            <p class="appbox-field__help" id="time-help">時:分:秒、分:秒、秒で入力できます。ハンドルは矢印で0.1秒、Shift＋矢印で1秒、PageUp／Downで10秒ずつ調整できます。</p>
+            <p class="appbox-field__help" id="preview-help">「選択範囲を再生」は元の音声での確認です。保存前に切り出した結果も聴いてください。</p>
+          </details>
+          <p class="appbox-status audio-status" id="edit-status" role="status" hidden></p>
+
+          <details class="audio-split">
+            <summary>一定時間ごとに分ける</summary>
+            <div class="audio-split__controls">
+              <div class="appbox-field"><label for="split-minutes">1区間の長さ（分）</label><input data-edit class="appbox-input" id="split-minutes" type="number" min="1" max="240" step="1" value="30" disabled></div>
+              <button data-edit class="appbox-button appbox-button--secondary" id="split-apply" type="button" disabled>区間を一覧にする</button>
+            </div>
+            <div id="split-choice" hidden>
+              <label for="split-part">切り出す区間</label>
+              <select data-edit class="appbox-input" id="split-part" disabled></select>
+              <p class="appbox-field__help">1区間ずつ切り出して保存します。区間を変える前に保存してください。元どおりにつなぎ直す用途には使えません。</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="appbox-panel appbox-panel--accent audio-output" aria-labelledby="output-title">
+          <h2 class="audio-subtitle" id="output-title">切り出して保存</h2>
+          <div class="audio-export-summary">
+            <p>切り出す長さ</p><output id="selection-duration" aria-live="off">00:00:00.000</output>
+            <p class="audio-info" id="export-range"></p>
+          </div>
+          <p class="appbox-field__help" id="export-help">元の音声は変更しません。</p>
+          <p class="appbox-status appbox-status--warning" id="mp3-warning" hidden>MP3は先頭の音が欠ける場合があります。保存前に試聴してください。</p>
+          <button data-edit class="appbox-button appbox-button--primary audio-main-action" id="make-result" type="button" aria-describedby="export-help export-notice" disabled>音声を切り出す</button>
+
+          <section class="audio-result" id="result-panel" aria-labelledby="result-title">
+            <h3 class="audio-subtitle" id="result-title" tabindex="-1">試聴して保存</h3>
+            <p class="appbox-field__help" id="result-placeholder">切り出すと試聴できます。</p>
+            <p class="audio-info" id="result-info">区間：—
+長さ：—
+容量：—</p>
+            <audio id="result-audio" class="audio-player" controls preload="metadata" aria-label="保存する音声の試聴" aria-disabled="true" inert></audio>
+            <p class="appbox-status appbox-status--warning" id="result-stale" hidden>時刻の入力がこの結果と異なります。範囲を確定し、切り出し直してください。</p>
+            <button class="appbox-button appbox-button--primary audio-main-action" type="button" id="download" disabled><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#download"></use></svg><span>音声を保存</span></button>
+            <p id="result-name" class="audio-result-name"></p>
+            <p class="appbox-field__help">範囲を変更すると、切り出し直しが必要です。</p>
+          </section>
+          <div class="appbox-field__help audio-export-notice" id="export-notice">
+            <ul>
+              <li>音声の区切りに合わせて、指定範囲より短くなる場合があります</li>
+              <li>出力は384MiBまで</li>
+              <li>タグ・表紙画像は引き継ぎません</li>
+              <li><a href="./help.html#limits" target="_blank" rel="noopener">対応形式・制限（新しいタブ）</a></li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <footer class="appbox-footer">共創アプリBOX / 音声かんたん編集 Version 1.0.2</footer>
+    </div>
+  </main>
+  <script src="../../assets/appbox-utilities.js?v=b9fb1c2d"></script>
+  <script src="./audio-core.js?v=6936f91e"></script>
+  <script src="./worker-client.js?v=1721e189"></script>
+  <script src="./app.js?v=fe3fae9f"></script>
+</body>
+</html>

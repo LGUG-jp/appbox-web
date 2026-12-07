@@ -229,10 +229,22 @@
     );
   }
 
+  /*
+   * 透明化は、作業用の背景色を各成分±2の許容差で抜く。作業用の背景色は通常は白とし、
+   * 前景色がその許容差に入る（各成分253以上の）ときだけ黒にして、模様が消えないようにする。
+   * それ以外の前景色では従来どおり白を使い、保護枠の縁などの見え方を変えない。
+   */
   function getTransparentSourceColor() {
-    return qrColor.value.toLowerCase() === "#ffffff"
-      ? "#000000"
-      : "#ffffff";
+    const rgb = hexToRgb(qrColor.value);
+
+    if (
+      rgb &&
+      matchesRgb([rgb.r, rgb.g, rgb.b], 0, { r: 255, g: 255, b: 255 }, 2)
+    ) {
+      return "#000000";
+    }
+
+    return "#ffffff";
   }
 
   function ensureTransparentSourceColor(rerender = true) {
@@ -680,7 +692,15 @@
     };
   }
 
-  async function downloadTransparentPng() {
+  /*
+   * PNG保存の調整は qrcode-app.js と共有する。変換中に初期化・再作成をした場合や、
+   * 変換完了時に内容が作成時と異なる場合は保存せず、いま進行中の保存だけがロックとボタン表示を解除する。
+   */
+  const saveCoordinator = window.AppBoxQrcodeSave || null;
+
+  async function downloadTransparentPng(ticket) {
+    // 保存する画像と名前は、押した時点で確定する。
+    const fileName = getFileName("png");
     const preview = applyTransparentPreview();
 
     if (!preview || !preview.canvas) {
@@ -697,7 +717,12 @@
       }, "image/png");
     });
 
-    downloadBlob(blob, getFileName("png"));
+    if (!saveCoordinator.isCurrent(ticket)) {
+      return false;
+    }
+
+    downloadBlob(blob, fileName);
+    return true;
   }
 
   function escapeXml(value) {
@@ -838,22 +863,40 @@
       event.preventDefault();
       event.stopImmediatePropagation();
 
-      const restore = setTransparentSaveState(
-        downloadPngBtn,
-        "PNGを作成中..."
-      );
+      if (!saveCoordinator) {
+        status.textContent =
+          "透明背景のPNG画像を保存できませんでした。";
+        status.className = "status primary-status error";
+        return;
+      }
+
+      const ticket = saveCoordinator.begin();
+
+      if (!ticket) {
+        return;
+      }
+
+      downloadPngBtn.textContent = "PNGを作成中...";
 
       try {
-        await downloadTransparentPng();
+        if (!(await downloadTransparentPng(ticket))) {
+          return;
+        }
         status.textContent =
           "PNG画像の保存処理を開始しました。保存後に実機で読み取れることを確認してください。";
         status.className = "status primary-status ok";
       } catch (error) {
+        // 無効になった保存の失敗で、ほかの表示を上書きしない。
+        if (!saveCoordinator.isCurrent(ticket)) {
+          return;
+        }
         status.textContent =
           "透明背景のPNG画像を保存できませんでした。";
         status.className = "status primary-status error";
       } finally {
-        restore();
+        if (saveCoordinator.end(ticket)) {
+          downloadPngBtn.textContent = "PNGで保存";
+        }
       }
     },
     true

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ja" data-appbox-theme="red">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src blob:; worker-src 'self'; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>動画かんたん編集 | 共創アプリBOX</title>
+  <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
+  <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
+  <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
+  <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
+  <link rel="stylesheet" href="../../assets/appbox-components.css?v=a8515e56">
+  <link rel="stylesheet" href="../../assets/appbox-icons.css?v=450e4ca4">
+  <link rel="stylesheet" href="./app.css?v=c85623ef">
+</head>
+<body>
+  <header class="appbox-header">
+    <div class="appbox-header__inner">
+      <a class="appbox-header__brand" href="../../" aria-label="共創アプリBOXのホームへ">
+        <span class="appbox-header__brand-image" aria-hidden="true">
+          <img class="appbox-header__brand-wordmark" src="../../assets/brand/appbox-logo-horizontal.svg?v=369f2fff" width="156" height="36" alt="" decoding="async">
+          <img class="appbox-header__brand-mark" src="../../assets/brand/appbox-mark-compact.svg?v=dbb88567" width="32" height="32" alt="" decoding="async">
+        </span>
+        <p class="appbox-header__title appbox-header__title--visually-hidden">共創アプリBOX</p>
+      </a>
+      <nav class="appbox-header__actions" aria-label="ページ操作">
+        <button class="appbox-button appbox-button--secondary" type="button" id="choose-button">動画を選ぶ</button>
+        <button class="appbox-button appbox-button--secondary" type="button" id="close-button" hidden>閉じる</button>
+        <a class="appbox-help-button" href="./help.html" target="_blank" rel="noopener" aria-label="ヘルプ（新しいタブで開きます）">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle>
+            <path d="M9.8 9a2.3 2.3 0 1 1 3.6 1.9c-.9.6-1.4 1.1-1.4 2.1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path>
+            <circle cx="12" cy="17" r="1" fill="currentColor"></circle>
+          </svg>
+          <span>ヘルプ</span>
+        </a>
+        <a class="appbox-back-button" href="../../">&lt; ポータルに戻る</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div class="appbox-app-intro appbox-app-intro--edge">
+      <div class="appbox-app-title-group">
+        <div class="appbox-app-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false">
+            <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+            <path d="m10 9 5 3-5 3z"></path>
+          </svg>
+        </div>
+        <h1 class="appbox-app-h1">動画かんたん編集</h1>
+      </div>
+      <p class="appbox-app-desc">動画の切り出し・画面のトリミング・BGMやナレーションの追加ができます。</p>
+    </div>
+
+    <div class="appbox-shell appbox-shell--wide">
+      <noscript><p class="appbox-status appbox-status--warning">このアプリにはJavaScriptが必要です。</p></noscript>
+      <input type="file" id="file-input" accept="video/mp4,.mp4,.m4v" hidden>
+      <input type="file" id="audio-input" accept="audio/mpeg,audio/mp4,audio/wav,.mp3,.m4a,.wav" hidden>
+      <audio id="preview-audio" preload="auto" aria-hidden="true"></audio>
+      <p id="environment-status" class="appbox-status appbox-status--warning" hidden></p>
+      <p id="status" class="appbox-status" role="status" aria-live="polite" hidden></p>
+      <section id="empty-panel" class="appbox-panel video-empty" aria-labelledby="empty-title">
+        <h2 id="empty-title" class="appbox-panel__title">動画を選んで始めましょう</h2>
+        <p>H.264映像・AAC音声のMP4に対応しています。元の動画は変更しません。</p>
+        <button id="choose-start" class="appbox-button appbox-button--primary" type="button"><svg class="appbox-icon appbox-icon--action appbox-icon--inherit" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#open"></use></svg><span>動画を選ぶ</span></button>
+        <p class="video-meta">入力は1GB・4時間まで、出力は128MBまでです。</p>
+      </section>
+      <section id="editor" aria-label="動画の編集" hidden>
+        <p id="file-meta" class="video-meta"></p>
+        <fieldset id="edit-controls" class="video-edit-controls">
+          <legend class="appbox-sr-only">動画の編集設定</legend>
+          <div class="video-grid">
+          <section id="preview-panel" class="appbox-panel video-preview-panel" aria-labelledby="preview-title">
+            <div class="video-panel-heading"><h2 id="preview-title" class="appbox-panel__title">動画を見ながら編集</h2><div class="video-edit-states" aria-label="現在の編集内容"><span id="crop-state" class="video-badge" data-state="neutral">画面全体を残す</span><span id="audio-state" class="video-badge" data-state="neutral">追加音声なし</span></div></div>
+            <div class="video-frame" id="preview-frame">
+              <video id="source-video" preload="metadata" playsinline aria-label="元動画のプレビュー"></video>
+              <canvas id="crop-overlay" role="application" aria-label="画面トリミングの選択枠" aria-describedby="crop-help crop-position" tabindex="-1" aria-disabled="true"></canvas>
+            </div>
+            <div class="video-playback">
+              <button id="play-button" class="appbox-button appbox-button--secondary" type="button">再生</button>
+              <button id="preview-selection" class="appbox-button appbox-button--secondary" type="button">選んだ範囲を再生</button>
+              <output id="play-time" aria-live="off">00:00.0</output>
+            </div>
+            <p id="playback-help" class="video-meta" hidden></p>
+            <section class="video-timeline-panel" aria-labelledby="timeline-title">
+              <div class="video-panel-heading"><h3 id="timeline-title" class="video-subtitle">タイムライン</h3></div>
+              <div class="video-track-row video-track-row--ruler" aria-hidden="true">
+                <span class="video-track-label">時間</span>
+                <div class="video-time-ruler"><span id="time-tick-0">00:00.0</span><span id="time-tick-1"></span><span id="time-tick-2"></span><span id="time-tick-3"></span><span id="time-tick-4"></span></div>
+              </div>
+              <div class="video-track-row video-track-row--playhead">
+                <span class="video-track-label">再生位置</span>
+                <div class="video-playhead-lane"><input id="playhead" class="video-playhead" type="range" min="0" max="1" step="0.01" value="0" aria-label="再生位置"></div>
+              </div>
+              <div class="video-track-row" role="group" aria-label="動画の使用範囲">
+                <span class="video-track-label">動画</span>
+                <div class="video-timeline">
+                  <svg class="video-trim-track" viewBox="0 0 1000 56" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <rect class="video-trim-track__base" x="0" y="0" width="1000" height="56" rx="3"></rect>
+                    <rect id="trim-selection" class="video-trim-track__selection" x="0" y="0" width="1000" height="56" rx="3"></rect>
+                    <line id="trim-playhead" class="video-trim-track__playhead" x1="0" y1="0" x2="0" y2="56"></line>
+                  </svg>
+                  <input id="start-range" class="video-trim-handle" type="range" min="0" max="1" step="0.01" value="0" aria-label="トリム開始位置" aria-describedby="trim-time">
+                  <input id="end-range" class="video-trim-handle" type="range" min="0" max="1" step="0.01" value="1" aria-label="トリム終了位置" aria-describedby="trim-time">
+                </div>
+              </div>
+              <div class="video-track-caption video-trim-summary"><output id="trim-time" class="video-meta" aria-live="off"></output><output id="trim-duration" class="video-duration" aria-live="off"></output></div>
+              <section id="audio-timeline" class="video-audio-timeline" aria-labelledby="audio-track-title" hidden>
+                <div class="video-track-row">
+                  <h4 id="audio-track-title" class="video-track-label">追加音声</h4>
+                  <svg id="audio-track" class="video-audio-track" viewBox="0 0 1000 56" preserveAspectRatio="none" role="group" aria-disabled="true" aria-label="追加音声の配置とトリミング" aria-describedby="audio-track-help audio-track-readout">
+                    <rect class="video-audio-track__base" x="0" y="0" width="1000" height="56" rx="3" aria-hidden="true"></rect>
+                    <rect id="audio-track-selection" class="video-audio-track__selection" x="0" y="0" width="1000" height="56" rx="3" aria-hidden="true"></rect>
+                    <rect id="audio-track-clip" class="video-audio-track__clip" x="0" y="8" width="0" height="40" rx="3" role="slider" tabindex="-1" aria-disabled="true" aria-label="追加音声の挿入位置" aria-describedby="audio-track-help audio-track-readout"></rect>
+                    <line id="audio-track-playhead" class="video-trim-track__playhead" x1="0" y1="0" x2="0" y2="56" aria-hidden="true"></line>
+                    <rect id="audio-track-start" class="video-audio-track__handle" x="0" y="5" width="0" height="46" rx="3" role="slider" tabindex="-1" aria-disabled="true" aria-label="追加音声の開始端" aria-describedby="audio-track-help audio-track-readout"></rect>
+                    <rect id="audio-track-end" class="video-audio-track__handle" x="0" y="5" width="0" height="46" rx="3" role="slider" tabindex="-1" aria-disabled="true" aria-label="追加音声の終了端" aria-describedby="audio-track-help audio-track-readout"></rect>
+                  </svg>
+                </div>
+                <div class="video-track-caption"><p id="audio-track-name" class="video-meta"></p><output id="audio-track-readout" class="video-meta" aria-live="off"></output></div>
+                <p id="audio-track-help" class="video-meta">動画と同じ時間軸で表示します。中央で移動、両端でトリミング。左端を切り詰めると挿入位置も後ろへ動きます。矢印キーで0.1秒（Shiftで1秒）、Escで取消。</p>
+              </section>
+              <p class="video-meta">時間目盛りは元動画の先頭が0秒です。音声の挿入位置の秒数は、切り出し後の先頭から指定します。</p>
+              <details id="video-precision" class="video-precision"><summary>動画の開始・終了を秒数で指定</summary>
+                <fieldset class="video-trim-controls">
+                  <legend class="appbox-sr-only">時間の微調整</legend>
+                  <div class="video-pair">
+                    <div class="appbox-field"><label class="appbox-field__label" for="start-time">開始（秒）</label><input class="appbox-input" id="start-time" type="number" min="0" step="any" value="0"><button class="appbox-button appbox-button--secondary video-current-time" id="set-start" type="button"><span>現在位置を</span><span>開始に</span></button></div>
+                    <div class="appbox-field"><label class="appbox-field__label" for="end-time">終了（秒）</label><input class="appbox-input" id="end-time" type="number" min="0" step="any"><button class="appbox-button appbox-button--secondary video-current-time" id="set-end" type="button"><span>現在位置を</span><span>終了に</span></button></div>
+                  </div>
+                </fieldset>
+              </details>
+            </section>
+            <p id="crop-help" class="video-meta" hidden>枠内をドラッグして移動、四隅でサイズ調整。枠の外からドラッグすると新しく選べます。横幅・高さの入力後、Tabで枠へ移り、矢印キーで1px（Shiftで10px）移動できます。</p>
+            <p id="crop-position" class="appbox-sr-only"></p>
+            <p id="crop-announcement" class="appbox-sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+          </section>
+          <section class="appbox-panel video-settings" aria-labelledby="settings-title">
+            <h2 class="appbox-panel__title" id="settings-title">編集設定</h2>
+              <fieldset class="video-fieldset">
+                <legend>画面を切り抜く <span class="video-optional">任意</span></legend>
+                <label class="appbox-check"><input id="crop-enabled" type="checkbox">画面のトリミングを使う</label>
+                <fieldset id="crop-controls" hidden disabled>
+                  <legend class="appbox-sr-only">切り抜く範囲（ピクセル）</legend>
+                  <div class="appbox-field video-crop-ratio"><label class="appbox-field__label" for="crop-ratio">比率</label><select id="crop-ratio" class="appbox-input">
+                    <option value="free">自由</option><option value="1">1:1</option><option value="4:3">4:3</option><option value="16:9">16:9</option><option value="3:4">3:4</option><option value="35:45">35:45</option><option value="original">元動画</option>
+                  </select></div>
+                  <div class="video-pair">
+                    <div class="appbox-field"><label class="appbox-field__label" for="crop-width">横幅（px）</label><input class="appbox-input" id="crop-width" type="number" min="2" step="1"></div>
+                    <div class="appbox-field"><label class="appbox-field__label" for="crop-height">高さ（px）</label><input class="appbox-input" id="crop-height" type="number" min="2" step="1"></div>
+                  </div>
+                  <div class="appbox-actions video-crop-actions">
+                    <button id="center-crop" class="appbox-button appbox-button--secondary" type="button" disabled>中央配置</button>
+                    <button id="cancel-crop" class="appbox-button appbox-button--secondary video-button--quiet" type="button">切り抜きを解除</button>
+                  </div>
+                </fieldset>
+              </fieldset>
+              <fieldset class="video-fieldset">
+                <legend>音声を追加 <span class="video-optional">任意</span></legend>
+                <div class="appbox-actions"><button id="choose-audio" class="appbox-button appbox-button--secondary" type="button">音声を選ぶ</button><button id="remove-audio" class="appbox-button appbox-button--secondary video-button--quiet" type="button" hidden>音声を外す</button></div>
+                <p id="audio-meta" class="video-meta">MP3・M4A（AAC）・WAVに対応</p>
+                <fieldset id="audio-controls" hidden>
+                  <legend class="appbox-sr-only">追加音声の設定</legend>
+                  <div class="appbox-field"><label class="appbox-field__label" for="audio-mode">動画にもともと入っている音</label><select id="audio-mode" class="appbox-input"><option value="mix">残して重ねる</option><option value="replace">消して置き換える</option></select></div>
+                  <p id="audio-offset-help" class="video-meta">動画に入れる位置は、切り出し後の先頭が0秒です。</p>
+                  <details id="audio-precision" class="video-precision"><summary>音声の位置・使用範囲を秒数で指定</summary>
+                  <div class="appbox-field video-audio-field"><label class="appbox-field__label" for="audio-offset">動画に入れる位置（秒）</label><input id="audio-offset" class="appbox-input" type="number" min="0" step="any" value="0" aria-describedby="audio-offset-help"></div>
+                  <div class="video-pair">
+                    <div class="appbox-field"><label class="appbox-field__label" for="audio-start">音声の開始（秒）</label><input id="audio-start" class="appbox-input" type="number" min="0" step="any" value="0"></div>
+                    <div class="appbox-field"><label class="appbox-field__label" for="audio-end">音声の終了（秒）</label><input id="audio-end" class="appbox-input" type="number" min="0" step="any"></div>
+                  </div>
+                  </details>
+                  <div class="video-volume-fields">
+                    <div class="appbox-field"><label id="original-volume-label" class="appbox-field__label" for="original-volume">動画の音量（%）</label><div class="video-volume-control"><input id="original-volume-range" type="range" min="0" max="100" step="any" value="100" aria-labelledby="original-volume-label" aria-describedby="audio-volume-help"><input id="original-volume" class="appbox-input" type="number" min="0" max="100" step="any" value="100" aria-describedby="audio-volume-help"></div></div>
+                    <div class="appbox-field"><label id="added-volume-label" class="appbox-field__label" for="added-volume">追加した音声の音量（%）</label><div class="video-volume-control"><input id="added-volume-range" type="range" min="0" max="100" step="any" value="30" aria-labelledby="added-volume-label" aria-describedby="audio-volume-help"><input id="added-volume" class="appbox-input" type="number" min="0" max="100" step="any" value="30" aria-describedby="audio-volume-help"></div></div>
+                  </div>
+                  <p id="audio-volume-help" class="video-meta">0%で無音、100%で元の大きさです。スライダーと数値のどちらでも調整できます。</p>
+                  <p id="audio-summary" class="video-meta"></p>
+                  <button id="preview-audio-button" class="appbox-button appbox-button--secondary" type="button">音声付きで試聴</button>
+                </fieldset>
+              </fieldset>
+          </section>
+          </div>
+          <section class="appbox-panel appbox-panel--accent video-export-card" aria-labelledby="export-title">
+            <div>
+              <h2 id="export-title" class="appbox-panel__title">書き出し・確認・保存</h2>
+              <p id="selection-meta" class="video-meta"></p>
+              <p id="export-hint" class="video-meta">書き出した後、動画を確認して保存します。</p>
+            </div>
+            <div class="appbox-actions video-export">
+              <button id="export-button" class="appbox-button appbox-button--primary" type="button" aria-describedby="export-notice selection-meta"><svg class="appbox-icon appbox-icon--action appbox-icon--inherit" viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#save"></use></svg><span>MP4を書き出す</span></button>
+              <a id="view-result" class="appbox-button appbox-button--secondary" href="#result" hidden>書き出した動画を確認</a>
+              <button id="reset-button" class="appbox-button appbox-button--secondary video-button--quiet" type="button">編集設定をすべて戻す</button>
+            </div>
+            <div class="video-export-notes">
+              <p class="video-meta" id="export-notice">独立トラックの字幕・タイムコード等は、書き出した動画に引き継がれません。</p>
+              <p class="video-meta">入力の上限は1GB・4時間ですが、書き出せる長さは選択範囲と保存方式によって変わります。出力上限は128MBです。</p>
+            </div>
+            <p id="edit-status" class="appbox-status" role="status" aria-live="polite" hidden></p>
+          </section>
+        </fieldset>
+      </section>
+      <section id="processing" class="appbox-panel video-export" aria-label="処理状況" hidden>
+        <p id="processing-label">準備しています。</p><p id="processing-announcement" class="appbox-sr-only" role="status" aria-live="polite" aria-atomic="true"></p><progress id="progress" class="video-progress" max="100" aria-label="動画の処理状況"></progress>
+        <button id="cancel-button" class="appbox-button appbox-button--secondary" type="button">中止</button>
+      </section>
+      <section id="result" class="appbox-result appbox-result--accent video-result" aria-labelledby="result-title" hidden>
+        <h2 id="result-title" class="appbox-result__title">書き出した動画を確認して保存</h2>
+        <p id="result-name" class="video-result-name"></p>
+        <p class="video-meta">映像と音声を再生して確認し、「MP4を保存」を選んでください。設定を変更すると、この結果を破棄して書き出し直します。</p>
+        <p id="result-meta"></p><video id="result-video" controls preload="metadata" playsinline aria-label="書き出した動画の確認"></video>
+        <a id="download-link" class="appbox-button appbox-button--primary"><svg class="appbox-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../assets/appbox-icons.svg?v=e06603e8#download"></use></svg><span>MP4を保存</span></a>
+        <details class="video-measurements"><summary>処理結果の詳細</summary><dl id="measurements"></dl></details>
+      </section>
+      <footer class="appbox-footer">共創アプリBOX / 動画かんたん編集 Version 1.0.0</footer>
+    </div>
+  </main>
+  <script src="../../assets/appbox-utilities.js?v=b9fb1c2d"></script>
+  <script src="./video-core.js?v=92807b21"></script>
+  <script src="./worker-client.js?v=a0b23d6a"></script>
+  <script src="./audio-settings.js?v=3c01fb1c"></script>
+  <script src="./audio-preview.js?v=23673df2"></script>
+  <script src="./audio-timeline.js?v=edb86e4b"></script>
+  <script src="./app.js?v=c37bc3c9"></script>
+</body>
+</html>

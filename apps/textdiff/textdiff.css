@@ -696,8 +696,17 @@ textarea::placeholder {
   background: var(--diff-current);
 }
 
+/* 記号と名称を1組にまとめ、狭い幅では組の単位で折り返す。 */
 .invisible-legend {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.invisible-legend-pair {
+  display: inline-flex;
+  align-items: center;
   gap: 5px;
+  white-space: nowrap;
 }
 
 .invisible-example {
@@ -715,6 +724,17 @@ textarea::placeholder {
 
 .invisible-example.fullwidth {
   color: #927047;
+}
+
+.invisible-example.bidi {
+  color: var(--warning);
+  outline: 1px dashed currentColor;
+}
+
+.invisible-limit-note {
+  margin: 8px 0 0;
+  color: var(--warning);
+  font-weight: 700;
 }
 
 .diff-navigation {
@@ -787,10 +807,6 @@ textarea::placeholder {
   overflow-wrap: anywhere;
   color: var(--text);
   background: #ffffff;
-  font-family:
-    "Yu Gothic UI",
-    Meiryo,
-    sans-serif;
   font-size: 14px;
   line-height: 1.75;
   scroll-behavior: smooth;
@@ -847,6 +863,14 @@ textarea::placeholder {
 .invisible-char.newline {
   display: inline;
   color: #67809c;
+}
+
+/* 双方向制御文字は、周囲と見分けられるよう枠で囲む（ハイコントラストでも残る）。 */
+.invisible-char.bidi-control {
+  color: var(--warning);
+  font-weight: 700;
+  outline: 1px dashed currentColor;
+  outline-offset: -1px;
 }
 
 .unified-head,
@@ -1596,7 +1620,8 @@ textarea::placeholder {
     display: none !important;
   }
 
-  .results-panel {
+  /* 再比較に失敗して隠した結果欄は、印刷でも表示しない。 */
+  .results-panel:not([hidden]) {
     display: block !important;
     margin: 0;
     overflow: visible;
@@ -1647,6 +1672,7 @@ textarea::placeholder {
   }
 
   .diff-output {
+    font-family: "Yu Gothic UI", Meiryo, sans-serif;
     min-height: 0;
     max-height: none;
     overflow: visible;

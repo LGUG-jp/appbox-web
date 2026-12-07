@@ -1,0 +1,36 @@
+音声かんたん編集 v1.0.2 - Third-party notices
+
+AppBox独自コードはルートLICENSEのMIT Licenseです。
+以下の第三者部分には、それぞれの原ライセンスを適用します。
+
+Mediabunny 1.66.1
+Copyright (c) 2026-present, Vanilagy and contributors
+License: Mozilla Public License Version 2.0 (MPL-2.0)
+Project: https://github.com/Vanilagy/mediabunny
+Source tag: v1.66.1 / 134f1e29299ab4bb7e8609bb712c7166ca2c7496
+Distribution: https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.1.tgz
+
+vendor/mediabunny-1.66.1.mjs is an unmodified copy of
+dist/bundles/mediabunny.min.mjs from the npm distribution.
+The license text is provided in vendor/MPL-2.0.txt.
+The corresponding source form (all core src/ and shared/ files, LICENSE,
+README, and package metadata) is provided in
+vendor/mediabunny-1.66.1-source.zip under MPL-2.0.
+The archive is assembled from the npm source files and the same upstream tag's
+shared/ directory. No runtime source code is changed.
+File digests and the npm integrity are recorded in vendor/manifest.json.
+
+The source ZIP does not contain the complete upstream build environment.
+For root tsconfig, scripts, lockfile and workspaces, use the full checkout at:
+https://github.com/Vanilagy/mediabunny/tree/134f1e29299ab4bb7e8609bb712c7166ca2c7496
+In a separate development directory with Node.js/npm, Git and Bash, check out
+that exact commit, run npm ci --ignore-scripts, then npm run build.
+The core bundle is dist/bundles/mediabunny.min.mjs. Compare its SHA-256 with
+vendor/manifest.json before replacing an unmodified distribution.
+Detailed instructions: tools/mediabunny-vendor/README.md in the AppBox source
+repository. These development tools are not needed to use the application.
+
+This library is distributed separately from the AppBox application code.
+Preserve this notice, the MPL text, and source availability when redistributing.
+No FFmpeg executables or codec binaries are bundled.
+No source code from AudioMass, LosslessCut, wavesurfer.js, or ffmpeg.wasm is included.

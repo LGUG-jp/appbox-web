@@ -1001,6 +1001,11 @@
         captureUpdate: "IMMEDIATELY"
       });
 
+      /*
+       * ファイルを開いたときと同じ通知で、前の案件の作成表などを消してもらいます（Issue #526 FC-02）。
+       */
+      window.dispatchEvent(new Event("oyakudachi:scene-loaded"));
+
       window.setTimeout(function () {
         try {
           var sceneElements =

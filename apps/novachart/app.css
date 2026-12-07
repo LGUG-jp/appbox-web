@@ -883,6 +883,10 @@ table.load-table th.today { outline: 2px solid var(--nc-load-today); outline-off
 @media print {
   html,
   body { height: auto; overflow: visible; background: var(--nc-bg); }
+  body {
+    /* 用紙に収める工程表とガント図の文字幅は従来どおりにします。 */
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+  }
   html.nc-print-a3 body { page: nc-a3; }
   html.nc-print-a4 body { page: nc-a4; }
   #app-root,

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ja" data-appbox-theme="orange">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>当番表自動作成 | 共創アプリBOX</title>
+  <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
+  <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
+  <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
+  <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
+  <link rel="stylesheet" href="../../assets/appbox-components.css?v=a8515e56">
+  <link rel="stylesheet" href="./app.css?v=a4c07a6f">
+</head>
+<body>
+  <header class="appbox-header">
+    <div class="appbox-header__inner">
+      <a class="appbox-header__brand" href="../../" aria-label="共創アプリBOXのホームへ">
+        <span class="appbox-header__brand-image" aria-hidden="true">
+          <img class="appbox-header__brand-wordmark" src="../../assets/brand/appbox-logo-horizontal.svg?v=369f2fff" width="156" height="36" alt="" decoding="async">
+          <img class="appbox-header__brand-mark" src="../../assets/brand/appbox-mark-compact.svg?v=dbb88567" width="32" height="32" alt="" decoding="async">
+        </span>
+        <p class="appbox-header__title appbox-header__title--visually-hidden">共創アプリBOX</p>
+      </a>
+      <nav class="appbox-header__actions" aria-label="ページ操作">
+        <a class="appbox-help-button" href="./help.html" target="_blank" rel="noopener" aria-label="ヘルプ（新しいタブで開きます）">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle>
+            <path d="M9.8 9a2.3 2.3 0 1 1 3.6 1.9c-.9.6-1.4 1.1-1.4 2.1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path>
+            <circle cx="12" cy="17" r="1" fill="currentColor"></circle>
+          </svg>
+          <span>ヘルプ</span>
+        </a>
+        <a class="appbox-back-button" href="../../">&lt; ポータルに戻る</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div class="appbox-app-intro appbox-app-intro--edge">
+      <div class="appbox-app-title-group">
+        <div class="appbox-app-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false">
+            <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+            <path d="M8 3v4m8-4v4M3 10h18m-13 5h3m2 0h3"></path>
+          </svg>
+        </div>
+        <h1 class="appbox-app-h1">当番表自動作成</h1>
+      </div>
+      <p class="appbox-app-desc">職員と当番の時間帯を設定し、当番表を作成・調整します。</p>
+    </div>
+
+    <div class="appbox-shell">
+
+    <noscript>
+      <p class="appbox-status appbox-status--warning">このアプリを使用するにはJavaScriptを有効にしてください。ヘルプはJavaScriptなしでも確認できます。</p>
+    </noscript>
+
+    <div class="appbox-tabs roster-tabs" role="tablist" aria-label="作業の切り替え">
+      <button class="appbox-tab is-active" id="settings-tab" type="button" role="tab" aria-controls="settings-panel" aria-selected="true" tabindex="0">名簿・ルール設定</button>
+      <button class="appbox-tab" id="create-tab" type="button" role="tab" aria-controls="create-panel" aria-selected="false" tabindex="-1">当番表作成</button>
+    </div>
+    <form id="settings" autocomplete="off" novalidate>
+    <p id="input-error" class="appbox-status appbox-status--error" role="alert" hidden></p>
+    <section id="settings-panel" class="appbox-tab-panel" role="tabpanel" aria-labelledby="settings-tab">
+    <div class="roster-settings">
+      <section class="appbox-panel appbox-panel--accent">
+        <h2>職員名簿</h2>
+        <label><span class="appbox-field__label">職員名簿（1行1名）</span><textarea id="names" class="appbox-input" rows="5" placeholder="山田 太郎&#10;佐藤 花子" required></textarea></label>
+        <label><span class="appbox-field__label">職員名簿CSVを取り込む</span><input id="people-csv" class="appbox-input" type="file" accept=".csv,text/csv"></label>
+        <p id="people-csv-status" role="status"></p>
+        <p class="appbox-field__help">列名は「氏名,区分」。区分は任意です。取り込むと名簿と区分を置き換え、名簿から外れた職員の不可日を削除します。</p>
+        <section aria-labelledby="category-list-title">
+          <h3 id="category-list-title">登録されている区分</h3>
+          <div id="category-list" aria-live="polite"><p>名簿を取り込むか入力すると、区分と人数を表示します。</p></div>
+        </section>
+        <details><summary>職員別の区分を編集</summary><div id="categories"></div></details>
+      </section>
+      <section class="appbox-panel">
+        <h2>当番の種類と割当条件</h2>
+        <p class="appbox-field__help">種類ごとに1日1枠を作ります。「終日」にチェックするか、必要に応じて開始・終了時刻を入力してください。</p>
+        <div id="kinds"></div>
+        <button class="appbox-button appbox-button--secondary" id="add-kind" type="button">当番の種類を追加</button>
+        <p id="kind-count" role="status"></p>
+        <p class="appbox-field__help">「▲」「▼」で並べ替えると、当番表の列もその順になります。作成済みの場合は当番表を作成し直してください。</p>
+        <details id="rule-settings">
+          <summary>区分の禁止組み合わせ</summary>
+          <p class="appbox-field__help">同じ日の2種類の当番について、同時に割り当てられない区分を指定します。先に職員の区分を入力してください。</p>
+          <div id="rules"></div>
+          <button id="add-rule" type="button" class="appbox-button appbox-button--secondary">禁止ルールを追加</button>
+        </details>
+        <div class="roster-fields">
+          <label><span class="appbox-field__label">1人あたりの下限</span><input id="min" class="appbox-input" type="number" min="0" step="1" placeholder="指定なし"></label>
+          <label><span class="appbox-field__label">1人あたりの上限</span><input id="max" class="appbox-input" type="number" min="0" step="1" placeholder="指定なし"></label>
+        </div>
+        <h3>個人別の不可日</h3>
+        <div id="unavailable"></div>
+        <button class="appbox-button appbox-button--secondary" id="add-unavailable" type="button">不可日を追加</button>
+        <label><span class="appbox-field__label">不可日CSVを取り込む</span><input id="unavailable-csv" class="appbox-input" type="file" accept=".csv,text/csv"></label>
+        <p class="appbox-field__help">列名は「氏名,不可日」。日付は YYYY-MM-DD 形式です。名簿を入力してから取り込むと、不可日一覧を置き換えます。</p>
+        <p id="csv-status" role="status"></p>
+      </section>
+    </div>
+    <div class="appbox-actions roster-next"><button id="to-create" class="appbox-button appbox-button--primary" type="button">当番表作成へ進む</button></div>
+    </section>
+    <section id="create-panel" class="appbox-tab-panel" role="tabpanel" aria-labelledby="create-tab" hidden>
+      <section class="appbox-panel roster-period"><h2>対象日</h2>
+        <p>日本の祝日・振替休日・国民の休日を自動で除外します（祝日データは2027年末まで対応）。</p>
+        <div class="roster-fields">
+          <label><span class="appbox-field__label">開始日</span><input id="from" class="appbox-input" type="date" required></label>
+          <label><span class="appbox-field__label">終了日</span><input id="to" class="appbox-input" type="date" required></label>
+        </div>
+        <fieldset><legend>対象曜日</legend><div id="weekdays" class="roster-fields"></div></fieldset>
+        <label><span class="appbox-field__label">除外日（YYYY-MM-DD、1行1日）</span><textarea id="excluded" class="appbox-input" rows="2" placeholder="2026-12-10&#10;2026-12-18"></textarea></label>
+      </section>
+      <section class="appbox-panel"><h2>割当方法</h2>
+        <label><span class="appbox-field__label">開始担当者</span>
+          <select id="start-person" class="appbox-input"><option value="">指定なし</option></select>
+        </label>
+        <p><label><input id="rotate" type="checkbox"> 名簿順でローテーションする</label></p>
+        <p class="appbox-field__help">割当条件を優先します。名簿順で割り当てるとき、担当できない職員の順番は次に担当できる枠へ繰り越します。</p>
+      </section>
+      <div class="appbox-actions roster-next"><button class="appbox-button appbox-button--primary" type="submit">当番表を作成</button></div>
+    <section id="results" class="appbox-panel appbox-panel--accent" aria-labelledby="result-title" hidden>
+      <h2 id="result-title" tabindex="-1">当番表</h2>
+      <p id="status" class="appbox-status" role="status"></p>
+      <div class="appbox-actions roster-output">
+        <button id="excel" class="appbox-button appbox-button--primary" type="button">Excelで保存</button>
+        <button id="print" class="appbox-button appbox-button--secondary" type="button">印刷</button>
+      </div>
+      <div class="roster-table"><table>
+        <thead id="schedule-head"></thead>
+        <tbody id="schedule"></tbody>
+      </table></div>
+      <details class="roster-summary" open><summary>職員別の担当回数</summary><div class="roster-table"><table id="counts"></table></div></details>
+    </section>
+
+    </section>
+    </form>
+
+    <footer class="appbox-footer">
+      共創アプリBOX / 当番表自動作成 Version 1.1.0
+    </footer>
+    </div>
+
+  </main>
+
+  <script src="../../assets/appbox-utilities.js?v=b9fb1c2d"></script>
+  <script src="./holidays.js?v=d051ca21"></script>
+  <script src="./roster-core.js?v=6f43d62b"></script>
+  <script src="./xlsx.js?v=7fe7dad4"></script>
+  <script src="./csv.js?v=5eafc453"></script>
+  <script src="./app.js?v=dc5f4a7a"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ja" data-appbox-theme="yellow">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>コミュニケーション支援ボード作成 | 共創アプリBOX</title>
+  <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
+  <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
+  <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
+  <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
+  <link rel="stylesheet" href="../../assets/appbox-components.css?v=a8515e56">
+  <link rel="stylesheet" href="./app.css?v=1e1294de">
+</head>
+<body>
+  <header class="appbox-header appbox-print-hidden">
+    <div class="appbox-header__inner">
+      <a class="appbox-header__brand" href="../../" aria-label="共創アプリBOXのホームへ">
+        <span class="appbox-header__brand-image" aria-hidden="true">
+          <img class="appbox-header__brand-wordmark" src="../../assets/brand/appbox-logo-horizontal.svg?v=369f2fff" width="156" height="36" alt="" decoding="async">
+          <img class="appbox-header__brand-mark" src="../../assets/brand/appbox-mark-compact.svg?v=dbb88567" width="32" height="32" alt="" decoding="async">
+        </span>
+        <p class="appbox-header__title appbox-header__title--visually-hidden">共創アプリBOX</p>
+      </a>
+      <nav class="appbox-header__actions" aria-label="ページ操作">
+        <a class="appbox-help-button" href="./help.html" target="_blank" rel="noopener" aria-label="ヘルプ（新しいタブで開きます）">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle>
+            <path d="M9.8 9a2.3 2.3 0 1 1 3.6 1.9c-.9.6-1.4 1.1-1.4 2.1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path>
+            <circle cx="12" cy="17" r="1" fill="currentColor"></circle>
+          </svg>
+          <span>ヘルプ</span>
+        </a>
+        <a class="appbox-back-button" href="../../">&lt; ポータルに戻る</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div class="appbox-app-intro appbox-app-intro--edge appbox-print-hidden">
+      <div class="appbox-app-title-group">
+        <div class="appbox-app-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" focusable="false">
+            <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+            <path d="M3 10h18"></path>
+            <path d="M9 10v9"></path>
+            <path d="M15 10v9"></path>
+          </svg>
+        </div>
+        <h1 class="appbox-app-h1">コミュニケーション支援ボード作成</h1>
+      </div>
+      <p class="appbox-app-desc">窓口で来庁者が指さして用件を伝える「コミュニケーション支援ボード」を、テンプレートから作って印刷します。</p>
+    </div>
+
+    <div class="appbox-shell appbox-shell--wide">
+
+    <noscript>
+      <p class="appbox-status appbox-status--warning">このアプリを使用するにはJavaScriptを有効にしてください。ヘルプはJavaScriptなしでも確認できます。</p>
+    </noscript>
+
+    <!-- 読み上げの指定は常に存在する外側に置き、表示の切替と同時に書き換えても通知されるようにします。 -->
+    <div class="appbox-print-hidden" id="status-region" aria-live="polite">
+      <p class="appbox-status appbox-print-hidden" id="status" hidden></p>
+    </div>
+
+    <section class="appbox-panel appbox-panel--accent appbox-print-hidden" id="start-panel" aria-labelledby="start-title">
+      <div class="appbox-panel__header">
+        <div>
+          <h2 class="appbox-panel__title" id="start-title">作り方を選ぶ</h2>
+          <p class="appbox-panel__desc">テンプレートを選んで作成するか、保存したファイルを開いて続きから編集します。</p>
+        </div>
+      </div>
+      <form class="appbox-form-group" id="template-form" autocomplete="off" novalidate>
+        <fieldset class="cb-template-list" id="template-list">
+          <legend class="appbox-field__label">テンプレート</legend>
+        </fieldset>
+        <div class="appbox-actions appbox-actions--stack-narrow">
+          <button class="appbox-button appbox-button--primary" id="create-button" type="submit">このテンプレートで作成</button>
+          <button class="appbox-button appbox-button--secondary" id="open-start-button" type="button">保存したファイルを開く</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="cb-editor" id="editor" aria-labelledby="editor-title" hidden>
+      <h2 class="appbox-sr-only" id="editor-title">ボードの編集</h2>
+      <div class="appbox-panel cb-toolbar appbox-print-hidden">
+        <label class="appbox-field__label cb-toolbar__label" for="board-title">ボード名（右上に印刷）</label>
+        <input class="appbox-input" id="board-title" type="text" maxlength="60" autocomplete="off">
+        <div class="appbox-actions cb-toolbar__actions">
+          <button class="appbox-button appbox-button--secondary" id="undo-button" type="button" aria-disabled="true" aria-keyshortcuts="Control+Z">元に戻す</button>
+          <button class="appbox-button appbox-button--secondary" id="redo-button" type="button" aria-disabled="true" aria-keyshortcuts="Control+Y Control+Shift+Z">やり直す</button>
+          <button class="appbox-button appbox-button--primary" id="print-button" type="button">印刷する</button>
+          <button class="appbox-button appbox-button--secondary" id="save-button" type="button">保存する</button>
+          <button class="appbox-button appbox-button--secondary" id="open-button" type="button">ファイルを開く</button>
+          <button class="appbox-button appbox-button--secondary" id="restart-button" type="button">作り方の選択に戻る</button>
+        </div>
+      </div>
+
+      <p class="cb-print-notice" id="print-notice"></p>
+      <div class="cb-workspace">
+        <div class="cb-preview-area">
+          <div class="cb-preview-tools appbox-print-hidden">
+            <label class="appbox-field__label" for="zoom-select">見本の表示倍率</label>
+            <select class="appbox-select cb-zoom-select" id="zoom-select">
+              <option value="40">40%</option>
+              <option value="55">55%</option>
+              <option value="75" selected>75%</option>
+              <option value="100">100%</option>
+            </select>
+            <p class="appbox-help-text cb-preview-tools__note">印刷時は、Edgeの印刷画面で「倍率：100%」「ヘッダーとフッター：オフ」「背景のグラフィック：オン」を選んでください。点線の四角は穴あけ位置（左上20mm四方）です。</p>
+          </div>
+          <div class="cb-preview" id="preview" data-zoom="75" aria-label="印刷の見本（区分の見出しやカードを押すと編集できます）"></div>
+        </div>
+        <aside class="cb-settings appbox-print-hidden" id="settings-panel" aria-label="選んだ箇所の設定"></aside>
+      </div>
+    </section>
+
+    <input class="appbox-sr-only" id="board-file-input" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+    <input class="appbox-sr-only" id="image-file-input" type="file" accept="image/png,image/jpeg,image/webp" tabindex="-1" aria-hidden="true">
+
+    <footer class="appbox-footer appbox-print-hidden">
+      共創アプリBOX / コミュニケーション支援ボード作成 Version 1.0.0
+    </footer>
+    </div>
+
+  </main>
+
+  <script src="../../assets/appbox-utilities.js?v=b9fb1c2d"></script>
+  <script src="../../assets/appbox-safe-image.js?v=7a110447"></script>
+  <script src="./board-core.js?v=eaf74d00"></script>
+  <script src="./board-templates.js?v=af8c57f9"></script>
+  <script src="./app.js?v=4a52083a"></script>
+</body>
+</html>

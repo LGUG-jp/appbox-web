@@ -9,8 +9,8 @@
   <title>期限・日数かんたん計算 ヘルプ | 共創アプリBOX</title>
   <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
   <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=ea34c3ad">
-  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=1033ae83">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
   <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
   <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
   <link rel="stylesheet" href="../../assets/appbox-help.css?v=c3c10a33">
@@ -47,7 +47,7 @@
         </div>
         <p class="appbox-help-header-desc">カレンダーをクリックして直感的に操作。初日不算入や開庁日を考慮して、期限日や期間日数を計算します。</p>
       </div>
-      <span class="version-badge">Version 1.5.0</span>
+      <span class="version-badge">Version 1.5.1</span>
 
       <div class="help-callout help-callout-warning">
         <strong>計算結果と法的効果についてのご注意</strong>
@@ -189,6 +189,10 @@
             <div class="appbox-help-faq-answer">はい。各組織のシステム管理者が設定した組織独自閉庁日がある場合、カレンダー上で淡いオレンジ色の背景と枠線を使った角丸表示となり、開庁日数の計算や閉庁日補正でも自動的に休日として考慮されます。</div>
           </details>
           <details class="appbox-help-faq-item">
+            <summary>「祝日・閉庁日のデータを確認できないため、計算を停止しています」と表示されます。</summary>
+            <div class="appbox-help-faq-answer">祝日データまたは組織独自の閉庁日の設定を読み込めないか、内容に誤りがあるため、計算・計算結果のコピー・年間早見表の印刷を止めています。祝日を見落とした期限を表示しないための動作です。画面に表示されているエラー内容を添えて、このアプリを管理しているシステム管理者に連絡してください。復旧するまでは、正式な期限を別の方法で確認してください。</div>
+          </details>
+          <details class="appbox-help-faq-item">
             <summary>期間計算で、終了日に開始日より前の日付を選べません。</summary>
             <div class="appbox-help-faq-answer">「期間を計算」は開始日（基準日）から終了日（期限日）までの期間の長さを測る機能のため、終了日は開始日以降の日付を指定する仕様となっています。ある期日から過去へ遡った日数を計算したい場合は、「期限を計算」モードの「○日前（過去）」をご利用ください。</div>
           </details>
@@ -233,7 +237,7 @@
     </div>
 
     <footer class="appbox-footer">
-      共創アプリBOX / 期限・日数かんたん計算 Version 1.5.0
+      共創アプリBOX / 期限・日数かんたん計算 Version 1.5.1
     </footer>
   </main>
 

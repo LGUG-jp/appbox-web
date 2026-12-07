@@ -29,8 +29,8 @@
   <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
 
   <!-- 共通アセット。textdiff.css より前に読み込むこと。 -->
-  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=ea34c3ad">
-  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=1033ae83">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
   <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
   <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
 
@@ -38,7 +38,7 @@
 
   <link
     rel="stylesheet"
-    href="./textdiff.css?v=b19469fc"
+    href="./textdiff.css?v=4716dd1a"
   >
 </head>
 
@@ -588,16 +588,22 @@
             id="invisibleLegend"
             hidden
           >
-            <span class="invisible-example">·</span>
-            半角空白
-            <span class="invisible-example fullwidth">□</span>
-            全角空白
-            <span class="invisible-example">→</span>
-            タブ
-            <span class="invisible-example">↵</span>
-            改行
+            <span class="invisible-legend-pair"><span class="invisible-example">·</span>半角空白</span>
+            <span class="invisible-legend-pair"><span class="invisible-example fullwidth">□</span>全角空白</span>
+            <span class="invisible-legend-pair"><span class="invisible-example">→</span>タブ</span>
+            <span class="invisible-legend-pair"><span class="invisible-example">↵</span>改行</span>
+            <span class="invisible-legend-pair"><span class="invisible-example">⍽</span>改行しない空白</span>
+            <span class="invisible-legend-pair"><span class="invisible-example">¦</span>ゼロ幅空白</span>
+            <span class="invisible-legend-pair"><span class="invisible-example bidi">[U+…]</span>表示方向を変える制御文字</span>
           </span>
         </div>
+
+        <p
+          class="invisible-limit-note"
+          id="invisibleLimitNote"
+          role="status"
+          hidden
+        ></p>
 
         <div class="diff-grid">
           <div class="diff-card diff-card-old">
@@ -707,7 +713,7 @@
     </section>
 
     <footer class="appbox-footer">
-      共創アプリBOX / 文章差分チェッカー Version 1.6.0
+      共創アプリBOX / 文章差分チェッカー Version 1.6.1
     </footer>
     </div>
   </main>
@@ -730,6 +736,6 @@
     </p>
   </dialog>
 
-  <script src="./textdiff.js?v=a5fbe840"></script>
+  <script src="./textdiff.js?v=f69bffae"></script>
 </body>
 </html>

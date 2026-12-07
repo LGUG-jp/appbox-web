@@ -34,6 +34,45 @@
     }
   };
 
+  /*
+   * 編集用ファイルへ入れる表示状態は、Excalidrawが読込み時に使う項目だけにします（Issue #526 FC-01）。
+   * 読込み時はこれ以外の項目を使わないため、選択中の要素や画面の状態などを受取人へ渡しません。
+   */
+  const SAVED_APP_STATE_KEYS = [
+    "viewBackgroundColor",
+    "gridSize",
+    "gridStep",
+    "gridModeEnabled"
+  ];
+
+  const pickAppState = (currentState) => {
+    const appState = {};
+    for (const key of SAVED_APP_STATE_KEYS) {
+      if (Object.prototype.hasOwnProperty.call(currentState, key) && currentState[key] !== undefined) {
+        appState[key] = currentState[key];
+      }
+    }
+    return appState;
+  };
+
+  /*
+   * 画像の一覧には、削除した画像や、前に開いた図・置き換えた図の画像も残ることがあります。
+   * 図に残っている（削除されていない）画像要素が参照するファイルだけを保存します（Issue #526 FC-01）。
+   */
+  const pickUsedFiles = (elements, allFiles) => {
+    const files = Object.create(null);
+    const source = allFiles && typeof allFiles === "object" ? allFiles : {};
+    for (const element of elements) {
+      if (!element || element.isDeleted || element.type !== "image" || typeof element.fileId !== "string") {
+        continue;
+      }
+      if (Object.prototype.hasOwnProperty.call(source, element.fileId)) {
+        files[element.fileId] = source[element.fileId];
+      }
+    }
+    return files;
+  };
+
   const getEditingFile = () => {
     const api = window.__oyakudachiExcalidrawAPI;
     if (!api) {
@@ -41,14 +80,14 @@
     }
 
     const currentState = api.getAppState();
-    const { collaborators, fileHandle, ...appState } = currentState;
+    const elements = api.getSceneElements().filter((element) => element && !element.isDeleted);
     const scene = {
       type: "excalidraw",
       version: 2,
       source: "appbox-flowchart",
-      elements: api.getSceneElements(),
-      appState,
-      files: api.getFiles()
+      elements,
+      appState: pickAppState(currentState),
+      files: pickUsedFiles(elements, api.getFiles())
     };
     const baseName = String(currentState.name || "フロー図")
       .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_")

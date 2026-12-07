@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ja" data-appbox-theme="yellow">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>コミュニケーション支援ボード作成 ヘルプ | 共創アプリBOX</title>
+  <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
+  <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
+  <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
+  <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
+  <link rel="stylesheet" href="../../assets/appbox-help.css?v=c3c10a33">
+</head>
+<body>
+  <header class="appbox-header">
+    <div class="appbox-header__inner">
+      <a class="appbox-header__brand" href="../../" aria-label="共創アプリBOXのホームへ">
+        <span class="appbox-header__brand-image" aria-hidden="true">
+          <img class="appbox-header__brand-wordmark" src="../../assets/brand/appbox-logo-horizontal.svg?v=369f2fff" width="156" height="36" alt="" decoding="async">
+          <img class="appbox-header__brand-mark" src="../../assets/brand/appbox-mark-compact.svg?v=dbb88567" width="32" height="32" alt="" decoding="async">
+        </span>
+        <p class="appbox-header__title appbox-header__title--visually-hidden">共創アプリBOX</p>
+      </a>
+      <nav class="appbox-header__actions" aria-label="ページ操作">
+        <a class="appbox-back-button" href="./index.html">&lt; アプリに戻る</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-shell help-shell" id="main-content">
+    <div class="appbox-help-header-card">
+      <div>
+        <span class="appbox-help-eyebrow">ヘルプ・使い方</span>
+        <div class="appbox-help-title-group">
+          <div class="appbox-help-app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" focusable="false">
+              <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+              <path d="M3 10h18"></path>
+              <path d="M9 10v9"></path>
+              <path d="M15 10v9"></path>
+            </svg>
+          </div>
+          <h1 class="appbox-help-h1">コミュニケーション支援ボード作成</h1>
+        </div>
+        <p class="appbox-help-header-desc">窓口で来庁者が指さして用件を伝える「コミュニケーション支援ボード」を、テンプレートから作って印刷します。</p>
+      </div>
+      <span class="version-badge">Version 1.0.0</span>
+
+      <div class="help-callout help-callout-warning">
+        <strong>取り込む画像の権利と内容は、利用する組織で確認してください</strong>
+        <p>取り込んだ画像の権利（著作権・肖像権等）の確認は、利用者・利用する組織の責任です。来庁者等の個人情報が写った画像や、在留カード・マイナンバーカード等の実物に似た券面の画像は使わないでください。ただし、出入国在留管理庁などの公的機関が「見本」と明示して公開している券面の画像は、出所の利用条件（出典の記載など）に従って使えます（下の「図解」の「在留カード等のカード」）。</p>
+      </div>
+    </div>
+
+    <!-- 目次と本文は同じ順序にし、アプリの機能に応じて増減します。
+         help-panel は印刷時に1カラムへ戻すための既存共通クラスです。
+         目次の追従は必須にせず、狭幅で本文を覆わない通常配置を基本にします。 -->
+    <div class="appbox-help-grid help-panel">
+      <nav class="appbox-help-nav-card appbox-no-print" aria-label="ヘルプの目次">
+        <p class="appbox-help-nav-title">目次</p>
+        <ul class="appbox-help-nav-list">
+          <li><a class="appbox-help-nav-link" href="#quick-start">基本の使い方</a></li>
+          <li>
+            <a class="appbox-help-nav-link" href="#editing">編集のしかた</a>
+            <ul class="appbox-help-nav-sublist">
+              <li><a class="appbox-help-nav-link appbox-help-nav-link--sub" href="#editing-items">区分・項目の編集</a></li>
+              <li><a class="appbox-help-nav-link appbox-help-nav-link--sub" href="#editing-tables">ひらがな表・アルファベット・年月日</a></li>
+              <li><a class="appbox-help-nav-link appbox-help-nav-link--sub" href="#editing-diagrams">図解</a></li>
+              <li><a class="appbox-help-nav-link appbox-help-nav-link--sub" href="#editing-images">画像の取り込み</a></li>
+              <li><a class="appbox-help-nav-link appbox-help-nav-link--sub" href="#editing-print">印刷</a></li>
+              <li><a class="appbox-help-nav-link appbox-help-nav-link--sub" href="#editing-save">保存と再開</a></li>
+            </ul>
+          </li>
+          <li><a class="appbox-help-nav-link" href="#faq">よくある質問</a></li>
+          <li><a class="appbox-help-nav-link" href="#other">その他</a></li>
+        </ul>
+      </nav>
+
+      <div class="appbox-help-content">
+        <section class="help-section" id="quick-start" aria-labelledby="quick-start-title">
+          <h2 class="appbox-help-h2" id="quick-start-title">基本の使い方</h2>
+          <ol class="help-steps">
+            <li>
+              <strong>テンプレートを選ぶ</strong>
+              <p class="appbox-help-step-desc">「住民記録・戸籍窓口用」「証明書発行窓口用」「国民年金窓口用」「汎用」から選び、「このテンプレートで作成」を押します。前に保存したファイルがある場合は「保存したファイルを開く」から続きを編集できます。</p>
+            </li>
+            <li>
+              <strong>文言を確認して直す</strong>
+              <p class="appbox-help-step-desc">左の見本で、直したい区分の見出しやカードを押すと、右の設定欄にその箇所の設定だけが出ます。日本語・ふりがな・英語を直すと、見本がすぐに変わります。見本は印刷と同じ寸法（A4横）で、選んでいる箇所は青い枠で示します。カードと文字は、ページの空きに合わせて自動で大きくなります（6段階）。</p>
+            </li>
+            <li>
+              <strong>印刷する</strong>
+              <p class="appbox-help-step-desc">「印刷する」を押し、Edgeの印刷画面で設定を確認して印刷します。1ページ分を紙1枚に印刷します。</p>
+            </li>
+            <li>
+              <strong>保存する</strong>
+              <p class="appbox-help-step-desc">「保存する」でファイル（.json）をダウンロードします。次に直すときは、このファイルを開きます。</p>
+            </li>
+          </ol>
+        </section>
+
+        <section class="help-section" id="editing" aria-labelledby="editing-title">
+          <h2 class="appbox-help-h2" id="editing-title">編集のしかた</h2>
+          <h3 class="appbox-help-subheading" id="editing-items">区分・項目の編集</h3>
+          <ul>
+            <li><strong>選び方</strong>: 見本の区分の見出しやカードを押すか、設定欄の上のページ番号・区分名・項目名の一覧から選びます。キーボードでは、Tabキーで見本のカードへ移り、Enterキーで選べます。カード以外の余白を押すと、そのページを選びます。</li>
+            <li><strong>ページ</strong>: 列数（2〜5列）を選べます。「ページを追加」「上へ」「下へ」「ページを削除」で構成を変えます。</li>
+            <li><strong>区分</strong>: 「どんなご用件ですか？」のような見出しと、項目のまとまりです。見出しの文言・色・置くページを変えられます。</li>
+            <li><strong>項目</strong>: 来庁者が指さすカードです。日本語・ふりがな・英語・大きさ（大・中・小）を変えられます。「大」は2列分の幅になります。</li>
+            <li><strong>項目の追加</strong>: 「項目を追加」で空の項目を、「候補から追加」で各テンプレートの項目を追加できます。</li>
+            <li><strong>共通項目</strong>: 「お返事（はい・いいえ等）」「職員から（お待ちください等）」「数字」「本人確認書類」を、区分としてまとめて追加できます。「ひらがな表」「アルファベット」「年月日」と3つの図解は1ページを占めるため、選んでいるページの次に新しいページを足して置きます（下の「ひらがな表・アルファベット・年月日」「図解」）。</li>
+            <li><strong>ふりがな</strong>: 漢字を含む文言の読み方を、ひらがなで入力します。ふりがなは日本語の上に小さく印刷します。</li>
+            <li><strong>元に戻す・やり直し</strong>: 上の「元に戻す」「やり直す」か、Ctrl+Z（元に戻す）、Ctrl+Y又はCtrl+Shift+Z（やり直し）で、追加・削除・並べ替え・文字・大きさ・色・列数・画像・ボード名の変更を戻せます。50回まで戻せます。画像を何回も差し替えた場合は、画像の量を抑えるため、古い操作から元に戻せなくなることがあります（そのときは画面の上に表示します）。文字の入力欄の中でCtrl+Zを押したときは、入力中の文字の取り消しになります。テンプレートから作成したときや、ファイルを開いたとき、作り方の選択に戻ったときは、それより前には戻せません。</li>
+            <li><strong>繰り返し（F4）</strong>: 直前の操作（項目・区分・ページの追加、上へ・下へ、削除、大きさ・色・列数の変更）を、今選んでいる箇所にもう一度行います。追加は、選んでいる箇所を含む区分・ページに行います。削除を繰り返すときは確認が出ます。すでに端にあって動かせないときや、すでに同じ設定のときは、理由を表示します。文字の入力、画像の取り込み、候補・共通項目からの追加は繰り返せません。ひらがな表と図解には項目を追加できないため、F4で項目の追加を繰り返しても追加せず、理由を表示します。元に戻す・やり直しをした後は、新しく操作するまでF4では繰り返せません（Word・Excelとは異なり、元に戻した直後のF4はやり直しになりません。やり直すときは「やり直す」かCtrl+Yを使ってください）。</li>
+          </ul>
+          <p class="appbox-help-p">テンプレートの項目は例です。窓口の実情に合わせて、項目や文言を直してから使ってください。テンプレートの英語は、窓口で使う前に組織で確認してください。死亡に関する項目は、配慮のため絵を使わず文字だけにしています。</p>
+
+          <h3 class="appbox-help-subheading" id="editing-tables">ひらがな表・アルファベット・年月日</h3>
+          <ul>
+            <li><strong>置き方</strong>: 共通項目から追加すると、選んでいるページの次に新しいページを足して置きます。ほかの区分と同じページに置くと1枚に収まらないため、それぞれ1ページに単独で置いてください。アルファベットと年月日のページは5列で作ります。列数を変えると、札の並びや収まりが変わります。</li>
+            <li><strong>ひらがな表</strong>: 清音46字（右から あ・か・さ… の10列。「わ」の列は わ・を・ん）、「゛」（濁点）・「゜」（半濁点）・「ー」、小さい字（ぁ・ぃ・ぅ・ぇ・ぉ・っ・ゃ・ゅ・ょ）を、1ページの表にまとめています。濁音・半濁音は、清音のあとに「゛」「゜」を指して伝えます（例：「か」→「゛」で「が」）。</li>
+            <li><strong>ひらがな表の編集</strong>: 表の字は直せません。見出しの文言・色、置くページ、並び順、削除は、ほかの区分と同じく変えられます。見本の表を押すと、その表を選べます。画面の読み上げでは、表の字を1字ずつは読まず、「ひらがな表。清音46字、濁点・半濁点・のばす音、小さい字9字」とまとめて伝えます。</li>
+            <li><strong>年月日</strong>: 元号（令和・平成・昭和・大正）と西暦、数字0〜9、「年」「月」「日」の18枚の札です。年→月→日の順に、元号（または西暦）・数字・「年」「月」「日」を指して伝えます（例：昭和 → 5 → 5 → 年 → 1 → 2 → 月 → 3 → 日）。元年は「1」で指します。</li>
+            <li><strong>アルファベット</strong>: 大文字A〜Zの26枚です。在留カードの氏名と照らし合わせるときに使えます。アルファベットと数字の札は、IとO、1と0を見分けやすいフォントで表示します（お使いのパソコンにそのフォントがない場合は、通常のフォントになります）。</li>
+          </ul>
+
+          <h3 class="appbox-help-subheading" id="editing-diagrams">図解</h3>
+          <ul>
+            <li><strong>種類</strong>: 「引っ越し（転出・転居・転入）」「住民票の写し（だれの分か・載せる内容）」「戸籍証明書（謄本・抄本）」の3つです。共通項目から追加すると、選んでいるページの次に新しいページを足して、1ページに置きます。</li>
+            <li><strong>文字の直し方</strong>: 見本の図解を押すと、右の設定欄に、枠ごとの「用語」「ふりがな」「やさしい説明」「英語」の欄が出ます。文字はすべて直せます。絵は直せません。設定欄には、それぞれの絵が何を表しているかを文字でも示しています。用語を直したのに、ふりがなや英語が元のままのときは、確かめるよう表示が出ます。</li>
+            <li><strong>「○○市」</strong>: 引っ越しの図解の「○○市」は、自治体の名前に直してください。「○○」が残っていると、ボードを印刷できません。</li>
+            <li><strong>初期値に戻す</strong>: 設定欄の「この図解の見出しと文字を初期値に戻す」で、見出しと文字を元に戻せます（元に戻すで、直した文字に戻せます）。保存したボードの文字は、制度が変わっても自動では直りません。制度が変わったときは、初期値に戻すか、文字を直してください。</li>
+            <li><strong>使い方</strong>: 図解は、来庁者が何を希望しているかを確かめるためのものです。請求できるか、どの書類が必要かは、職員が確かめてください。</li>
+            <li><strong>在留カード等のカード</strong>: 住民記録・戸籍窓口用の「在留カードとマイナンバーカード」のカードには、カードの輪郭の絵を付けています。実際のカードの見本を見せたいときは、項目の「画像を取り込む」で、出入国在留管理庁が公開している見本の画像などを取り込めます（取り込むと、輪郭の絵は外れます）。取り込むときは、出所の利用条件に従ってください（出入国在留管理庁のサイトのコンテンツは、別の権利表記がない限り公共データ利用規約が適用され、利用するときは出典の記載が必要です）。</li>
+          </ul>
+
+          <h3 class="appbox-help-subheading" id="editing-images">画像の取り込み</h3>
+          <ul>
+            <li>項目の「画像を取り込む」から、PNG・JPEG・WebPの画像を取り込めます。PowerPoint等で作った図を画像として保存すれば、図解としても使えます。</li>
+            <li>1枚10MB・1,600万画素（1辺8,000画素）まで、ボード全体で合計100MBまでです。印刷が粗くならないよう、項目に使う画像は1辺600画素程度以上を目安にしてください。</li>
+            <li>SVG画像は、スクリプトを含むことがあるため取り込めません。PNG等に変換してから取り込んでください。</li>
+            <li>インターネット側で用意した画像を庁内のネットワークへ持ち込むときは、組織の手順に従ってください。</li>
+          </ul>
+
+          <h3 class="appbox-help-subheading" id="editing-print">印刷</h3>
+          <ul>
+            <li>Edgeの印刷画面で「倍率：100%」「ヘッダーとフッター：オフ」「背景のグラフィック：オン」を選んでください。背景のグラフィックがオフでも、枠線と見出しで区分は分かります。</li>
+            <li>紙の左上20mm四方は、リングでとじる穴を空けるために何も印刷しません。</li>
+            <li>図解などに「○○」が残っていると、ボードを印刷できません。自治体の名前などに直してください。</li>
+            <li>1枚に収まらないページがあると、見本のそのページに赤い枠と注意が出て、ボードを印刷できません。ブラウザのメニューやCtrl+Pで印刷を開くと、プレビューに理由だけが表示されます。文字を短くする、項目を減らす、列数を増やす、大きさを「小」にする、区分を別のページへ移す、のいずれかで直してください。</li>
+            <li>PDFが必要な場合は、印刷画面のプリンターで「PDFとして保存」を選びます。</li>
+          </ul>
+
+          <h3 class="appbox-help-subheading" id="editing-save">保存と再開</h3>
+          <ul>
+            <li>「保存する」で、ボードの文言・構成と取り込んだ画像を1つのファイル（.json）に保存します。ブラウザの中には保存しません。</li>
+            <li>保存せずに画面を閉じたり「作り方の選択に戻る」を押したりすると、編集内容は失われます（確認が表示されます）。</li>
+          </ul>
+        </section>
+
+        <section class="help-section" id="faq" aria-labelledby="faq-title">
+          <h2 class="appbox-help-h2" id="faq-title">よくある質問</h2>
+          <details class="appbox-help-faq-item">
+            <summary>保存したファイルを開けません。</summary>
+            <div class="appbox-help-faq-answer">このアプリで保存したファイル（.json）だけを開けます。内容が壊れている、または画像の中身が保存時と一致しない場合は、安全のため開きません。新しい版のアプリで保存したファイルを古い版で開いたときは、「対応していない版のファイルです」と表示されます。ページを再読込みして、アプリを最新にしてください。画面の表示で理由を確認してください。</div>
+          </details>
+          <details class="appbox-help-faq-item">
+            <summary>印刷すると色が出ません。</summary>
+            <div class="appbox-help-faq-answer">Edgeの印刷画面の「その他の設定」で「背景のグラフィック」をオンにしてください。</div>
+          </details>
+          <details class="appbox-help-faq-item">
+            <summary>入力した内容や画像が外部インターネットへ送信されることはありますか。</summary>
+            <div class="appbox-help-faq-answer">送信されません。すべての処理はお使いのブラウザ内（端末内）で行います。</div>
+          </details>
+        </section>
+
+        <section class="help-section" id="other" aria-labelledby="other-title">
+          <h2 class="appbox-help-h2" id="other-title">その他</h2>
+
+          <h3 class="appbox-help-subheading">利用上の注意・制限事項</h3>
+          <ul>
+            <li>来庁者の氏名などの個人情報は入力しないでください。このアプリはボードの文言と構成だけを扱います。</li>
+            <li>ページは30ページ、1ページの区分は12個、1つの区分の項目は40個、項目は全体で400個、画像は100枚までです。</li>
+            <li>1枚に収まるかの判定は画面上の寸法で行います。プリンターによって印刷結果がわずかにずれることがあるため、初めて使うときは試し印刷で確認してください。</li>
+            <li>同梱する絵の一覧は、今後の版で追加する予定です。</li>
+          </ul>
+
+          <h3 class="appbox-help-subheading">セキュリティとプライバシー</h3>
+          <div class="help-callout help-callout-security">
+            <strong>データの取扱い</strong>
+            <p>入力した文言と取り込んだ画像はブラウザ内だけで処理し、外部へ送信しません。Cookie・Web Storage等のブラウザ保存領域にも保存しません。保存は、利用者が「保存する」でダウンロードしたファイルだけです。</p>
+          </div>
+        </section>
+
+        <div class="help-footer-actions">
+          <a class="appbox-back-button" href="./index.html">&lt; アプリに戻る</a>
+        </div>
+      </div>
+    </div>
+
+    <footer class="appbox-footer">
+      共創アプリBOX / コミュニケーション支援ボード作成 Version 1.0.0
+    </footer>
+  </main>
+
+  <script src="../../assets/appbox-help.js?v=478c676f"></script>
+</body>
+</html>

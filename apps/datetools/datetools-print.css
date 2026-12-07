@@ -34,7 +34,9 @@
   width: 198mm; min-height: 285mm; margin: 0 auto; padding: var(--appbox-print-top-padding) var(--appbox-print-side-padding) 3mm;
   box-sizing: border-box; background: #fff; color: var(--appbox-print-ink);
   box-shadow: 0 2px 14px rgb(20 31 48 / 12%);
-  font-family: var(--appbox-font-sans); font-variant-numeric: tabular-nums;
+  /* 用紙内の文字幅はプレビューと印刷の両方で従来どおりにします。 */
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+  font-variant-numeric: tabular-nums;
   zoom: var(--appbox-print-preview-zoom, 1);
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }

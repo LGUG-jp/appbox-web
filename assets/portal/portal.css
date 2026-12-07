@@ -21,11 +21,11 @@
   --color-yellow-bg:#fdfaf0;--color-yellow-border:#f4e4bc;--color-yellow-accent:#876208;
 }
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;color:var(--text);background:var(--bg)}
+html,body{margin:0;min-height:100%;font-family:var(--appbox-font-sans);color:var(--text);background:var(--bg)}
 body{min-height:100vh;background:#f8f9fa}
 button,input{font:inherit}
 
-.shell{width:min(1160px,calc(100% - 32px));margin:0 auto;padding:24px 0 40px}
+.shell{width:min(1400px,calc(100% - 32px));margin:0 auto;padding:24px 0 40px}
 .hero-copy{margin:0 0 24px;color:var(--muted);font-size:15px;line-height:1.8}
 
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
@@ -39,8 +39,10 @@ button,input{font:inherit}
 .search input:hover{border-color:#666666}
 .search input:focus{outline:none;border-color:var(--purple2);box-shadow:var(--appbox-focus-ring-double)}
 
-/* アプリグリッド（テスト正規表現に完全合致） */
-.apps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.app-sections{display:grid;gap:28px}
+.app-section[hidden]{display:none}
+.app-section-title{margin:0 0 12px;font-size:18px;line-height:1.5}
+.apps-grid{display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:20px}
 
 /* アプリカード */
 .app-card{position:relative;min-height:180px;display:flex;flex-direction:column;overflow:hidden;border-radius:12px;border:1px solid var(--card-border,#e5e5e5);background:var(--card-bg,#ffffff);box-shadow:0 1px 4px rgba(0,0,0,0.04);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;text-decoration:none;color:inherit;cursor:pointer}
@@ -95,7 +97,7 @@ button,input{font:inherit}
 
 .config-loading{display:none;margin:0 0 20px;padding:16px 20px;text-align:center;border:1px solid #e5e5e5;border-radius:8px;color:#666666;background:#ffffff;font-size:14px}
 .portal-config-loading .config-loading{display:block}
-.portal-config-loading .apps-grid,.portal-config-loading .qr-trademark{visibility:hidden}
+.portal-config-loading .app-sections,.portal-config-loading #qrTrademark{visibility:hidden}
 
 .config-notice{margin:0 0 20px;padding:14px 18px;border:1px solid #eedda8;border-left:5px solid #d97706;border-radius:8px;background:#fffdf5;color:#78350f;font-size:13.5px;line-height:1.6}
 .config-notice[hidden]{display:none}
@@ -108,23 +110,24 @@ button,input{font:inherit}
 .info-panel h2{margin:0 0 10px;font-size:16px;font-weight:700}
 .info-list{margin:0;padding-left:20px;color:#4d4d4d;font-size:13px;line-height:1.7}
 .info-list li+li{margin-top:6px}
-.info-panel p{margin:0;color:#4d4d4d;font-size:13px;line-height:1.7}
 .info-panel strong{color:#1a1a1a}
-.info-panel .qr-trademark{margin-top:10px;font-size:12px;color:#666666}
-.qr-trademark[hidden]{display:none}
 
 footer{margin-top:24px;padding:20px 3px 0;border-top:1px solid #e5e5e5;color:#666666;font-size:12px;text-align:center}
 
-@media(max-width:900px){
+@media(min-width:640px){
   .apps-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(min-width:1024px){
+  .apps-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+@media(min-width:1440px){
+  .apps-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
 @media(max-width:860px){
   .hero{grid-template-columns:1fr;gap:16px}
-}
-
-@media(max-width:700px){
-  .apps-grid{grid-template-columns:1fr}
 }
 
 @media(max-width:620px){

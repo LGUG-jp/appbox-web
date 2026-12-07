@@ -7,9 +7,77 @@
 
   var core = window.DeadlineCalcCore || window.AppBoxDeadlineCore;
   var utilities = (window.AppBox && window.AppBox.utilities) || window.AppBoxUtilities || null;
-  if (!core) return;
+  // 計算処理（calc-core.js）が使うものと同じ祝日辞書を検証する。
+  var holidayData = window.DeadlineCalcHolidays || window.AppBoxHolidays || null;
 
-  var customClosedDays = window.AppBoxCustomClosedDays || null;
+  // ==========================================
+  // 起動時のデータ検証
+  // 祝日辞書・独自閉庁日のどちらかを読めない、または内容が正しくない場合は、
+  // 祝日を見落とした期限を表示しないよう、計算・コピー・印刷の画面を止める。
+  // ==========================================
+  function collectStartupErrors() {
+    var validation = window.DeadlineCalcDataValidation || null;
+    var errors = [];
+    if (!core) errors.push("計算処理を読み込めませんでした（calc-core.js）。");
+    if (!validation) {
+      errors.push("祝日・閉庁日データの検証処理を読み込めませんでした（data-validation.js）。");
+      return errors;
+    }
+    return errors
+      .concat(validation.validateHolidayData(holidayData).errors)
+      .concat(validation.validateCustomClosedDays(window.AppBoxCustomClosedDays).errors);
+  }
+
+  function stopWithDataErrors(errors) {
+    var box = document.getElementById("data-error");
+    // タブ・計算画面・年間早見表を隠し、計算・コピー・印刷をできなくする。
+    ["calc-tablist", "panel-calculator", "panel-yearly"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.hidden = true;
+    });
+    if (!box) return;
+    box.textContent = "";
+    var title = document.createElement("p");
+    title.className = "appbox-status__label";
+    title.textContent = "祝日・閉庁日のデータを確認できないため、計算を停止しています。";
+    var list = document.createElement("ul");
+    errors.slice(0, 5).forEach(function (message) {
+      var item = document.createElement("li");
+      item.textContent = message;
+      list.appendChild(item);
+    });
+    if (errors.length > 5) {
+      var more = document.createElement("li");
+      more.textContent = "ほか" + (errors.length - 5) + "件";
+      list.appendChild(more);
+    }
+    // 一般の職員向けの案内を先に置き、管理者向けの案内は最後に分ける。
+    var guide = document.createElement("p");
+    guide.textContent = "祝日を見落とした期限を表示しないための動作です。下のエラー内容を添えて、このアプリを管理しているシステム管理者に連絡してください。復旧するまでは、正式な期限を別の方法で確認してください。";
+    var listLabel = document.createElement("p");
+    listLabel.textContent = "エラー内容（システム管理者へお伝えください）:";
+    var adminGuide = document.createElement("p");
+    adminGuide.textContent = "システム管理者の方へ: README.txt の「10. 運用・保守」に沿って、holidays.js と custom-closed-days.js の配置と内容を確認してください。";
+    box.appendChild(title);
+    box.appendChild(guide);
+    box.appendChild(listLabel);
+    box.appendChild(list);
+    box.appendChild(adminGuide);
+    box.hidden = false;
+  }
+
+  var startupErrors;
+  try {
+    startupErrors = collectStartupErrors();
+  } catch (err) {
+    startupErrors = ["祝日・閉庁日のデータを確認できませんでした。"];
+  }
+  if (startupErrors.length) {
+    stopWithDataErrors(startupErrors);
+    return;
+  }
+
+  var customClosedDays = window.AppBoxCustomClosedDays;
 
   // ==========================================
   // 状態管理 (State)
@@ -1094,8 +1162,7 @@
   // 初回起動
   // ==========================================
   function initHolidayMetaDisplay() {
-    var holidayData = window.DeadlineCalcHolidays || window.AppBoxHolidays || null;
-    if (!holidayData || !holidayData.meta) return;
+    // 起動時に検証した祝日辞書の収録情報だけを表示する。
     var meta = holidayData.meta;
     var metaText = "祝日データ収録期間: " + meta.startDate + "〜" + meta.endDate + "（データ取得日: " + meta.updated + "）";
     if (calHolidayMetaText) {

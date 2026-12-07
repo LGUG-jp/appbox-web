@@ -6,7 +6,22 @@
   const MAX_BATCH_FILES = 30;
   const MAX_BATCH_BYTES = 150 * 1024 * 1024;
   const MAX_BATCH_TARGET_KB = 1048576;
+  // 一括出力（ZIPへ入れる画像）の合計の上限。出力は全件をメモリに保持してからZIPにするため、
+  // 再符号化で元より大きくなる場合も含めて、端末のメモリとZIPの形式上の上限（4 GiB）の手前で止める。
+  const MAX_BATCH_OUTPUT_BYTES = 1024 * 1024 * 1024;
+  // ZIPの1件あたりの見出し（ローカルヘッダー30バイト＋中央ディレクトリ46バイト）。名前の長さは別に数える。
+  const ZIP_ENTRY_OVERHEAD = 30 + 46;
+  const ZIP_END_BYTES = 22;
+  const ZIP32_MAX = 0xffffffff;
+  // ZIPのCRC-32を求めるときに、1回に読み込む大きさ。
+  const ZIP_CRC_CHUNK_BYTES = 8 * 1024 * 1024;
   const BATCH_ZIP_NAME = "images-batch.zip";
+  // 元に戻す・やり直しの履歴が保持できるメモリの見積もりの上限と、点1個あたりの見積もり。
+  const MAX_HISTORY_BYTES = 512 * 1024 * 1024;
+  // 作業ファイルを開く前に確認する、モザイクの処理量の目安（1回の描画でモザイクを作るために読む画素数の合計）。
+  // 作業ファイルの画像1枚の上限（3,600万画素）の画像なら、画像全体を覆うモザイクが9枚重なると超える。
+  const MAX_PROJECT_MOSAIC_WORK = 300000000;
+  const HISTORY_POINT_BYTES = 32;
   const SUPPORTED_TYPES = ["image/jpeg","image/png","image/webp"];
   const RECT_TYPES = ["blackoutRect","mosaicRect","rect","ellipse"];
   const BRUSH_TYPES = ["blackoutBrush","mosaicBrush"];
@@ -283,11 +298,11 @@
     }
   }
 
-  function chooseImageImport(title,details,{batch=false}={}){
+  function chooseImageImport(title,details,{batch=false,primaryLabel=null}={}){
     const dialog = $("imageImportDialog");
     $("imageImportTitle").textContent = title;
     $("imageImportDetails").textContent = details;
-    $("imageImportReduce").textContent = batch ? "縮小して追加" : "縮小して読み込む";
+    $("imageImportReduce").textContent = primaryLabel ?? (batch ? "縮小して追加" : "縮小して読み込む");
     $("imageImportExclude").hidden = !batch;
     $("imageImportExclude").classList.toggle("hidden",!batch);
     dialog.returnValue = "";
@@ -318,6 +333,16 @@
       `元画像：${formatImageDimensions(plan.sourceWidth,plan.sourceHeight,file.size)}`,
       `縮小後：${formatImageDimensions(plan.width,plan.height)}`
     ].join("\n")) === "reduce";
+  }
+
+  // 大きな画像にモザイクが多く重なった作業ファイルは、開く前に時間がかかることを示して確認する。
+  async function confirmHeavyProject(work){
+    const amount = (Math.ceil(work/1e7)/10).toLocaleString("ja");
+    return await chooseImageImport("時間がかかる作業ファイルを開きますか？",[
+      "大きな画像にモザイクが多く重なっているため、表示や保存のたびに時間がかかり、その間は画面が応答しなくなる場合があります。",
+      "",
+      `モザイクの処理量の見積もり：約${amount}億画素（目安：${(MAX_PROJECT_MOSAIC_WORK/1e8).toLocaleString("ja")}億画素まで）`
+    ].join("\n"),{primaryLabel:"開く"}) === "reduce";
   }
 
   function sanitizeBaseName(value){
@@ -413,6 +438,68 @@
     }
   }
 
+  /*
+   * 履歴の合計（メモリの見積もり）を上限内に収める。新しい編集ではやり直し側を空にした後、
+   * 元に戻す・やり直しではレイヤーを復元した後に呼ぶ（捨てる予定の履歴を数えて、残せる履歴を消さない）。
+   * 履歴は操作の直前に積むため、その時点では削除される画像レイヤーも表示中として数える。
+   * 操作が終わった直後（同じ処理の続きのマイクロタスク）にもう一度、上限を確かめる。
+   */
+  function settleHistoryBudget(){
+    enforceHistoryBudget();
+    scheduleHistoryBudget();
+  }
+
+  let historyBudgetQueued = false;
+  function scheduleHistoryBudget(){
+    if(historyBudgetQueued) return;
+    historyBudgetQueued = true;
+    Promise.resolve().then(() => {
+      historyBudgetQueued = false;
+      enforceHistoryBudget();
+      updateHistoryButtons();
+    });
+  }
+
+  /*
+   * 元に戻す・やり直しの履歴が保持するメモリの見積もり。件数の上限だけでは、点列の複製や、
+   * 削除した画像レイヤーのCanvas（履歴だけが参照している）を抑えられないため、両方の履歴を合計する。
+   * 同じCanvasは1回だけ数え、いま表示中のレイヤーが使うCanvasは履歴の分として数えない。
+   */
+  function historyBytes(){
+    const current = new Set(state.layers.map(layer => layer.imageCanvas).filter(Boolean));
+    const counted = new Set();
+    let bytes = 0;
+    for(const item of [...state.undo,...state.redo]){
+      if(item.kind === "full" && item.base && !counted.has(item.base)){
+        counted.add(item.base);
+        bytes += item.base.width*item.base.height*4;
+      }
+      for(const layer of item.layers || []){
+        if(layer.points) bytes += layer.points.length*HISTORY_POINT_BYTES;
+        const canvas = layer.imageCanvas;
+        if(canvas && !current.has(canvas) && !counted.has(canvas)){
+          counted.add(canvas);
+          bytes += (canvas.width || 0)*(canvas.height || 0)*4;
+        }
+      }
+    }
+    return bytes;
+  }
+
+  /*
+   * 合計が上限を超えたら、古い履歴から解放する。元に戻す側は最も古いものから、
+   * やり直し側は最も先のものから捨てる（どちらも残りの履歴の連続性を保つ）。
+   * 直前の操作を元に戻す・やり直せるよう、それぞれ最新の1件は残す。
+   * このため、1件だけで上限を超える場合（巨大な画像の履歴など）は、上限を超えて保持することがある。
+   */
+  function enforceHistoryBudget(){
+    while(historyBytes() > MAX_HISTORY_BYTES){
+      if(state.undo.length > 1) state.undo.shift();
+      else if(state.redo.length > 1) state.redo.shift();
+      else break;
+    }
+  }
+
   function makeLayerSnapshot(){
     return {
       kind:"layers",
@@ -435,6 +522,7 @@
     state.undo.push(kind === "full" ? makeFullSnapshot() : makeLayerSnapshot());
     trimHistory(state.undo);
     state.redo = [];
+    settleHistoryBudget();
     state.revision = ++state.revisionCounter;
     updateHistoryButtons();
   }
@@ -482,6 +570,7 @@
     state.redo.push(currentSnapshotForCounterpart(item));
     trimHistory(state.redo);
     restoreSnapshot(item);
+    settleHistoryBudget();
     updateHistoryButtons();
   }
 
@@ -497,6 +586,7 @@
     state.undo.push(currentSnapshotForCounterpart(item));
     trimHistory(state.undo);
     restoreSnapshot(item);
+    settleHistoryBudget();
     updateHistoryButtons();
   }
 
@@ -982,18 +1072,39 @@ function renderLayers(){
     state.layers.forEach(layer => {
       if(layer.visible === false) return;
       const isMosaic = ["mosaicRect","mosaicBrush"].includes(layer.type);
-      if(isMosaic && drawnLayers){
+      const region = isMosaic ? mosaicLayerRegion(layer) : null;
+      if(isMosaic && drawnLayers && region){
         if(!source){
           source = createCanvas(baseCanvas.width,baseCanvas.height);
-          sourceContext = source.getContext("2d");
+          sourceContext = contextOrThrow(source);
         }
-        sourceContext.clearRect(0,0,source.width,source.height);
-        sourceContext.drawImage(baseCanvas,0,0);
-        sourceContext.drawImage(layerCanvas,0,0);
+        // モザイクが読む範囲だけ、直前までの合成を写す（全画面を毎回写さない）。
+        const rect = mosaicSourceRect(layer.mosaicSize,region);
+        sourceContext.clearRect(rect.x,rect.y,rect.w,rect.h);
+        sourceContext.drawImage(baseCanvas,rect.x,rect.y,rect.w,rect.h,rect.x,rect.y,rect.w,rect.h);
+        sourceContext.drawImage(layerCanvas,rect.x,rect.y,rect.w,rect.h,rect.x,rect.y,rect.w,rect.h);
       }
       drawLayer(layerContext,layer,isMosaic && drawnLayers ? source : baseCanvas);
       drawnLayers++;
     });
+  }catch(error){
+    // 途中で失敗すると、後ろの黒塗り・モザイクが描かれず、下の元画像が見えたままになる。
+    // 加工の欠けた画像を表示に残さないよう、画像全体を覆い、理由を示してから失敗を伝える。
+    layerContext.save();
+    layerContext.globalAlpha = 1;
+    layerContext.globalCompositeOperation = "source-over";
+    layerContext.fillStyle = "#000";
+    layerContext.fillRect(0,0,layerCanvas.width,layerCanvas.height);
+    layerContext.restore();
+    // ナビゲーターの縮小図もその場で消し、次のフレームで黒く覆った表示用レイヤーから描き直す。
+    // 描画の予約（requestAnimationFrame）の中で失敗した場合も、直前の縮小図を1フレームも残さない。
+    imageNavigator?.hideImage();
+    setSingleStatus(
+      "加工の表示に失敗したため、画像を隠しました。" + (error?.message || "") +
+      " 元に戻すか、レイヤーを減らしてからやり直してください。",
+      "warn"
+    );
+    throw error;
   }finally{
     // 合成素材はフレームをまたいで保持しない。大画像のbitmapを早期解放する。
     if(source){source.width = 0;source.height = 0;}
@@ -1329,22 +1440,141 @@ function renderLayers(){
     return mosaic;
   }
 
-  function getMosaicCanvas(blockSize,source=baseCanvas){
+  /*
+   * モザイクの素材を返す。{canvas,x,y} の canvas は画像座標の (x,y) から始まる。
+   * 元画像（baseCanvas）からは全体を1回だけ作って使い回す。直前までの合成（source）からは、
+   * レイヤーの範囲（region）だけを作る。レイヤーごとに全画面を合成し直すと、大きな画像に
+   * モザイクが重なった作業ファイルで、開く・書き出すときに長時間応答しなくなるため。
+   */
+  function getMosaicCanvas(blockSize,source=baseCanvas,region=null){
     const size = clamp(Math.round(blockSize),4,200);
     if(source !== baseCanvas){
       // 注釈・画像の移動や書式の連続変更中も、直前までの合成内容を使う。
       state.mosaicCache.clear();
-      return buildMosaicCanvas(source,size);
+      return region
+        ? buildRegionMosaic(source,size,region)
+        : {canvas:buildMosaicCanvas(source,size),x:0,y:0};
     }
     const key = `${state.baseRevision}:${size}`;
 
     if(!state.mosaicCache.has(key)){
       // スライダー操作で全寸法canvasをサイズの数だけ保持しない。
       state.mosaicCache.clear();
-      state.mosaicCache.set(key,buildMosaicCanvas(source,size));
+      state.mosaicCache.set(key,{canvas:buildMosaicCanvas(source,size),x:0,y:0});
     }
 
     return state.mosaicCache.get(key);
+  }
+
+  /*
+   * 画像全体のモザイク（buildMosaicCanvas）と同じ格子・倍率のまま、region の周囲だけを作る。
+   * 縮小時の補間が範囲の外を参照しても結果が変わらないよう、縮小後の画素で2個分の余白を取る。
+   * 返す範囲は、素材として読む範囲（mosaicSourceRect）の内側に収まる。
+   */
+  function mosaicGrid(width,height,blockSize,region){
+    const smallWidth = Math.max(1,Math.ceil(width/blockSize));
+    const smallHeight = Math.max(1,Math.ceil(height/blockSize));
+    const scaleX = width/smallWidth, scaleY = height/smallHeight;
+    const margin = 2;
+    const left = Math.max(0,Math.floor(region.left/scaleX)-margin);
+    const top = Math.max(0,Math.floor(region.top/scaleY)-margin);
+    const right = Math.min(smallWidth,Math.ceil(region.right/scaleX)+margin);
+    const bottom = Math.min(smallHeight,Math.ceil(region.bottom/scaleY)+margin);
+    return {scaleX,scaleY,left,top,right,bottom};
+  }
+
+  // 範囲だけのモザイクを作るときに、素材から読む矩形（画像座標の整数、画像内に収める）。
+  function mosaicSourceRect(blockSize,region,width=baseCanvas.width,height=baseCanvas.height){
+    const size = clamp(Math.round(blockSize),4,200);
+    const grid = mosaicGrid(width,height,size,region);
+    const x = Math.max(0,Math.floor(grid.left*grid.scaleX)-1);
+    const y = Math.max(0,Math.floor(grid.top*grid.scaleY)-1);
+    return {
+      x,y,
+      w:Math.min(width,Math.ceil(grid.right*grid.scaleX)+1)-x,
+      h:Math.min(height,Math.ceil(grid.bottom*grid.scaleY)+1)-y
+    };
+  }
+
+  function contextOrThrow(canvas){
+    const context = canvas.getContext("2d");
+    // 端末のメモリ不足などで作業用Canvasを使えない場合は、モザイクを欠いたまま表示・保存しない。
+    if(!context) throw new Error("モザイクの描画に必要なメモリを確保できませんでした。");
+    return context;
+  }
+
+  function buildRegionMosaic(source,blockSize,region){
+    const grid = mosaicGrid(source.width,source.height,blockSize,region);
+    const smallWidth = grid.right-grid.left, smallHeight = grid.bottom-grid.top;
+    const width = region.right-region.left, height = region.bottom-region.top;
+    const small = createCanvas(smallWidth,smallHeight);
+    let mosaic = null;
+    try{
+      const smallContext = contextOrThrow(small);
+      smallContext.imageSmoothingEnabled = true;
+      smallContext.imageSmoothingQuality = "low";
+      // 半透明PNGでも元の細部がモザイク越しに透けないよう、加工素材だけ白合成する。
+      smallContext.fillStyle = "#ffffff";
+      smallContext.fillRect(0,0,smallWidth,smallHeight);
+      smallContext.drawImage(
+        source,
+        grid.left*grid.scaleX,grid.top*grid.scaleY,smallWidth*grid.scaleX,smallHeight*grid.scaleY,
+        0,0,smallWidth,smallHeight
+      );
+
+      mosaic = createCanvas(width,height);
+      const mosaicContext = contextOrThrow(mosaic);
+      mosaicContext.imageSmoothingEnabled = false;
+      mosaicContext.drawImage(
+        small,
+        0,0,smallWidth,smallHeight,
+        grid.left*grid.scaleX-region.left,grid.top*grid.scaleY-region.top,
+        smallWidth*grid.scaleX,smallHeight*grid.scaleY
+      );
+      return {canvas:mosaic,x:region.left,y:region.top};
+    }catch(error){
+      if(mosaic) mosaic.width = mosaic.height = 0;
+      throw error;
+    }finally{
+      small.width = small.height = 0;
+    }
+  }
+
+  // モザイクレイヤーが描く範囲（画像座標の整数、画像内に収める）。空なら null。
+  function mosaicLayerRegion(layer,width=baseCanvas.width,height=baseCanvas.height){
+    const bounds = layer.type === "mosaicBrush"
+      ? (layer.points && layer.points.length ? layerBounds(layer) : null)
+      : {x:layer.x,y:layer.y,w:layer.w,h:layer.h};
+    if(!bounds) return null;
+    const left = clamp(Math.floor(bounds.x),0,width);
+    const top = clamp(Math.floor(bounds.y),0,height);
+    const right = clamp(Math.ceil(bounds.x+bounds.w),0,width);
+    const bottom = clamp(Math.ceil(bounds.y+bounds.h),0,height);
+    return right > left && bottom > top ? {left,top,right,bottom} : null;
+  }
+
+  /*
+   * レイヤーを1回描くときに、モザイクを作るために読む範囲の画素数の合計（renderLayers と同じ順序で数える）。
+   * 下に別のレイヤーがあるモザイクは、素材として読む範囲（mosaicSourceRect）を毎回作り直す。
+   * 最初に描くモザイクは、元画像全体のモザイク（使い回す）を1回作る。
+   * 作業ファイルを開く前に、画像を復号せずマニフェストだけで求める。実際の描画では、この数倍の画素を読み書きする。
+   */
+  function estimateMosaicWork(layers,width,height){
+    let work = 0, drawn = 0;
+    for(const layer of layers){
+      if(layer.visible === false) continue;
+      if(["mosaicRect","mosaicBrush"].includes(layer.type)){
+        const region = mosaicLayerRegion(layer,width,height);
+        if(region){
+          if(drawn){
+            const rect = mosaicSourceRect(layer.mosaicSize,region,width,height);
+            work += rect.w*rect.h;
+          }else work += width*height;
+        }
+      }
+      drawn++;
+    }
+    return work;
   }
 
   function traceBrush(context,layer){
@@ -1377,47 +1607,24 @@ function renderLayers(){
 
 
   function drawMosaicBrush(context,layer,mosaic){
-    if(!layer.points || !layer.points.length) return;
+    const region = mosaicLayerRegion(layer);
+    if(!region) return;
 
-    const bounds = layerBounds(layer);
-
-    const left = clamp(
-        Math.floor(bounds.x),
-        0,
-        mosaic.width
-    );
-    const top = clamp(
-        Math.floor(bounds.y),
-        0,
-        mosaic.height
-    );
-    const right = clamp(
-        Math.ceil(bounds.x+bounds.w),
-        0,
-        mosaic.width
-    );
-    const bottom = clamp(
-        Math.ceil(bounds.y+bounds.h),
-        0,
-        mosaic.height
-    );
-
-    const width = right-left;
-    const height = bottom-top;
-
-    if(width < 1 || height < 1) return;
+    const {left,top} = region;
+    const width = region.right-left;
+    const height = region.bottom-top;
 
     const clipped = document.createElement("canvas");
     clipped.width = width;
     clipped.height = height;
+    try{
 
-    const clippedContext = clipped.getContext("2d");
-    if(!clippedContext) return;
+    const clippedContext = contextOrThrow(clipped);
 
     clippedContext.drawImage(
-        mosaic,
-        left,
-        top,
+        mosaic.canvas,
+        left-mosaic.x,
+        top-mosaic.y,
         width,
         height,
         0,
@@ -1462,6 +1669,9 @@ function renderLayers(){
 
     clippedContext.globalCompositeOperation = "source-over";
     context.drawImage(clipped,left,top);
+    }finally{
+      clipped.width = clipped.height = 0;
+    }
   }
 
 
@@ -1490,20 +1700,17 @@ function renderLayers(){
       context.fillStyle = "#000";
       context.fillRect(layer.x,layer.y,layer.w,layer.h);
     }else if(layer.type === "mosaicRect"){
-      const mosaic = getMosaicCanvas(layer.mosaicSize,mosaicSource);
-      if(mosaicSource !== baseCanvas) temporaryMosaic = mosaic;
-      const sourceX = clamp(Math.floor(layer.x),0,baseCanvas.width);
-      const sourceY = clamp(Math.floor(layer.y),0,baseCanvas.height);
-      const sourceRight = clamp(Math.ceil(layer.x+layer.w),0,baseCanvas.width);
-      const sourceBottom = clamp(Math.ceil(layer.y+layer.h),0,baseCanvas.height);
-      const width = sourceRight-sourceX;
-      const height = sourceBottom-sourceY;
+      const region = mosaicLayerRegion(layer);
 
-      if(width > 0 && height > 0){
+      if(region){
+        const mosaic = getMosaicCanvas(layer.mosaicSize,mosaicSource,region);
+        if(mosaicSource !== baseCanvas) temporaryMosaic = mosaic.canvas;
+        const width = region.right-region.left;
+        const height = region.bottom-region.top;
         context.drawImage(
-          mosaic,
-          sourceX,sourceY,width,height,
-          sourceX,sourceY,width,height
+          mosaic.canvas,
+          region.left-mosaic.x,region.top-mosaic.y,width,height,
+          region.left,region.top,width,height
         );
       }
     }else if(layer.type === "blackoutBrush"){
@@ -1511,9 +1718,13 @@ function renderLayers(){
       context.strokeStyle = "#000";
       traceBrush(context,layer);
     }else if(layer.type === "mosaicBrush"){
-      const mosaic = getMosaicCanvas(layer.mosaicSize,mosaicSource);
-      if(mosaicSource !== baseCanvas) temporaryMosaic = mosaic;
-      drawMosaicBrush(context,layer,mosaic);
+      const region = mosaicLayerRegion(layer);
+
+      if(region){
+        const mosaic = getMosaicCanvas(layer.mosaicSize,mosaicSource,region);
+        if(mosaicSource !== baseCanvas) temporaryMosaic = mosaic.canvas;
+        drawMosaicBrush(context,layer,mosaic);
+      }
     }else if(layer.type === "text"){
       annotationStyle.drawText(context,layer);
     }else if(["rect","ellipse","line"].includes(layer.type)){
@@ -1539,10 +1750,14 @@ function renderLayers(){
   function compositeCanvas(){
     const output = cloneCanvas(baseCanvas);
     const context = output.getContext("2d");
+    let drawnLayers = 0;
 
     state.layers.forEach(layer => {
       if(layer.visible !== false){
-        drawLayer(context,layer,output);
+        // 表示（renderLayers）と同じく、最初のレイヤーまでは元画像の全体モザイクを使う。
+        // 2枚目以降は、表示と同じ範囲だけのモザイクを直前までの合成から作るため、表示と保存が一致する。
+        drawLayer(context,layer,drawnLayers ? output : baseCanvas);
+        drawnLayers++;
       }
     });
 
@@ -4494,6 +4709,7 @@ function renderLayers(){
         state.undo.push(session.before);
         trimHistory(state.undo);
         state.redo = [];
+        settleHistoryBudget();
         state.revision = ++state.revisionCounter;
       }
     }
@@ -4817,7 +5033,16 @@ function renderLayers(){
     const canvases = [];
     let committed = false;
     try{
-      const project = await window.AppBoxImageProject.read(file,window.AppBoxSafeImage.readDimensions);
+      const project = await window.AppBoxImageProject.read(file,window.AppBoxImageInput.inspectProjectPng);
+      if(version !== state.loadVersion) return;
+      // 画像を復号する前に、描画のたびにかかるモザイクの処理量を見積もる。
+      // 正当な作業ファイルも開けるよう拒否はせず、目安を超える場合は確認してから開く。
+      const baseAsset = project.manifest.assets[1];
+      const work = estimateMosaicWork(project.manifest.layers,baseAsset.width,baseAsset.height);
+      if(work > MAX_PROJECT_MOSAIC_WORK && !(await confirmHeavyProject(work))){
+        if(version === state.loadVersion) setSingleStatus("作業ファイルを開くのを取り消しました。編集中の内容はそのままです。");
+        return;
+      }
       if(version !== state.loadVersion) return;
       for(let index=0;index<project.blobs.length;index++){
         let image;
@@ -5065,6 +5290,11 @@ function renderLayers(){
     state.crop = null;
     state.undo = [];
     state.redo = [];
+    // 共用端末で次の案件へ混ざらないよう、アプリ内のコピー（レイヤーと照合用の文字列）も消す。
+    objectClipboard = null;
+    objectClipboardToken = "";
+    objectClipboardText = "";
+    objectPasteCount = 0;
     state.revision = state.savedRevision = ++state.revisionCounter;
     invalidateBaseCaches();
     for(const canvas of [baseCanvas,$("beforePreview"),$("afterPreview")]){
@@ -6451,12 +6681,25 @@ function renderLayers(){
   }
 
   function crc32(data){
-    let crc = 0xFFFFFFFF;
+    return (crc32Update(0xFFFFFFFF,data)^0xFFFFFFFF)>>>0;
+  }
 
+  function crc32Update(crc,data){
     for(const byte of data){
       crc = CRC_TABLE[(crc^byte)&0xFF]^(crc>>>8);
     }
+    return crc;
+  }
 
+  // Blobを小分けに読み、CRC-32を求める。全体を1つの配列へ読み込まず、途中で画面へ処理を返す。
+  async function blobCrc32(blob){
+    let crc = 0xFFFFFFFF;
+    for(let start=0; start<blob.size; start+=ZIP_CRC_CHUNK_BYTES){
+      const chunk = new Uint8Array(await blob.slice(start,start+ZIP_CRC_CHUNK_BYTES).arrayBuffer());
+      if(!chunk.length) break;
+      crc = crc32Update(crc,chunk);
+      await new Promise(resolve => {setTimeout(resolve,0);});
+    }
     return (crc^0xFFFFFFFF)>>>0;
   }
 
@@ -6510,6 +6753,21 @@ function renderLayers(){
     let offset = 0;
     const stamp = dosDateTime();
 
+    // ZIP内の位置・大きさ・件数は32ビット（件数は16ビット）。超えると値が折り返して壊れたZIPになるため、
+    // 画像データを読む前に、Blobの大きさとファイル名の長さだけで全体の大きさを確かめて作成を止める。
+    const names = files.map(file => encoder.encode(file.name));
+    const total = files.reduce(
+        (sum,file,index) => sum+ZIP_ENTRY_OVERHEAD+names[index].length*2+file.blob.size,
+        ZIP_END_BYTES
+    );
+    if(
+        files.length > 0xffff ||
+        files.some(file => file.blob.size > ZIP32_MAX) ||
+        total > ZIP32_MAX
+    ){
+        throw new Error("ZIPの容量が形式上の上限（4 GiB）を超えるため、作成できませんでした。");
+    }
+
     for(let index=0; index<files.length; index++){
         const file = files[index];
 
@@ -6521,12 +6779,11 @@ function renderLayers(){
         setTimeout(resolve,0);
         });
 
-        const name = encoder.encode(file.name);
-        const data = new Uint8Array(
-        await file.blob.arrayBuffer()
-        );
-        const checksum = crc32(data);
+        const name = names[index];
+        const size = file.blob.size;
+        const checksum = await blobCrc32(file.blob);
 
+        // 画像データは配列へ複製せず、元のBlobのままZIPへつなぐ。
         const local = concatArrays([
         u32(0x04034b50),
         u16(20),
@@ -6535,15 +6792,14 @@ function renderLayers(){
         u16(stamp.time),
         u16(stamp.date),
         u32(checksum),
-        u32(data.length),
-        u32(data.length),
+        u32(size),
+        u32(size),
         u16(name.length),
         u16(0),
-        name,
-        data
+        name
         ]);
 
-        localParts.push(local);
+        localParts.push(local,file.blob);
 
         centralParts.push(concatArrays([
         u32(0x02014b50),
@@ -6554,8 +6810,8 @@ function renderLayers(){
         u16(stamp.time),
         u16(stamp.date),
         u32(checksum),
-        u32(data.length),
-        u32(data.length),
+        u32(size),
+        u32(size),
         u16(name.length),
         u16(0),
         u16(0),
@@ -6566,7 +6822,7 @@ function renderLayers(){
         name
         ]));
 
-        offset += local.length;
+        offset += local.length+size;
     }
 
     const central = concatArrays(
@@ -6626,6 +6882,10 @@ function renderLayers(){
     let success = 0;
     let failed = 0;
     let targetMissed = 0;
+    // ZIPへ入れる出力の合計（見出しを含む見積もり）。上限を超える画像からは処理しない。
+    const zipNameEncoder = new TextEncoder();
+    let outputBytes = ZIP_END_BYTES;
+    let outputLimitReached = false;
 
     batchState.items.forEach(item => {
       item.status = "待機中";
@@ -6707,6 +6967,21 @@ function renderLayers(){
             usedNames
           );
 
+          const entryBytes =
+            encoded.blob.size +
+            ZIP_ENTRY_OVERHEAD +
+            zipNameEncoder.encode(outputName).length*2;
+
+          if(outputBytes+entryBytes > MAX_BATCH_OUTPUT_BYTES){
+            outputLimitReached = true;
+            throw new Error(
+              "出力画像の合計が上限（1 GiB）を超えるため、保存しませんでした。" +
+              "画像を分けて処理するか、サイズ・形式・目標容量を見直してください。"
+            );
+          }
+
+          outputBytes += entryBytes;
+
           outputs.push({
             name:outputName,
             blob:encoded.blob
@@ -6776,6 +7051,9 @@ function renderLayers(){
         }
 
         renderBatch();
+
+        // 出力の合計が上限に達したら、残りの画像は処理しない（ZIPは処理済みの分で作る）。
+        if(outputLimitReached) break;
       }
 
       const cancelled = batchState.cancelRequested;
@@ -6802,6 +7080,8 @@ function renderLayers(){
             error:
                 cancelled
                 ? "利用者により処理中止"
+                : outputLimitReached
+                ? "出力画像の合計が上限（1 GiB）に達したため未処理"
                 : "未処理"
           });
         }
@@ -6846,6 +7126,17 @@ function renderLayers(){
                 : "") +
             `、失敗${failed}件、未処理${unprocessed}件です。` +
             "中止前までの成功画像と全件の処理結果CSVをZIPへ保存しました。",
+            "warn"
+          );
+      }else if(outputLimitReached){
+          setBatchStatus(
+            `出力画像の合計が上限（1 GiB）に達したため、途中で処理を止めました。` +
+            `成功${success}件` +
+            (targetMissed
+                ? `（うち容量未達${targetMissed}件）`
+                : "") +
+            `、失敗${failed}件、未処理${unprocessed}件です。` +
+            "上限までの成功画像と全件の処理結果CSVをZIPへ保存しました。残りの画像は分けて処理してください。",
             "warn"
           );
       }else{

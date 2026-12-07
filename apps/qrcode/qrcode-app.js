@@ -115,8 +115,76 @@
   let isLogoProcessing = false;
   let isGenerating = false;
   let isSavingPng = false;
+
+  // index.html の入力欄の maxlength と同じ値。
+  const MAX_INPUT_LENGTH = 700;
+
+  // SVGに埋め込むロゴの切り抜き画像の一辺の上限（画素）。ロゴは最大320pxに縮小済み。
+  const LOGO_SVG_CROP_PIXELS = 320;
   let isSavingSvg = false;
   let generateVersion = 0;
+
+  // 貼り付け・ドロップを拒否したときに表示した文言。次に入力できたら、この文言だけを消す。
+  let insertRejectionMessage = "";
+
+  // 入力欄の中で選択した文字をドラッグしているときの、その文字数（移動なら全体の長さは増えない）。
+  let internalDragLength = 0;
+
+  /*
+   * PNG保存の調整。保存ごとに識別子を持たせ、いま進行中の保存だけがロックとボタン表示を解除する。
+   * 変換が終わった時点で、保存を始めてから再作成（ボタン・Ctrl+Enter）・初期化があった場合や、
+   * 本文・用途・誤り訂正レベルが作成時と異なる場合は、変換後の画像を保存しない
+   * （変更しても作成時の内容へ戻していれば、画像と内容が一致するので保存する）。
+   * 透明背景のPNG保存（qrcode-ux.js）も、window.AppBoxQrcodeSave を通じて同じ判定を使う。
+   */
+  let saveSequence = 0;
+  let activeSaveId = 0;
+
+  function beginPngSave() {
+    // 保存は同時に一つだけ。進行中の保存があれば開始しない。
+    if (activeSaveId !== 0) {
+      return null;
+    }
+
+    const ticket = {
+      id: ++saveSequence,
+      generateVersion
+    };
+
+    activeSaveId = ticket.id;
+    isSavingPng = true;
+    updateDownloadState();
+
+    return ticket;
+  }
+
+  function isPngSaveCurrent(ticket) {
+    return Boolean(
+      ticket &&
+      ticket.id === activeSaveId &&
+      ticket.generateVersion === generateVersion &&
+      currentQrMatrix &&
+      !isMatrixStale()
+    );
+  }
+
+  function endPngSave(ticket) {
+    if (!ticket || ticket.id !== activeSaveId) {
+      return false;
+    }
+
+    activeSaveId = 0;
+    isSavingPng = false;
+    updateDownloadState();
+
+    return true;
+  }
+
+  window.AppBoxQrcodeSave = Object.freeze({
+    begin: beginPngSave,
+    isCurrent: isPngSaveCurrent,
+    end: endPngSave
+  });
 
   function assertRequiredElements() {
     const missing = Object.entries(requiredElements)
@@ -365,6 +433,15 @@
 
     try {
       const url = new URL(value);
+      // 原文の検査をすり抜けた形（https:///user@host のようにスラッシュが多い等）でも、
+      // ブラウザが解釈した結果にユーザー情報が残れば拒否する。
+      if (url.username || url.password) {
+        return "URLにユーザー情報（@より前の部分）が含まれています。削除してから作成してください。";
+      }
+      // ホスト部分が空、または「\\」を含む原文は、読み取る端末によって解釈が分かれるため拒否する。
+      if (!authority || authority.includes("\\")) {
+        return "URLの形式またはホスト名を確認してください（例: https://example.jp/）。";
+      }
       // 庁内のドットなしホスト、IPアドレス、末尾のルートドットを許容する。
       // URL APIだけでは「.」や連続ドットもホストとして解析できるため補う。
       const hostname = url.hostname.replace(/\.$/, "");
@@ -1897,11 +1974,18 @@
       return;
     }
 
-    isSavingPng = true;
+    // 保存する画像と名前は、押した時点で確定する。変換中に初期化・再作成をした場合や、
+    // 変換完了時に内容が作成時と異なる場合は保存しない。
+    const ticket = beginPngSave();
+
+    if (!ticket) {
+      return;
+    }
+
+    const fileName = getSafeFileName("png");
+
     downloadPngBtn.textContent =
       "PNGを作成中...";
-
-    updateDownloadState();
 
     try {
       const result =
@@ -1931,9 +2015,13 @@
           }
         );
 
+      if (!isPngSaveCurrent(ticket)) {
+        return;
+      }
+
       downloadBlob(
         blob,
-        getSafeFileName("png")
+        fileName
       );
 
       setStatus(
@@ -1941,17 +2029,70 @@
         "ok"
       );
     } catch (error) {
-      setStatus(
-        "PNG画像を保存できませんでした。",
-        "error"
-      );
+      // 無効になった保存の失敗で、再作成を促す表示などを上書きしない。
+      if (isPngSaveCurrent(ticket)) {
+        setStatus(
+          "PNG画像を保存できませんでした。",
+          "error"
+        );
+      }
     } finally {
-      isSavingPng = false;
-      downloadPngBtn.textContent =
-        "PNGで保存";
-
-      updateDownloadState();
+      // 初期化後に始めた別の保存があれば、そちらのロックと表示には触れない。
+      if (endPngSave(ticket)) {
+        downloadPngBtn.textContent =
+          "PNGで保存";
+      }
     }
+  }
+
+  /*
+   * SVGに埋め込むロゴを、角丸の枠の内側だけに切り抜いたPNGのdata URLにする。
+   * 座標はすべて枠の左上を原点とするSVG座標で受け取る。
+   */
+  function cropLogoForSvg(
+    image,
+    x,
+    y,
+    width,
+    height,
+    areaSize,
+    radius
+  ) {
+    const pixels = Math.max(
+      1,
+      Math.min(LOGO_SVG_CROP_PIXELS, Math.round(areaSize * 4))
+    );
+    const scale = pixels / areaSize;
+    const canvas = document.createElement("canvas");
+
+    canvas.width = pixels;
+    canvas.height = pixels;
+
+    const context = canvas.getContext("2d");
+
+    if (!context) {
+      return "";
+    }
+
+    const r = Math.min(radius * scale, pixels / 2);
+
+    context.beginPath();
+    context.moveTo(r, 0);
+    context.arcTo(pixels, 0, pixels, pixels, r);
+    context.arcTo(pixels, pixels, 0, pixels, r);
+    context.arcTo(0, pixels, 0, 0, r);
+    context.arcTo(0, 0, pixels, 0, r);
+    context.closePath();
+    context.clip();
+    context.drawImage(
+      image,
+      x * scale,
+      y * scale,
+      width * scale,
+      height * scale
+    );
+
+    return canvas.toDataURL("image/png");
   }
 
   function buildSvgText() {
@@ -2122,13 +2263,28 @@
         'stroke-opacity="0.08" ' +
         `stroke-width="${strokeWidth}"/>\n`;
 
+      // 枠の外へはみ出した部分の画素を渡さないよう、枠内だけを切り抜いた画像を埋め込む。
+      const croppedLogoUrl = cropLogoForSvg(
+        safeLogoImage,
+        drawX - areaX,
+        drawY - areaY,
+        drawWidth,
+        drawHeight,
+        areaSize,
+        radius
+      );
+
+      if (!croppedLogoUrl) {
+        return "";
+      }
+
       svgText +=
-        `<image href="${safeLogoPngUrl}" ` +
-        `x="${drawX}" ` +
-        `y="${drawY}" ` +
-        `width="${drawWidth}" ` +
-        `height="${drawHeight}" ` +
-        'preserveAspectRatio="xMidYMid meet" ' +
+        `<image href="${croppedLogoUrl}" ` +
+        `x="${areaX}" ` +
+        `y="${areaY}" ` +
+        `width="${areaSize}" ` +
+        `height="${areaSize}" ` +
+        'preserveAspectRatio="none" ' +
         'clip-path="url(#logoClip)" ' +
         'shape-rendering="auto"/>\n';
     }
@@ -2234,7 +2390,10 @@
     isLogoProcessing = false;
     isGenerating = false;
     isSavingPng = false;
+    activeSaveId = 0;
     isSavingSvg = false;
+    insertRejectionMessage = "";
+    internalDragLength = 0;
 
     qrStage.setAttribute(
       "aria-busy",
@@ -2304,9 +2463,136 @@
   qrText.addEventListener(
     "input",
     () => {
+      // 貼り付け・ドロップを拒否した表示は、次に入力できた時点で消す（ほかの表示は残す）。
+      if (insertRejectionMessage) {
+        if (status.textContent === insertRejectionMessage) {
+          setStatus("");
+        }
+
+        insertRejectionMessage = "";
+      }
+
       updateInputMetrics();
       updateInputWarnings();
       markMatrixStale();
+    }
+  );
+
+  /*
+   * 入力欄の上限（maxlength）を超える貼り付け・ドロップは、ブラウザが末尾を黙って切り詰めるため、
+   * 挿入後の長さを先に計算し、超える場合は操作全体を拒否する。改行コードCRLFは1文字として数える。
+   */
+  function rejectOverflowingInsert(event, text, replacedLength) {
+    const maxLength =
+      Number(qrText.maxLength) > 0
+        ? Number(qrText.maxLength)
+        : MAX_INPUT_LENGTH;
+
+    const insertedLength =
+      String(text || "").replace(/\r\n?/g, "\n").length;
+
+    const resultingLength =
+      qrText.value.length - replacedLength + insertedLength;
+
+    if (resultingLength <= maxLength) {
+      return;
+    }
+
+    event.preventDefault();
+
+    // ドロップを拒否したことをブラウザにも伝える（移動元の文字は消さない）。
+    if (event.dataTransfer) {
+      try {
+        event.dataTransfer.dropEffect = "none";
+      } catch (error) {
+        // 設定できないブラウザでは、preventDefault だけで挿入を止める。
+      }
+    }
+
+    insertRejectionMessage =
+      `貼り付けると合計${resultingLength.toLocaleString("ja-JP")}文字になり、上限の${maxLength.toLocaleString("ja-JP")}文字を超えるため、貼り付けませんでした。${maxLength.toLocaleString("ja-JP")}文字以内になるように短くしてから、もう一度貼り付けてください。`;
+    setStatus(
+      insertRejectionMessage,
+      "error"
+    );
+  }
+
+  qrText.addEventListener(
+    "paste",
+    event => {
+      const text =
+        event.clipboardData &&
+        event.clipboardData.getData("text/plain");
+      const start = Number(qrText.selectionStart);
+      const end = Number(qrText.selectionEnd);
+      const replaced =
+        Number.isFinite(start) && Number.isFinite(end) && end > start
+          ? end - start
+          : 0;
+
+      rejectOverflowingInsert(event, text, replaced);
+    }
+  );
+
+  function isMacPlatform() {
+    if (typeof navigator === "undefined" || !navigator) {
+      return false;
+    }
+
+    const platform =
+      (navigator.userAgentData && navigator.userAgentData.platform) ||
+      navigator.platform ||
+      "";
+
+    return /mac|iphone|ipad|ipod/i.test(platform);
+  }
+
+  qrText.addEventListener(
+    "dragstart",
+    () => {
+      const start = Number(qrText.selectionStart);
+      const end = Number(qrText.selectionEnd);
+
+      internalDragLength =
+        Number.isFinite(start) && Number.isFinite(end) && end > start
+          ? end - start
+          : 0;
+    }
+  );
+
+  qrText.addEventListener(
+    "dragend",
+    () => {
+      internalDragLength = 0;
+    }
+  );
+
+  qrText.addEventListener(
+    "drop",
+    event => {
+      const text =
+        event.dataTransfer &&
+        event.dataTransfer.getData("text/plain");
+
+      /*
+       * ドロップは挿入位置の選択範囲を置き換えないため、全文に加わるものとして数える。
+       * ただし入力欄の中で選択した文字を移動する場合は、元の位置から消えるので差し引く。
+       * 移動か複製かは、ブラウザが決めた dropEffect を優先し、取れない場合は
+       * 複製のキー（Macは Option、それ以外は Ctrl）で判定する。
+       */
+      const transfer = event.dataTransfer;
+      const effect = transfer ? transfer.dropEffect : "";
+      const isCopy =
+        effect === "copy" || effect === "move"
+          ? effect === "copy"
+          : Boolean(isMacPlatform() ? event.altKey : event.ctrlKey);
+      const moved =
+        internalDragLength > 0 && !isCopy
+          ? internalDragLength
+          : 0;
+
+      internalDragLength = 0;
+      rejectOverflowingInsert(event, text, moved);
     }
   );
 

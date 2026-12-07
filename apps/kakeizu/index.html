@@ -17,15 +17,15 @@
 
 
   <!-- 共通アセット。kakeizu.css より前に読み込むこと。 -->
-  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=ea34c3ad">
-  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=1033ae83">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
   <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
   <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
 
   <link rel="stylesheet" href="../../assets/appbox-components.css?v=a8515e56">
   <link rel="stylesheet" href="../../assets/appbox-icons.css?v=450e4ca4">
 
-  <link rel="stylesheet" href="./kakeizu.css?v=820da12f">
+  <link rel="stylesheet" href="./kakeizu.css?v=94172306">
 </head>
 
 
@@ -170,6 +170,7 @@
             <button type="button" data-kakeizu-click="restoreData">ファイルを読み込む</button>
             <button type="button" data-kakeizu-click="downloadPng">画像として出力（PNG）</button>
             <button type="button" data-kakeizu-click="downloadSvg">SVG形式で出力</button>
+            <button id="legacyMigrationMenuButton" type="button" data-kakeizu-click="openLegacyMigrationDialog" hidden>旧自動保存データの移行</button>
           </div>
         </details>
         <button id="openPrintDialogButton" class="tool-button" type="button" data-kakeizu-click="openPrintModal" title="印刷設定・プレビューを開く">
@@ -466,7 +467,7 @@
   </div>
 
   <footer class="appbox-footer">
-    共創アプリBOX / 相続関係図（ジェノグラム）作成ツール Version 2.2.1
+    共創アプリBOX / 相続関係図（ジェノグラム）作成ツール Version 2.2.2
   </footer>
 </main>
 
@@ -974,12 +975,12 @@
     <div class="kinship-table-scroll"><table class="kinship-table"><thead><tr><th>反映</th><th>氏名 / ID</th><th>既存の続柄</th><th>候補</th><th>反映する文字列</th><th>状態・理由</th></tr></thead><tbody id="kinshipRows"></tbody></table></div>
     <footer><p id="kinshipSummary" role="status" aria-live="polite"></p><button id="kinshipApply" type="button">続柄を反映</button></footer>
   </dialog>
-  <script src="./kakeizu-layout.js?v=29e501d2"></script>
+  <script src="./kakeizu-layout.js?v=89bc98ff"></script>
   <script src="./kakeizu-samples.js?v=7c053c37"></script>
-  <script src="./kakeizu-workspace.js?v=6cc4ab09"></script>
+  <script src="./kakeizu-workspace.js?v=93020ede"></script>
   <script src="./kakeizu-preview.js?v=e236efca"></script>
   <script src="./kakeizu-kinship.js?v=7030f9eb"></script>
   <script src="./kakeizu-kinship-ui.js?v=937981a5"></script>
-  <script src="./kakeizu.js?v=093615e3"></script>
+  <script src="./kakeizu.js?v=acc2ce13"></script>
 </body>
 </html>

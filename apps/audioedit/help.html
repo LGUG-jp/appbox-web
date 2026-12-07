@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja" data-appbox-theme="cyan">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>音声かんたん編集 ヘルプ | 共創アプリBOX</title>
+  <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
+  <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
+  <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
+  <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
+  <link rel="stylesheet" href="../../assets/appbox-help.css?v=c3c10a33">
+</head>
+<body>
+  <header class="appbox-header">
+    <div class="appbox-header__inner">
+      <a class="appbox-header__brand" href="../../" aria-label="共創アプリBOXのホームへ">
+        <span class="appbox-header__brand-image" aria-hidden="true">
+          <img class="appbox-header__brand-wordmark" src="../../assets/brand/appbox-logo-horizontal.svg?v=369f2fff" width="156" height="36" alt="" decoding="async">
+          <img class="appbox-header__brand-mark" src="../../assets/brand/appbox-mark-compact.svg?v=dbb88567" width="32" height="32" alt="" decoding="async">
+        </span>
+        <p class="appbox-header__title appbox-header__title--visually-hidden">共創アプリBOX</p>
+      </a>
+      <nav class="appbox-header__actions" aria-label="ページ操作">
+        <a class="appbox-back-button" href="./index.html">&lt; アプリに戻る</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-shell help-shell" id="main-content">
+    <div class="appbox-help-header-card">
+      <div>
+        <span class="appbox-help-eyebrow">ヘルプ・使い方</span>
+        <div class="appbox-help-title-group">
+          <div class="appbox-help-app-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false">
+              <path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"></path>
+            </svg>
+          </div>
+          <h1 class="appbox-help-h1">音声かんたん編集</h1>
+        </div>
+        <p class="appbox-help-header-desc">録音の必要な部分を切り出して、聴いて保存。</p>
+      </div>
+      <span class="version-badge">Version 1.0.2</span>
+
+
+      <div class="help-callout help-callout-warning">
+        <strong>切断位置と試聴について</strong>
+        <p>音声の区切りに合わせ、指定範囲の内側へ切り出します。MP3は先頭の音が欠ける場合があります。元音声の再生位置と切出し時刻のずれもあり得るため、作成した結果を聴いてから保存してください。保存した音声も実際に使う再生ソフトで確認してください。</p>
+      </div>
+    </div>
+    <div class="appbox-help-grid help-panel">
+      <nav class="appbox-help-nav-card appbox-no-print" aria-label="ヘルプの目次">
+        <p class="appbox-help-nav-title">目次</p>
+        <ul class="appbox-help-nav-list">
+          <li><a class="appbox-help-nav-link" href="#quick-start">基本の使い方</a></li>
+          <li><a class="appbox-help-nav-link" href="#split">一定時間ごとの分割</a></li>
+          <li><a class="appbox-help-nav-link" href="#faq">よくある質問</a></li>
+          <li><a class="appbox-help-nav-link" href="#limits">対応形式・制限</a></li>
+          <li><a class="appbox-help-nav-link" href="#other">データ・ライセンス</a></li>
+        </ul>
+      </nav>
+      <div class="appbox-help-content">
+        <section class="help-section" id="quick-start" aria-labelledby="quick-title">
+          <h2 class="appbox-help-h2" id="quick-title">基本の使い方</h2>
+          <ol class="help-steps">
+            <li><strong>音声を開く</strong><p class="appbox-help-step-desc">「音声ファイル」でMP3・M4A（AAC）・WAV（PCM）を選びます。長いMP3では時間情報の確認に時間がかかります。「中止」で止めて開き直せます。</p></li>
+            <li><strong>残したい範囲を選ぶ</strong><p class="appbox-help-step-desc">元の音声を再生し、ひとつの時間軸の上側のハンドルで開始、下側で終了を調整します。時刻欄への直接入力や、「現在位置を開始に／終了に」も使えます。開始・終了時刻と「切り出す長さ」を確認してください。</p></li>
+            <li><strong>切り出した音声を作って聴く</strong><p class="appbox-help-step-desc">「音声を切り出す」を選びます。試聴・保存欄は最初から表示され、作成後に操作できます。「試聴して保存」の再生ボタンで保存対象そのものを確認します。自動再生はしません。この段階では端末へファイルを保存していません。</p></li>
+            <li><strong>音声を保存する</strong><p class="appbox-help-step-desc">切り出しが終わると「試聴して保存」へ移動します。結果を確認してから「音声を保存」で、元と同じ形式の別ファイルを保存します。名前に切り出した区間の時刻が付きます。元ファイルは変更しません。ブラウザのダウンロード欄で保存を確認し、実際に使う再生ソフトでも聴いてください。</p></li>
+          </ol>
+          <h3 class="appbox-help-subheading">範囲の調整とやり直し</h3>
+          <ul>
+            <li>時刻は「01:20:30.5」（1時間20分30.5秒）、「20:30」（20分30秒）、「90」（90秒）のように入力できます。表示は時:分:秒.ミリ秒です。開始・終了は音声の時間内で、終了を開始より後にしてください。</li>
+            <li>時間軸の丸印は元音声の再生位置、枠で囲まれた区間が残す範囲です。上下にずらした2つのハンドルは、短い区間でも別々に動かせます。波形は表示しません。丸印や元音声のプレイヤーで再生位置を動かしても、選択範囲や作成済みの結果は変わりません。</li>
+            <li>丸印・開始・終了のハンドルは<kbd>Tab</kbd>で選べます。矢印キーで0.1秒、<kbd>Shift</kbd>＋矢印キーで1秒、<kbd>PageUp</kbd>／<kbd>PageDown</kbd>で10秒ずつ調整できます。<kbd>Home</kbd>／<kbd>End</kbd>で音声の先頭／末尾側へ動かせます。開始・終了のハンドルは互いを越えません。時刻欄ではミリ秒の指定もできます。</li>
+            <li>「選択範囲を再生」は元音声を選択範囲の先頭から再生し、終了位置で止まります。再び押すか、元音声の一時停止・範囲の編集・時間軸の丸印によるシークで停止します。元音声のプレイヤーから範囲の外へ移動した場合も範囲再生を停止します。「開始位置へ移動」は再生位置だけを選択範囲の先頭へ移します。</li>
+            <li>範囲再生は元音声での確認です。音声の区切りへの丸めやMP3の先頭の欠けを確認するため、保存前に「音声を切り出す」を選び、作成した結果も聴いてください。</li>
+            <li>矢印のアイコンの「元に戻す」「やり直す」は範囲の変更を戻します。「全範囲に戻す」も元に戻せます。別ファイルの読込みや、作成済みの結果を復元する操作ではありません。</li>
+            <li>範囲の変更を確定すると作成済みの結果を破棄します。必要な結果は先に保存してください。「中止」や作成失敗では範囲を維持し、再試行できます。</li>
+          </ul>
+        </section>
+        <section class="help-section" id="split" aria-labelledby="split-title">
+          <h2 class="appbox-help-h2" id="split-title">一定時間ごとの分割</h2>
+          <ol class="help-steps">
+            <li><strong>区間を一覧にする</strong><p class="appbox-help-step-desc">「一定時間ごとに分ける」を開き、「1区間の長さ（分）」に1〜240の整数を入力して「区間を一覧にする」を選びます。</p></li>
+            <li><strong>1件目を作成・試聴・保存する</strong><p class="appbox-help-step-desc">「切り出す区間」で1件を選び、「音声を切り出す」から試聴・保存へ進みます。</p></li>
+            <li><strong>次の区間を選ぶ</strong><p class="appbox-help-step-desc">必要な区間ごとに作成・試聴・保存を繰り返します。区間を一覧にするだけでは、複数ファイルの自動保存は始まりません。</p></li>
+          </ol>
+          <p class="appbox-help-p">圧縮音声の境界にかかる短い区切り（フレーム）は省かれるため、後から元どおりにつなぐ用途には使えません。MP3は区間ごとの作成でも音声全体の時間情報を確認し直すため、長い録音は作成のたびに時間がかかります。</p>
+        </section>
+        <section class="help-section" id="faq" aria-labelledby="faq-title">
+          <h2 class="appbox-help-h2" id="faq-title">よくある質問</h2>
+          <details class="appbox-help-faq-item"><summary>作成したのに「音声を保存」が使えません。</summary><div class="appbox-help-faq-answer"><p>時刻欄の入力が作成済みの範囲と違う間や、不正な入力がある間は保存できず、結果欄に案内を表示します。入力を確認し、残したい範囲で「音声を切り出す」を実行してください。</p><p>まだ範囲の変更を確定していなければ、時刻欄を作成時の値へ戻すと前の結果を保存できます。範囲変更・元に戻す・やり直すなどで結果を破棄した後は、再作成が必要です。</p></div></details>
+          <details class="appbox-help-faq-item"><summary>「範囲が短すぎます」と表示されます。</summary><div class="appbox-help-faq-answer">指定範囲に収まる音声の区切りがありません。開始・終了を少し広げて再作成してください。圧縮音声は指定時刻で細かく切り直す方式ではないため、非常に短い範囲を保存できない場合があります。</div></details>
+          <details class="appbox-help-faq-item"><summary>読み込みや作成に時間がかかります。</summary><div class="appbox-help-faq-answer">MP3は音声全体の時間情報を調べるため、切り出す範囲が短くても待ち時間が生じます。「中止」で停止できます。失敗する場合は対応形式・入力上限を確認し、不要なタブを閉じて短い範囲で再試行してください。</div></details>
+          <details class="appbox-help-faq-item"><summary>切り出した音声の先頭が欠けます。</summary><div class="appbox-help-faq-answer">MP3は切断前の音声に依存することがあり、先頭が欠けたり乱れたりします。開始を少し早めて再作成し、結果を試聴してください。M4Aも先頭の遅延や再生ソフトの違いにより、元音声の再生位置と切出し時刻がずれる場合があります。保存後も使用する再生ソフトで確認してください。</div></details>
+          <details class="appbox-help-faq-item"><summary>ページを更新したり、戻ってきたりした後に再開できますか。</summary><div class="appbox-help-faq-answer">編集範囲や履歴の自動保存・復元機能はありません。更新後や別ページから戻った後は、音声を開き直してください。保存した音声は切り出し結果で、元の編集範囲・履歴を復元する作業ファイルではありません。</div></details>
+        </section>
+        <section class="help-section" id="limits" aria-labelledby="limits-title">
+          <h2 class="appbox-help-h2" id="limits-title">対応形式・制限</h2>
+          <ul>
+            <li>入力：MP3（CBR／VBR）、AAC音声1本のM4A、非圧縮PCMのWAV。モノラル／ステレオ、8〜192kHz。WMA・映像付きファイル・複数音声には対応しません。</li>
+            <li>保存：再圧縮せず元と同じ形式で保存します。PCM WAVは音の最小単位（サンプル）、MP3／M4Aは圧縮された短い区切り（フレーム）に合わせて内側へ調整します。作成後の「保存する元音声の区間」が、実際に含めた範囲です。</li>
+            <li>MP3は前の音声に依存する構造のため、切断直後の音が欠けたり乱れたりする場合があります。前の音声を勝手に追加せず、先頭欠けが問題になるときは開始位置を少し早めて再作成し、試聴してください。</li>
+            <li>M4Aの先頭遅延や再生ソフトの違いにより、表示時刻と聴こえる位置に差が出る場合があります。フレーム境界だけの誤差に限定する保証はありません。</li>
+            <li>タグ・表紙画像・独立トラックの付加情報は引き継ぎません。すべてのメタデータの除去を保証するものではありません。</li>
+            <li>入力の上限は512MiB・4時間、出力の上限は384MiBです。</li>
+            <li>全音声をPCMへ展開しませんが、保存結果はメモリに保持します。空きメモリ次第で失敗するため、不要なタブを閉じ、短い範囲で再試行してください。</li>
+            <li>Windowsの現行Microsoft Edgeでの利用を想定しています。音声の処理方式はHTTPとHTTPSで共通です。</li>
+          </ul>
+        </section>
+        <section class="help-section" id="other" aria-labelledby="other-title">
+          <h2 class="appbox-help-h2" id="other-title">データ・ライセンス</h2>
+          <div class="help-callout help-callout-security"><strong>データの取扱い</strong><p>音声はブラウザ内で処理し、サーバーや外部サービスへ送信しません。Cookie・Web Storage・DBへ音声や編集内容を保存しません。ページを閉じると編集範囲・履歴・未保存の結果は失われます。元音声と保存済みのファイルは端末に残ります。</p></div>
+          <p class="appbox-help-p">未保存の編集・結果がある場合は離脱確認を行いますが、強制終了などでは警告できません。保存ボタンを押した時点で保存済みと扱い、ブラウザやOS側での取消・失敗は検出できません。ダウンロード欄で保存の成功を確認してください。</p>
+          <p>アプリ独自コード：<a href="../../LICENSE">共創アプリBOXのMIT License</a>。音声処理：Mediabunny 1.66.1（MPL-2.0）。</p>
+          <p><a href="./NOTICE.txt">第三者ライセンス・出典</a> / <a href="./vendor/MPL-2.0.txt">MPL-2.0本文</a> / <a href="./vendor/mediabunny-1.66.1-source.zip" download>同梱版の対応ソース</a></p>
+        </section>
+        <div class="help-footer-actions"><a class="appbox-back-button" href="./index.html">&lt; アプリに戻る</a></div>
+      </div>
+    </div>
+    <footer class="appbox-footer">共創アプリBOX / 音声かんたん編集 Version 1.0.2</footer>
+  </main>
+  <script src="../../assets/appbox-help.js?v=478c676f"></script>
+</body>
+</html>

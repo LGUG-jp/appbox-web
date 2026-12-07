@@ -74,14 +74,7 @@
   background: #ffffff;
   color: #514960;
 
-  font:
-    800 12px/1.3
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    "Yu Gothic UI",
-    "Meiryo",
-    sans-serif;
+  font: 800 12px/1.3 var(--appbox-font-sans);
 
   cursor: pointer;
 

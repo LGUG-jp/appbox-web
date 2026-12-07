@@ -2,12 +2,14 @@
   "use strict";
 
   const input = document.getElementById("appSearch");
-  const grid = document.getElementById("appsGrid");
+  const appSections = document.getElementById("appSections");
+  const sections = appSections.querySelectorAll(".app-section");
+  const additionalGrid = document.getElementById("additionalApps");
   const empty = document.getElementById("emptySearch");
   const notice = document.getElementById("configNotice");
   const qrTrademark = document.getElementById("qrTrademark");
   const standardCards = new Map(
-    Array.from(grid.querySelectorAll(".app-card[data-app-id]"))
+    Array.from(appSections.querySelectorAll(".app-card[data-app-id]"))
       .map((card) => [card.dataset.appId, card])
   );
   const allowedStatuses = new Set(["available", "maintenance", "hidden"]);
@@ -143,7 +145,7 @@
     icon.className = "app-icon";
     icon.setAttribute("aria-hidden", "true");
     icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7v10M7 12h10"/></svg>';
-    const title = document.createElement("h2");
+    const title = document.createElement("h3");
     title.className = "app-title";
     title.textContent = app.name;
     head.append(icon, title);
@@ -219,7 +221,7 @@
       const rightOrder = right.order === undefined ? Number.POSITIVE_INFINITY : right.order;
       return leftOrder - rightOrder || left.configIndex - right.configIndex;
     });
-    additionalApps.forEach((app, index) => grid.appendChild(createAdditionalCard(app, index)));
+    additionalApps.forEach((app, index) => additionalGrid.appendChild(createAdditionalCard(app, index)));
 
     if (hasItemErrors) {
       setNotice("一部の設定を適用できなかったため、有効な設定だけを反映しています。");
@@ -235,23 +237,23 @@
 
   function filterApps() {
     const keyword = normalizeText(input.value);
-    let visibleCount = 0;
+    let hasVisibleApps = false;
 
-    grid.querySelectorAll(".app-card").forEach((card) => {
-      const searchableText = normalizeText(
-        card.textContent + " " + (card.dataset.keywords || "")
-      );
+    for (const section of sections) {
+      let hasVisibleCards = false;
+      for (const card of section.querySelectorAll(".app-card")) {
+        const matches = !keyword || normalizeText(
+          card.textContent + " " + (card.dataset.keywords || "")
+        ).includes(keyword);
 
-      const matches = !keyword || searchableText.includes(keyword);
-
-      card.classList.toggle("search-hidden", !matches);
-
-      if (!card.hidden && matches) {
-        visibleCount++;
+        card.classList.toggle("search-hidden", !matches);
+        if (!card.hidden && matches) hasVisibleCards = true;
       }
-    });
+      section.hidden = !hasVisibleCards;
+      hasVisibleApps ||= hasVisibleCards;
+    }
 
-    empty.classList.toggle("active", visibleCount === 0);
+    empty.classList.toggle("active", !hasVisibleApps);
   }
 
   input.addEventListener("input", filterApps);
@@ -274,7 +276,7 @@
     } finally {
       window.clearTimeout(timeout);
       window.clearTimeout(window.__appboxConfigFallbackTimer);
-      // 設定によるhiddenだけに連動し、検索によるsearch-hiddenとは切り離す。
+      // 検索ではなく、設定でQRカードの名称を隠す場合だけ注記を隠す。
       const qrCard = standardCards.get("qrcode");
       qrTrademark.hidden = !qrCard || qrCard.hidden;
       document.documentElement.classList.remove("portal-config-loading");

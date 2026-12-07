@@ -10,13 +10,13 @@
   <title>西暦・和暦・年齢早見表 | 共創アプリBOX</title>
   <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
   <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=ea34c3ad">
-  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=1033ae83">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
   <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
   <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
   <link rel="stylesheet" href="../../assets/appbox-components.css?v=a8515e56">
   <link rel="stylesheet" href="./datetools.css?v=e4d162b7">
-  <link rel="stylesheet" href="./datetools-print.css?v=16fd65a3">
+  <link rel="stylesheet" href="./datetools-print.css?v=0b53b52f">
   <script src="../../assets/appbox-utilities.js?v=b9fb1c2d" defer></script>
   <script src="./date-core.js?v=5399349c" defer></script>
   <script src="./datetools.js?v=48ecc592" defer></script>
@@ -154,6 +154,7 @@
           </fieldset>
           <div class="form-actions"><button class="appbox-button appbox-button--primary" type="submit">年齢を計算する</button><button class="appbox-button appbox-button--secondary" type="button" id="clear-age">入力をクリア</button></div>
           <p class="hint">基準日は過去・未来の日付も指定できます。</p>
+          <p class="hint">「早見表」タブに切り替えても入力と結果は残るため、共有PCでは使い終えたら「入力をクリア」を押してください。</p>
           <p class="error" id="error-age" role="alert"></p>
         </form>
         <section class="appbox-panel appbox-panel--accent age-result-card" aria-labelledby="age-result-title">
@@ -170,7 +171,7 @@
       <p>計算結果は事務処理を補助する参考表示です。法令等に特別な定めがある場合は、その規定を優先してください。</p>
     </div>
     <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
-    <footer class="appbox-footer">共創アプリBOX / 西暦・和暦・年齢早見表 v1.3.0</footer>
+    <footer class="appbox-footer">共創アプリBOX / 西暦・和暦・年齢早見表 v1.3.1</footer>
     </div>
   </main>
   <dialog id="print-dialog" class="print-dialog" aria-labelledby="print-dialog-title" aria-describedby="print-dialog-description">

@@ -13,8 +13,8 @@
   <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
   <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
 
-  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=ea34c3ad">
-  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=1033ae83">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
   <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
   <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
   <link rel="stylesheet" href="../../assets/appbox-help.css?v=c3c10a33">
@@ -54,7 +54,7 @@
         </div>
         <p class="appbox-help-header-desc">用途を選び、QRコードを作成して保存する方法を説明します。色や画像は必要な場合だけ調整できます。</p>
       </div>
-      <span class="version-badge">Version 1.4.6</span>
+      <span class="version-badge">Version 1.4.7</span>
 
       <div class="help-callout help-callout-warning">
         <strong>保存後は、実際に使う機器で読み取り確認をしてください。</strong>
@@ -96,7 +96,7 @@
             <li><strong>PNGまたはSVGで保存する</strong><p class="appbox-help-step-desc">プレビューの下で「保存ファイル名」を確認し、「PNGで保存」または「SVGで保存」を押します。迷った場合はPNGを選んでください。</p></li>
             <li><strong>読み取りを確認する</strong><p class="appbox-help-step-desc">文書に貼り付けたり印刷したりした後も、実際に使うスマートフォンや読取機器で読み取り、内容が正しいことを確認します。</p></li>
           </ol>
-          <p>入力は最大700文字です。700文字以内でも、文字の種類や誤り訂正レベルによっては作成できません。長い文章は、文章を掲載したページのURLをQRコードにする方法も検討してください。</p>
+          <p>入力は最大700文字です。貼り付けると700文字を超える場合は、途中で切らずに貼り付けを取りやめ、理由を表示します。700文字以内でも、文字の種類や誤り訂正レベルによっては作成できません。長い文章は、文章を掲載したページのURLをQRコードにする方法も検討してください。</p>
         </section>
         <section class="help-section" id="advanced" aria-labelledby="advanced-title">
           <h2 class="appbox-help-h2" id="advanced-title">応用の使い方</h2>
@@ -109,7 +109,7 @@
               <tbody>
                 <tr>
                   <th scope="row">URL</th>
-                  <td>Webページを案内するときに選びます。例：<code>https://example.jp/</code>。URLは https:// または http:// から入力し、余分な空白・改行を取り除いてください。全角のURL記号や、ユーザー名・パスワードを含むURLは使えません。庁内のURLも使えますが、接続先を開けるかどうかは確認しません。</td>
+                  <td>Webページを案内するときに選びます。例：<code>https://example.jp/</code>。URLは https:// または http:// から入力し、余分な空白・改行を取り除いてください。全角のURL記号や、ユーザー名・パスワードを含むURL、<code>https:///</code> のように余分なスラッシュがあるURL、<code>\</code>（円記号「¥」に見えることがあります）を含むURLは使えません。庁内のURLも使えますが、接続先を開けるかどうかは確認しません。</td>
                 </tr>
                 <tr>
                   <th scope="row">メール</th>
@@ -162,7 +162,7 @@
             </div>
             <div>
               <dt>中央画像</dt>
-              <dd>「中央に画像を入れる」にチェックし、PNG、JPEG、WebPの画像（5MiB以下・各辺4,096px以下・1,600万画素以下）を選びます。「中央エリアの大きさ」で画像を置く範囲を、「画像倍率」でその中の画像の大きさを調整します。動くWebPも静止画像として取り込みます。中央画像を使う場合は誤り訂正レベルがHに固定されます。</dd>
+              <dd>「中央に画像を入れる」にチェックし、PNG、JPEG、WebPの画像（5MiB以下・各辺4,096px以下・1,600万画素以下）を選びます。「中央エリアの大きさ」で画像を置く枠の大きさを、「画像倍率」でその中の画像の大きさを調整します。枠からはみ出た部分は、保存したPNG・SVGに含まれません。動くWebPも静止画像として取り込みます。中央画像を使う場合は誤り訂正レベルがHに固定されます。</dd>
             </div>
           </dl>
           <h3 class="appbox-help-subheading" id="edit">作り直し・初期化</h3>
@@ -188,13 +188,14 @@
           <p>入力内容と中央画像はブラウザ内で処理し、QRコード作成のために外部APIや外部クラウドへ送信しません。</p>
           <p>保存したQRコードには入力した情報が含まれます。個人情報、非公開URL、認証情報、パスワードなどの取扱いには注意してください。</p>
           <p>JavaScriptが有効なMicrosoft Edgeで利用してください。アプリには入力内容や設定を保存して後から再開する機能はありません。必要なQRコードは、画面を閉じる前にPNGまたはSVGで保存してください。</p>
+          <p>「QRコード」は株式会社デンソーウェーブの登録商標です。</p>
         </section>
         <div class="help-footer-actions">
           <a class="appbox-back-button" href="./index.html">&lt; アプリに戻る</a>
         </div>
       </div>
     </div>
-    <footer class="appbox-footer">共創アプリBOX / QRコード作成 Version 1.4.6</footer>
+    <footer class="appbox-footer">共創アプリBOX / QRコード作成 Version 1.4.7</footer>
   </main>
   <script src="../../assets/appbox-help.js?v=478c676f"></script>
 </body>

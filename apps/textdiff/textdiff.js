@@ -175,6 +175,7 @@
   const unitDeleted = $("unitDeleted");
 
   const invisibleLegend = $("invisibleLegend");
+  const invisibleLimitNote = $("invisibleLimitNote");
   const noDiff = $("noDiff");
   const diffArea = $("diffArea");
 
@@ -193,6 +194,18 @@
   const MAX_MYERS_D = 1200;
   const MAX_DIFF_MILLISECONDS = 1500;
   const MAX_RENDER_SEGMENTS = 20000;
+
+  /*
+   * 正規化前の原文（左右合計）の上限です。
+   * 正規化・分割・計時より前に判定し、長文の貼り付けでタブが止まるのを防ぎます。
+   */
+  const MAX_INPUT_CHAR_TOTAL = 1000000;
+
+  /*
+   * 不可視文字の表示で作る記号の要素数（旧・新・統合の3面の合計）の上限です。
+   * 超えた場合は記号を付けずに通常の表示を続けます。
+   */
+  const MAX_INVISIBLE_MARKS = 20000;
   const TIME_CHECK_INTERVAL_MASK = 4095;
 
   /*
@@ -213,6 +226,7 @@
   let lastDiff = [];
   let lastMode = "line-char";
   let lastOptions = null;
+  let lastInvisibleLimited = false;
   let lastUnitName = "文字";
   let hasComparisonResult = false;
   // 再比較の失敗後も設定変更で復帰できるよう、同じ入力の比較履歴を保持します。
@@ -341,18 +355,75 @@
       : toCodePoints(normalized);
   }
 
-  function updateCounts() {
-    oldCount.textContent =
-      toCodePoints(
-        normalizeNewlines(oldText.value)
-      ).length.toLocaleString("ja-JP") +
-      "文字";
+  /*
+   * 改行コード（CRLF・CR）とサロゲートペアを1文字として数えます。
+   * 文字の配列や正規化後の文字列を作らずに数えます。
+   * limit を渡すと、それを超えた時点で数えるのをやめます（戻り値は limit + 1）。
+   */
+  function countCharacters(value, limit = Infinity) {
+    let count = 0;
 
-    newCount.textContent =
-      toCodePoints(
-        normalizeNewlines(newText.value)
-      ).length.toLocaleString("ja-JP") +
+    for (let index = 0; index < value.length; index++) {
+      const code = value.charCodeAt(index);
+
+      if (code === 0x0d && value.charCodeAt(index + 1) === 0x0a) {
+        index++;
+      } else if (code >= 0xd800 && code <= 0xdbff) {
+        const next = value.charCodeAt(index + 1);
+
+        if (next >= 0xdc00 && next <= 0xdfff) {
+          index++;
+        }
+      }
+
+      if (++count > limit) {
+        return count;
+      }
+    }
+
+    return count;
+  }
+
+  /*
+   * 改行（\n）で区切った行数を数えます。末尾に改行がない最後の行も1行です。
+   * limit を超えた時点で数えるのをやめます。
+   */
+  function countLines(value, limit = Infinity) {
+    let count = 0;
+    let index = value.indexOf("\n");
+
+    while (index !== -1) {
+      if (++count > limit) {
+        return count;
+      }
+
+      index = value.indexOf("\n", index + 1);
+    }
+
+    if (value !== "" && !value.endsWith("\n")) {
+      count++;
+    }
+
+    return count;
+  }
+
+  function updateCount(textarea, output) {
+    output.textContent =
+      countCharacters(textarea.value).toLocaleString("ja-JP") +
       "文字";
+  }
+
+  /*
+   * side を指定すると、編集した側だけを数え直します。
+   */
+  function updateCounts(side) {
+    if (side !== "new") {
+      updateCount(oldText, oldCount);
+    }
+
+    if (side !== "old") {
+      updateCount(newText, newCount);
+    }
   }
 
   function setStatus(message, type = "") {
@@ -414,6 +485,16 @@
     diffPosition.textContent = "差分 0 / 0";
     noDiff.hidden = true;
     diffArea.hidden = false;
+  }
+
+  function clearResultHead() {
+    resultCondition.textContent = "";
+    resultNote.textContent = "";
+    resultNote.hidden = true;
+    invisibleLegend.hidden = true;
+    invisibleLimitNote.textContent = "";
+    invisibleLimitNote.hidden = true;
+    lastInvisibleLimited = false;
   }
 
   function invalidateResults() {
@@ -1458,6 +1539,74 @@
     ).length;
   }
 
+  /*
+   * 文字の表示方向を変える制御文字（双方向制御文字）です。
+   * 不可視文字の表示では、制御文字そのものを画面に入れず、名称とコードポイントで示します。
+   */
+  const BIDI_CONTROL_NAMES = {
+    "\u061c": "アラビア文字のマーク",
+    "\u200e": "左から右へのマーク",
+    "\u200f": "右から左へのマーク",
+    "\u202a": "左から右への埋め込み",
+    "\u202b": "右から左への埋め込み",
+    "\u202c": "方向指定の終了",
+    "\u202d": "左から右への強制",
+    "\u202e": "右から左への強制",
+    "\u2066": "左から右への分離",
+    "\u2067": "右から左への分離",
+    "\u2068": "内容に合わせた分離",
+    "\u2069": "分離の終了"
+  };
+
+  /*
+   * 不可視文字の表示で記号に置き換える文字なら、その記号・読み上げ名・追加クラスを返します。
+   */
+  function getInvisibleMark(character) {
+    if (character === " ") {
+      return { mark: "·", label: "半角空白", extraClass: "" };
+    }
+    if (character === "\u3000") {
+      return { mark: "□", label: "全角空白", extraClass: "fullwidth-space" };
+    }
+    if (character === "\t") {
+      return { mark: "→", label: "タブ", extraClass: "" };
+    }
+    if (character === "\n") {
+      return { mark: "↵", label: "改行", extraClass: "newline", after: "\n" };
+    }
+    if (character === "\u00a0") {
+      return { mark: "⍽", label: "改行しない空白", extraClass: "" };
+    }
+    if (character === "\u200b") {
+      return { mark: "¦", label: "ゼロ幅空白", extraClass: "" };
+    }
+    if (Object.prototype.hasOwnProperty.call(BIDI_CONTROL_NAMES, character)) {
+      const codePoint =
+        "U+" + character.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0");
+      return {
+        mark: "[" + codePoint + "]",
+        label: "表示方向を変える制御文字（" + BIDI_CONTROL_NAMES[character] + "、" + codePoint + "）",
+        extraClass: "bidi-control"
+      };
+    }
+    return null;
+  }
+
+  /*
+   * 記号に置き換える文字の数を数えます。limit を超えた時点で数えるのをやめます。
+   */
+  function countInvisibleMarks(value, limit) {
+    let count = 0;
+
+    for (const character of value) {
+      if (getInvisibleMark(character) && ++count > limit) {
+        return count;
+      }
+    }
+
+    return count;
+  }
+
   function appendInvisibleText(
     parent,
     value
@@ -1477,34 +1626,10 @@
       buffer = "";
     };
 
-    for (const character of toCodePoints(value)) {
-      let mark = "";
-      let label = "";
-      let extraClass = "";
+    for (const character of value) {
+      const invisible = getInvisibleMark(character);
 
-      if (character === " ") {
-        mark = "·";
-        label = "半角空白";
-      } else if (character === "\u3000") {
-        mark = "□";
-        label = "全角空白";
-        extraClass = "fullwidth-space";
-      } else if (character === "\t") {
-        mark = "→";
-        label = "タブ";
-      } else if (character === "\n") {
-        mark = "↵\n";
-        label = "改行";
-        extraClass = "newline";
-      } else if (character === "\u00a0") {
-        mark = "⍽";
-        label = "改行しない空白";
-      } else if (character === "\u200b") {
-        mark = "¦";
-        label = "ゼロ幅空白";
-      }
-
-      if (!mark) {
+      if (!invisible) {
         buffer += character;
         continue;
       }
@@ -1516,17 +1641,24 @@
       span.className =
         "invisible-char" +
         (
-          extraClass
-            ? ` ${extraClass}`
+          invisible.extraClass
+            ? ` ${invisible.extraClass}`
             : ""
         );
-      span.textContent = mark;
+      span.textContent = invisible.mark;
+      // span には名前を付けられないため、名前を持てる img ロールを指定して読み上げ名を伝えます。
+      span.setAttribute("role", "img");
       span.setAttribute(
         "aria-label",
-        label
+        invisible.label
       );
 
       fragment.appendChild(span);
+
+      // 改行文字は記号の要素の外に置き、読み上げ用の記号と本文の行の区切りを分けます。
+      if (invisible.after) {
+        buffer += invisible.after;
+      }
     }
 
     flushBuffer();
@@ -1629,7 +1761,9 @@
 
     if (options.showInvisible) {
       conditions.push(
-        "不可視文字を表示"
+        lastInvisibleLimited
+          ? "不可視文字を表示（上限超過のため記号省略）"
+          : "不可視文字を表示"
       );
     }
 
@@ -1648,6 +1782,29 @@
     newResult.replaceChildren();
     unifiedResult.replaceChildren();
 
+    // 不可視文字の記号は、旧・新・統合の3面に作る要素の総数で上限を判定します。
+    let showInvisible = Boolean(options.showInvisible);
+    lastInvisibleLimited = false;
+
+    if (showInvisible) {
+      let marks = 0;
+
+      for (const segment of compacted) {
+        const panes = segment.type === "equal" ? 3 : 2;
+        marks +=
+          countInvisibleMarks(
+            segment.value,
+            Math.floor((MAX_INVISIBLE_MARKS - marks) / panes)
+          ) * panes;
+
+        if (marks > MAX_INVISIBLE_MARKS) {
+          showInvisible = false;
+          lastInvisibleLimited = true;
+          break;
+        }
+      }
+    }
+
     const oldFragment =
       document.createDocumentFragment();
     const newFragment =
@@ -1664,21 +1821,21 @@
           oldFragment,
           segment,
           "equal",
-          options.showInvisible
+          showInvisible
         );
 
         appendSegment(
           newFragment,
           segment,
           "equal",
-          options.showInvisible
+          showInvisible
         );
 
         appendSegment(
           unifiedFragment,
           segment,
           "equal",
-          options.showInvisible
+          showInvisible
         );
       } else if (
         segment.type === "delete"
@@ -1692,14 +1849,14 @@
           oldFragment,
           segment,
           "delete",
-          options.showInvisible
+          showInvisible
         );
 
         appendSegment(
           unifiedFragment,
           segment,
           "delete",
-          options.showInvisible
+          showInvisible
         );
       } else {
         addedCount += countSegmentUnits(
@@ -1711,14 +1868,14 @@
           newFragment,
           segment,
           "insert",
-          options.showInvisible
+          showInvisible
         );
 
         appendSegment(
           unifiedFragment,
           segment,
           "insert",
-          options.showInvisible
+          showInvisible
         );
       }
     }
@@ -1766,7 +1923,10 @@
       deletedCount > 0;
 
     noDiff.hidden = hasDifference;
-    diffArea.hidden = !hasDifference;
+    // 不可視文字を表示しているときは、差分がなくても本文を表示し、
+    // 両方の文書に共通する制御文字なども確認できるようにします。
+    // 上限を超えて記号を省略した場合も、本文と省略の理由（本文欄の中の注記）を表示します。
+    diffArea.hidden = !hasDifference && !options.showInvisible;
 
     resultNote.hidden =
       !isNormalizationEnabled(options);
@@ -1783,7 +1943,12 @@
       );
 
     invisibleLegend.hidden =
-      !options.showInvisible;
+      !showInvisible;
+
+    invisibleLimitNote.textContent = lastInvisibleLimited
+      ? "空白・改行などの不可視文字が多いため（上限20,000個）、記号での表示を省略しています。比較結果は変わりません。記号や制御文字を確認したい場合は、文章を分けて比較してください。"
+      : "";
+    invisibleLimitNote.hidden = !lastInvisibleLimited;
 
     copyBtn.disabled = false;
     printBtn.disabled = false;
@@ -2261,7 +2426,11 @@
     }
   }
 
-  async function copyText(value) {
+  /*
+   * isCurrent を渡すと、非同期のコピーを待つ間に結果が無効になった場合、
+   * 従来方式でのコピーを試さずに null を返します。
+   */
+  async function copyText(value, isCurrent = () => true) {
     if (
       navigator.clipboard &&
       window.isSecureContext
@@ -2276,6 +2445,10 @@
          * フォールバックを試します。
          */
       }
+    }
+
+    if (!isCurrent()) {
+      return null;
     }
 
     const textarea =
@@ -2400,9 +2573,11 @@
     );
 
     setStatus(
-      options.showInvisible
-        ? "不可視文字を表示しました。"
-        : "不可視文字の表示を解除しました。",
+      lastInvisibleLimited
+        ? "空白・改行などの不可視文字が多いため、記号での表示を省略しています。記号で確認したい場合は、文章を分けて比較してください。"
+        : options.showInvisible
+          ? "不可視文字を表示しました。"
+          : "不可視文字の表示を解除しました。",
       "ok"
     );
   }
@@ -2426,13 +2601,12 @@
     newNormalized
   ) {
     if (selectedMode === "line") {
+      // 行の配列を作らずに数え、上限を超えた時点で打ち切ります。
+      const oldLines = countLines(oldNormalized, MAX_LINE_TOTAL);
       const lineTotal =
-        splitLinesKeepEnds(
-          oldNormalized
-        ).length +
-        splitLinesKeepEnds(
-          newNormalized
-        ).length;
+        oldLines > MAX_LINE_TOTAL
+          ? oldLines
+          : oldLines + countLines(newNormalized, MAX_LINE_TOTAL - oldLines);
 
       if (lineTotal > MAX_LINE_TOTAL) {
         throw new DiffLimitError(
@@ -2487,6 +2661,18 @@
           return;
         }
 
+        // 正規化の時間も計時に含めます。
+        const startedAt = performance.now();
+
+        // 正規化前の原文の総量を、文字の配列を作らずに検査します。
+        const oldInputCount = countCharacters(oldText.value, MAX_INPUT_CHAR_TOTAL);
+        if (
+          oldInputCount > MAX_INPUT_CHAR_TOTAL ||
+          oldInputCount + countCharacters(newText.value, MAX_INPUT_CHAR_TOTAL - oldInputCount) > MAX_INPUT_CHAR_TOTAL
+        ) {
+          throw new DiffLimitError("INPUT_LENGTH_LIMIT");
+        }
+
         const oldNormalized =
           normalizeText(
             oldText.value,
@@ -2506,7 +2692,7 @@
         );
 
         const context = {
-          startedAt: performance.now(),
+          startedAt,
           operations: 0
         };
 
@@ -2604,7 +2790,10 @@
         hasComparedCurrentInput = true;
 
         setStatus(
-          "比較が完了しました。比較結果が下に表示されています。",
+          "比較が完了しました。比較結果が下に表示されています。" +
+            (lastInvisibleLimited
+              ? "空白・改行などの不可視文字が多いため、記号での表示を省略しています。"
+              : ""),
           "ok"
         );
 
@@ -2620,11 +2809,13 @@
         ) {
           return;
         }
-        amendmentRows = null;
-        amendmentOutput.replaceChildren();
-        clearWordCopyPreview();
+        // 前の結果を残すと、ブラウザの印刷などで新しい条件の結果と誤解され得るため消去します。
+        clearRenderedResults();
+        clearResultHead();
 
         hasComparisonResult = false;
+        lastDiff = [];
+        lastOptions = null;
         copyBtn.disabled = true;
         printBtn.disabled = true;
         resultsPanel.hidden = true;
@@ -2632,6 +2823,12 @@
         let message;
 
         if (
+          error &&
+          error.code === "INPUT_LENGTH_LIMIT"
+        ) {
+          message =
+            "入力した文章が上限（左右合計1,000,000文字）を超えているため、比較できません。章や条ごとなどに分割して比較してください。";
+        } else if (
           error &&
           error.code ===
             "CHAR_LENGTH_LIMIT"
@@ -2720,6 +2917,12 @@
     oldText.value = "";
     newText.value = "";
 
+    // 前の案件の表題を、次の対照表・コピー・印刷に残さないよう既定値に戻します。
+    amendmentTitle.value =
+      typeof amendmentTitle.defaultValue === "string"
+        ? amendmentTitle.defaultValue
+        : "新旧対照表";
+
     optNormalizeSpace.checked = false;
     optNormalizeWidth.checked = false;
     optNormalizeBlankLines.checked = false;
@@ -2732,6 +2935,7 @@
     updateSyncScrollState();
     updateCounts();
     clearRenderedResults();
+    clearResultHead();
 
     hasComparisonResult = false;
     hasComparedCurrentInput = false;
@@ -2854,7 +3058,7 @@
   oldText.addEventListener(
     "input",
     () => {
-      updateCounts();
+      updateCounts("old");
       invalidateResults();
     }
   );
@@ -2862,7 +3066,7 @@
   newText.addEventListener(
     "input",
     () => {
-      updateCounts();
+      updateCounts("new");
       invalidateResults();
     }
   );
@@ -2991,8 +3195,22 @@
       const value =
         buildCopyText();
 
+      // コピーを待つ間にクリア・再比較・失敗で結果が無効になったら、古い本文を出力せず、
+      // その後のステータスも上書きしません。
+      const currentVersion = compareVersion;
+      const currentOutputVersion = outputVersion;
+      const isCurrent = () =>
+        currentVersion === compareVersion &&
+        currentOutputVersion === outputVersion &&
+        hasComparisonResult &&
+        !isComparing;
+
       const succeeded =
-        await copyText(value);
+        await copyText(value, isCurrent);
+
+      if (succeeded === null || !isCurrent()) {
+        return;
+      }
 
       setStatus(
         succeeded

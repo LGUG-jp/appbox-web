@@ -9,8 +9,8 @@
   <title>期限・日数かんたん計算 | 共創アプリBOX</title>
   <link rel="icon" href="../../assets/brand/appbox-favicon.ico?v=b33fdcb0" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 256x256">
   <link rel="icon" href="../../assets/appbox-favicon.svg?v=dbb88567" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=ea34c3ad">
-  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=1033ae83">
+  <link rel="stylesheet" href="../../assets/appbox-tokens.css?v=d9f4915c">
+  <link rel="stylesheet" href="../../assets/appbox-themes.css?v=a072d00d">
   <link rel="stylesheet" href="../../assets/appbox-base.css?v=df91469d">
   <link rel="stylesheet" href="../../assets/appbox-chrome.css?v=75d95a65">
   <link rel="stylesheet" href="../../assets/appbox-components.css?v=a8515e56">
@@ -60,8 +60,10 @@
       <p class="appbox-status appbox-status--warning">このアプリを使用するにはJavaScriptを有効にしてください。ヘルプはJavaScriptなしでも確認できます。</p>
     </noscript>
 
+    <div class="appbox-status appbox-status--error calc-data-error" id="data-error" role="alert" hidden></div>
+
     <!-- タブ切り替えナビゲーション -->
-    <div class="appbox-tabs appbox-print-hidden" role="tablist" aria-label="機能の切り替え">
+    <div class="appbox-tabs appbox-print-hidden" role="tablist" aria-label="機能の切り替え" id="calc-tablist">
       <button class="appbox-tab is-active" id="tab-calculator" role="tab" aria-selected="true" aria-controls="panel-calculator" tabindex="0" type="button" data-mode="deadline">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -174,7 +176,7 @@
               <line x1="12" y1="8" x2="12.01" y2="8"></line>
             </svg>
           </span>
-          <span id="cal-holiday-meta-text">祝日データ収録期間: 1955-01-01〜2027-12-31（データ取得日: 2026-02-02）</span>
+          <span id="cal-holiday-meta-text">祝日データ収録期間: 確認中</span>
         </div>
       </section>
 
@@ -442,7 +444,7 @@
             <line x1="12" y1="8" x2="12.01" y2="8"></line>
           </svg>
         </span>
-        <span id="yearly-holiday-meta-text">祝日データ収録期間: 1955-01-01〜2027-12-31（データ取得日: 2026-02-02）</span>
+        <span id="yearly-holiday-meta-text">祝日データ収録期間: 確認中</span>
       </div>
 
       <!-- 年間12ヶ月ミニカレンダーセクション -->
@@ -483,7 +485,7 @@
     <div class="calc-toast" id="copy-toast" role="status" aria-live="polite" hidden></div>
 
     <footer class="appbox-footer">
-      共創アプリBOX / 期限・日数かんたん計算 Version 1.5.0
+      共創アプリBOX / 期限・日数かんたん計算 Version 1.5.1
     </footer>
     </div>
   </main>
@@ -492,7 +494,8 @@
   <script src="../../assets/appbox-utilities.js?v=b9fb1c2d"></script>
   <script src="custom-closed-days.js?v=b2e9681f"></script>
   <script src="holidays.js?v=d051ca21"></script>
-  <script src="calc-core.js?v=671488c6"></script>
-  <script src="app.js?v=54742a53"></script>
+  <script src="data-validation.js?v=647dab82"></script>
+  <script src="calc-core.js?v=99a74dcf"></script>
+  <script src="app.js?v=8c592a0e"></script>
 </body>
 </html>

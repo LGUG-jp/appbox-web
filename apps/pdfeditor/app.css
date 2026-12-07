@@ -1023,7 +1023,7 @@ body.pdf-editor-active .status-bar {
   padding-inline: 3px;
   color: var(--text);
   background-color: var(--surface);
-  font: 400 12px/18px system-ui, sans-serif;
+  font: 400 12px/18px var(--appbox-font-sans);
   overflow-wrap: anywhere;
   pointer-events: none;
 }
